@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return signedIn() && myUser().account_status == 'Active';
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && myUser().role == role;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if (
+        resource.data.role == 'Expert' && resource.data.account_status == 'Active' && resource.data.portfolio_public == true
+      ) || (signedIn() && request.auth.uid == userId)
+        || hasRole('Admin')
+        || (hasRole('Developer') && resource.data.role == 'Expert')
+        || (hasRole('Perusahaan') && myUser().subscription_expiry != null && myUser().subscription_expiry > request.time && resource.data.role == 'Expert');
+
+      allow create: if signedIn() && request.auth.uid == userId
+        && request.resource.data.role in ['Developer', 'Expert', 'Perusahaan', 'Admin']
+        && request.resource.data.account_status == 'Active';
+
+      allow update: if (signedIn() && request.auth.uid == userId)
+        || hasRole('Admin')
+        || isActiveUser();
+
+      allow delete: if false;
+    }
+
+    // Public project metadata (never exposes repository_link / sandbox_link directly)
+    match /projects/{projectId} {
+      allow read: if resource.data.project_status == 'Open'
+        || (signedIn() && (
+          resource.data.developer_id == request.auth.uid
+          || resource.data.expert_id == request.auth.uid
+          || hasRole('Admin')
+          || hasRole('Developer')
+        ));
+
+      allow create: if hasRole('Developer')
+        && request.resource.data.developer_id == request.auth.uid
+        && request.resource.data.project_status == 'Open'
+        && request.resource.data.bounty_status == 'Locked';
+
+      allow update: if isActiveUser() && (
+        resource.data.developer_id == request.auth.uid
+        || resource.data.expert_id == request.auth.uid
+        || hasRole('Admin')
+      );
+    }
+
+    // UC-04: Sensitive project repository & cloud sandbox URLs
+    match /project_secrets/{projectId} {
+      allow read: if isActiveUser() && (
+        get(/databases/$(database)/documents/projects/$(projectId)).data.developer_id == request.auth.uid
+        || get(/databases/$(database)/documents/projects/$(projectId)).data.expert_id == request.auth.uid
+        || hasRole('Admin')
+      );
+
+      allow create: if hasRole('Developer')
+        && request.resource.data.developer_id == request.auth.uid;
+
+      allow update: if hasRole('Developer')
+        && resource.data.developer_id == request.auth.uid;
+    }
+
+    // Review Claims (UC-03, UC-04)
+    match /review_claims/{claimId} {
+      allow read: if resource.data.claim_status == 'Pending'
+        || (signedIn() && (
+          resource.data.expert_id == request.auth.uid
+          || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+          || hasRole('Admin')
+        ));
+
+      allow create: if hasRole('Expert')
+        && request.resource.data.expert_id == request.auth.uid
+        && request.resource.data.claim_status == 'Pending';
+
+      allow update: if isActiveUser() && (
+        get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+        || hasRole('Admin')
+      );
+
+      allow delete: if hasRole('Expert')
+        && resource.data.expert_id == request.auth.uid
+        && resource.data.claim_status == 'Pending';
+    }
+
+    // Review Results (UC-05, UC-06)
+    match /review_results/{reviewId} {
+      allow read: if resource.data.review_status == 'Validated'
+        || (signedIn() && (
+          resource.data.expert_id == request.auth.uid
+          || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+          || hasRole('Admin')
+        ));
+
+      allow create, update: if isActiveUser() && (
+        request.resource.data.expert_id == request.auth.uid
+        || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+        || hasRole('Admin')
+      );
+    }
+
+    // Transactions Log (UC-16, FR-13)
+    match /transactions/{txId} {
+      allow read: if isActiveUser() && (
+        resource.data.user_id == request.auth.uid || hasRole('Admin')
+      );
+      allow create: if isActiveUser();
+      allow update, delete: if false;
+    }
+
+    // Notifications
+    match /notifications/{noteId} {
+      allow read, update: if isActiveUser() && resource.data.user_id == request.auth.uid;
+      allow create: if isActiveUser();
+    }
+  }
+}

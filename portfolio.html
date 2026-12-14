@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dokumen Portofolio &middot; Revio</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
+    <div id="firebaseSetupBanner"></div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 noprint">
+            <div>
+                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Dokumen Portofolio Talenta</h1>
+                <p class="mt-1 text-sm text-slate-600">Rekam jejak resmi code review tervalidasi di platform Revio.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5" id="paperActions">
+                <a href="browse.html?type=experts" id="backLink" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]">Kembali</a>
+                <button type="button" id="printBtn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]">Cetak / Simpan PDF</button>
+            </div>
+        </div>
+
+        <div id="paperHost" class="paper">
+            <p class="text-sm text-slate-500">Memuat dokumen portofolio resmi…</p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import { fetchExpertDetail } from "./js/services.js";
+        import { escapeHtml, formatDate, depthScore, depthLabel, problemCount } from "./js/domain.js";
+
+        const expertId = new URLSearchParams(window.location.search).get("id");
+        document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+
+        if (expertId) {
+            document.getElementById("backLink").href = `expert.html?id=${encodeURIComponent(expertId)}`;
+        }
+
+        function renderError(msg) {
+            document.getElementById("paperHost").innerHTML = `
+                <div class="text-center py-8">
+                    <h1>${escapeHtml(msg)}</h1>
+                    <p class="pc">Pastikan ID Expert valid dan portofolio berstatus publik.</p>
+                </div>
+            `;
+        }
+
+        watchAuthProfile(async (_fbUser, profile) => {
+            if (!isFirebaseConfigured()) {
+                renderError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
+                return;
+            }
+            if (!expertId) {
+                renderError("ID Expert tidak ditemukan.");
+                return;
+            }
+
+            try {
+                const { expert, reviews, canViewPrivateContact } = await fetchExpertDetail(expertId, profile);
+                document.title = `Dokumen Portofolio · ${expert.name}`;
+
+                const actionsHost = document.getElementById("paperActions");
+                if (canViewPrivateContact && profile?.role === "Perusahaan" && !actionsHost.querySelector('[data-act="mail"]')) {
+                    const mailBtn = document.createElement("a");
+                    mailBtn.href = `mailto:${expert.contact_email || expert.email}`;
+                    mailBtn.setAttribute("data-act", "mail");
+                    mailBtn.className = "px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800";
+                    mailBtn.textContent = "Hubungi Talenta";
+                    actionsHost.insertBefore(mailBtn, document.getElementById("printBtn"));
+                }
+                if (canViewPrivateContact && expert.portfolio_file && !actionsHost.querySelector('[data-act="pdf"]')) {
+                    const pdfBtn = document.createElement("a");
+                    pdfBtn.href = expert.portfolio_file;
+                    pdfBtn.target = "_blank";
+                    pdfBtn.rel = "noopener noreferrer";
+                    pdfBtn.setAttribute("data-act", "pdf");
+                    pdfBtn.className = "px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]";
+                    pdfBtn.textContent = "Lampiran PDF";
+                    actionsHost.insertBefore(pdfBtn, document.getElementById("printBtn"));
+                }
+
+                const avgDepthScore = reviews.length
+                    ? Math.round(reviews.reduce((sum, r) => sum + depthScore(r), 0) / reviews.length)
+                    : 0;
+                const totalProblems = reviews.reduce((sum, r) => sum + problemCount(r), 0);
+
+                const contactParts = [];
+                if (canViewPrivateContact) {
+                    contactParts.push(`Email: ${escapeHtml(expert.contact_email || expert.email)}`);
+                    if (expert.contact_phone) contactParts.push(`Telepon: ${escapeHtml(expert.contact_phone)}`);
+                } else {
+                    contactParts.push("Kontak langsung khusus Perusahaan berlangganan aktif");
+                }
+                if (expert.portfolio_link) contactParts.push(escapeHtml(expert.portfolio_link));
+
+                document.getElementById("paperHost").innerHTML = `
+                    <div class="ph">
+                        <h1>${escapeHtml(expert.name.toUpperCase())}</h1>
+                        <div>${escapeHtml(expert.portfolio_headline || "Code Reviewer Terverifikasi · Revio")}</div>
+                        <div class="pc">${contactParts.join(" · ")}</div>
+                    </div>
+
+                    <h4>Profil Singkat</h4>
+                    <p>${escapeHtml(expert.portfolio_bio || "Reviewer kode terverifikasi yang aktif memberikan audit kualitas perangkat lunak di platform Revio.")}</p>
+
+                    <h4>Keahlian Teknis</h4>
+                    <p>${escapeHtml((expert.skills || []).join(" · ") || "-")}</p>
+
+                    <h4>Ringkasan Kinerja</h4>
+                    <table>
+                        <tr><td>Skor reputasi</td><td><b>${Number(expert.reputation_score || 0)}</b></td></tr>
+                        <tr><td>Review tervalidasi</td><td><b>${reviews.length}</b></td></tr>
+                        <tr><td>Rata-rata kedalaman review</td><td><b>${avgDepthScore}/100</b></td></tr>
+                        <tr><td>Total masalah teridentifikasi</td><td><b>${totalProblems}</b></td></tr>
+                    </table>
+
+                    <h4>Riwayat Review Tervalidasi</h4>
+                    ${
+                        reviews.length
+                            ? reviews
+                                  .map((rev, idx) => {
+                                      const sc = depthScore(rev);
+                                      return `
+                                <div class="pi">
+                                    <b>${idx + 1}. ${escapeHtml(rev.project?.title || "Proyek Tervalidasi")}</b> — ${escapeHtml(rev.project?.skill_category || "-")}, ${escapeHtml(formatDate(rev.validated_date))}<br>
+                                    <i>Kualitas review: ${escapeHtml(depthLabel(rev))} (${sc}/100) · ${problemCount(rev)} masalah teridentifikasi</i>
+                                    ${rev.comment ? `<p><u>Komentar:</u> ${escapeHtml(rev.comment)}</p>` : ""}
+                                    ${rev.improvement_suggestion ? `<p><u>Saran perbaikan:</u> ${escapeHtml(rev.improvement_suggestion)}</p>` : ""}
+                                </div>
+                            `;
+                                  })
+                                  .join("")
+                            : `<p>Belum ada review tervalidasi.</p>`
+                    }
+
+                    <div class="pf">Dokumen portofolio dihasilkan melalui platform Revio · ${escapeHtml(formatDate(new Date()))}</div>
+                `;
+            } catch (err) {
+                renderError(err.message || "Gagal memuat dokumen portofolio.");
+            }
+        });
+    </script>
+</body>
+</html>

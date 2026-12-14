@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace Developer &middot; Revio</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
+    <div id="firebaseSetupBanner"></div>
+
+    <div class="min-h-screen flex">
+        <aside id="workspaceSidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen noprint"></aside>
+
+        <div class="flex-1 min-w-0 flex flex-col">
+            <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint"></header>
+            <main id="workspaceBody" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <div class="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-500">Memuat ruang kerja Developer…</div>
+            </main>
+        </div>
+    </div>
+
+    <div id="workspaceDrawerHost"></div>
+    <div id="workspaceNotificationsHost"></div>
+
+    <!-- Modal Top-Up Saldo -->
+    <div id="modalTopUp" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalTopUp')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
+            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Top-Up Saldo Developer</h3>
+                    <p class="mt-0.5 text-xs text-slate-500">Tambahkan saldo untuk mengunci dana bounty proyek di escrow (UC-12).</p>
+                </div>
+                <button type="button" onclick="closeModal('modalTopUp')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
+            </div>
+
+            <form id="topUpForm" class="space-y-4">
+                <div>
+                    <label for="topUpAmount" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nominal Top-Up (Rp)</label>
+                    <input id="topUpAmount" type="number" min="10000" step="5000" value="500000" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none tabular-nums">
+                </div>
+                <div>
+                    <label for="topUpMethod" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Metode Pembayaran</label>
+                    <select id="topUpMethod" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-[#2563EB] focus:outline-none">
+                        <option value="QRIS">QRIS</option>
+                        <option value="Virtual Account">Virtual Account</option>
+                        <option value="E-Wallet">E-Wallet</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input id="topUpSimFail" type="checkbox" class="rounded text-[#2563EB]">
+                    <span>Simulasikan pembayaran gagal (demo SM-05)</span>
+                </label>
+                <div class="flex items-center gap-2.5 pt-2">
+                    <button type="submit" id="topUpSubmitBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Konfirmasi &amp; Bayar</button>
+                    <button type="button" onclick="closeModal('modalTopUp')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Claims -->
+    <div id="modalClaims" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalClaims')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Expert yang Mengajukan Klaim</h3>
+                    <p id="modalClaimsSubtitle" class="mt-0.5 text-xs text-slate-600"></p>
+                </div>
+                <button type="button" onclick="closeModal('modalClaims')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
+            </div>
+            <div id="modalClaimsBody" class="space-y-3"></div>
+            <div class="pt-2 flex justify-end">
+                <button type="button" onclick="closeModal('modalClaims')" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Validate Review -->
+    <div id="modalReviewDetail" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalReviewDetail')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                    <h3 id="modalReviewTitle" class="font-heading font-bold text-lg text-[#0F172A]">Hasil Review</h3>
+                    <div id="modalReviewMeta" class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
+                </div>
+                <button type="button" onclick="closeModal('modalReviewDetail')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
+            </div>
+            <div id="modalReviewBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal Premium Checkout -->
+    <div id="modalPremiumOrder" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalPremiumOrder')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
+            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+                <div>
+                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Ringkasan Pesanan Premium</h3>
+                    <p id="premModalSub" class="mt-0.5 text-xs text-slate-600"></p>
+                </div>
+                <button type="button" onclick="closeModal('modalPremiumOrder')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+            </div>
+            <p id="premModalPrice" class="font-heading font-extrabold text-2xl text-[#B45309] tabular-nums"></p>
+            <form id="premOrderForm" class="space-y-4">
+                <div>
+                    <label for="premOrderMethod" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Metode Pembayaran</label>
+                    <select id="premOrderMethod" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                        <option value="QRIS">QRIS</option>
+                        <option value="Virtual Account">Virtual Account</option>
+                        <option value="E-Wallet">E-Wallet</option>
+                    </select>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                    <input id="premOrderSimFail" type="checkbox" class="rounded text-[#2563EB]">
+                    <span>Simulasikan pembayaran gagal (demo E2 UC-08)</span>
+                </label>
+                <div class="flex gap-2.5 pt-2">
+                    <button type="submit" id="premOrderSubmitBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Bayar &amp; Aktifkan</button>
+                    <button type="button" onclick="closeModal('modalPremiumOrder')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import {
+            fetchDeveloperWorkspace,
+            fetchMarketplaceBrowse,
+            topUpBalance,
+            lockBountyAndCreateProject,
+            approveClaim,
+            validateReview,
+            requestRevision,
+            raiseDispute,
+            purchasePremium
+        } from "./js/services.js";
+        import {
+            renderWorkspaceChrome,
+            statusChipHtml,
+            pipelineHtml,
+            projectThumbnailHtml,
+            consumeFlashToast,
+            setFlashToast,
+            showToast,
+            openModal,
+            closeModal
+        } from "./js/ui.js";
+        import {
+            SKILLS,
+            PREMIUM_PACKAGES,
+            escapeHtml,
+            formatRupiah,
+            formatDate,
+            calculateCommission,
+            netBountyAmount,
+            isPremiumActive,
+            dashboardHrefForRole
+        } from "./js/domain.js";
+
+        const NAV_ITEMS = [
+            { id: "projects", label: "Proyek Saya" },
+            { id: "create", label: "Unggah Proyek" },
+            { id: "premium", label: "Visibilitas Premium" },
+            { id: "browse", label: "Jelajahi Proyek" }
+        ];
+
+        const initialSection = new URLSearchParams(window.location.search).get("section");
+        let currentProfile = null;
+        let activeSection = ["projects", "create", "premium", "browse"].includes(initialSection) ? initialSection : "projects";
+        let statusFilter = "Semua";
+        let browseCat = "all";
+        let browseSearch = "";
+        let browseSort = "terbaru";
+        let myProjects = [];
+        let pendingPremOrder = null;
+
+        consumeFlashToast();
+
+        if (!isFirebaseConfigured()) {
+            document.getElementById("firebaseSetupBanner").innerHTML = `
+                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
+                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
+                </div>
+            `;
+        }
+
+        async function refreshProfileFromFirestore() {
+            const snap = await getDoc(doc(db, "users", currentProfile.id));
+            if (snap.exists()) {
+                currentProfile = { id: snap.id, ...snap.data() };
+            }
+        }
+
+        async function reloadAll(nextSection = activeSection) {
+            activeSection = nextSection;
+            await refreshProfileFromFirestore();
+            myProjects = await fetchDeveloperWorkspace(currentProfile.id);
+
+            await renderWorkspaceChrome({
+                userProfile: currentProfile,
+                navItems: NAV_ITEMS,
+                activeSection,
+                onSelectSection: (s) => reloadAll(s)
+            });
+
+            await renderCurrentSection();
+        }
+
+        async function renderCurrentSection() {
+            const body = document.getElementById("workspaceBody");
+
+            if (activeSection === "projects") {
+                const lockedTotal = myProjects
+                    .filter((p) => ["Locked", "Disputed"].includes(p.bounty_status))
+                    .reduce((acc, p) => acc + Number(p.bounty_amount || 0), 0);
+                const pendingValCount = myProjects.filter((p) => p.project_status === "Pending Validation").length;
+                const completedCount = myProjects.filter((p) => p.project_status === "Completed").length;
+
+                const filtered = statusFilter === "Semua" ? myProjects : myProjects.filter((p) => p.project_status === statusFilter);
+                const tabs = ["Semua", "Open", "In Review", "Pending Validation", "Completed"];
+
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Proyek Saya</h1>
+                                <p class="mt-1 text-sm text-slate-600">Setujui klaim Expert, validasi hasil audit kode, dan pantau dana bounty yang terkunci di escrow.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="button" onclick="openModal('modalTopUp')" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A] transition-colors">Top-Up Saldo</button>
+                                <button type="button" id="goCreateBtn" class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">Unggah Proyek</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Saldo Tersedia</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#0F172A] tabular-nums">${formatRupiah(currentProfile.balance)}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Dana Terkunci Escrow</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#B45309] tabular-nums">${formatRupiah(lockedTotal)}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Perlu Validasi Anda</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#2563EB] tabular-nums">${pendingValCount}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Audit Selesai</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#047857] tabular-nums">${completedCount}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${tabs
+                                .map(
+                                    (st) => `<button type="button" data-status-filter="${st}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${statusFilter === st ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400 hover:text-[#0F172A]"}">${st}</button>`
+                                )
+                                .join("")}
+                        </div>
+
+                        ${
+                            filtered.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                                    ${filtered
+                                        .map((p) => {
+                                            const bountyTone = p.bounty_status === "Released" || p.bounty_status === "Locked" ? "emerald" : "rose";
+                                            let footerAction = "";
+                                            if (p.project_status === "Open") {
+                                                footerAction = `<button type="button" data-open-claims="${p.id}" class="w-full rounded-lg border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white py-2 px-3 text-sm font-semibold transition-colors">Lihat Klaim Expert (${p.pendingClaims.length})</button>`;
+                                            } else if (p.project_status === "In Review") {
+                                                footerAction = `<p class="text-xs font-medium text-slate-600">Sedang direview oleh <strong class="text-[#0F172A]">${escapeHtml(p.expert_name || "Expert")}</strong></p>`;
+                                            } else if (p.project_status === "Pending Validation") {
+                                                if (p.bounty_status === "Disputed") {
+                                                    footerAction = statusChipHtml("Sengketa · Menunggu Admin", "rose");
+                                                } else if (p.reviewResult) {
+                                                    footerAction = `<button type="button" data-open-review="${p.id}" class="w-full rounded-lg bg-[#2563EB] text-white hover:bg-blue-700 py-2 px-3 text-sm font-semibold transition-colors">Periksa &amp; Validasi Review</button>`;
+                                                }
+                                            } else {
+                                                footerAction =
+                                                    p.bounty_status === "Refunded"
+                                                        ? `<p class="text-xs text-slate-600">Dana dikembalikan penuh oleh Admin</p>`
+                                                        : `<p class="text-xs text-slate-600">Bounty cair &middot; komisi ${formatRupiah(p.commission_amount || 0)}</p>`;
+                                            }
+
+                                            return `
+                                                <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between transition-colors hover:border-slate-400">
+                                                    <div class="space-y-3.5">
+                                                        ${projectThumbnailHtml(p)}
+                                                        <div class="flex flex-wrap items-center gap-1.5">
+                                                            ${statusChipHtml(p.skill_category, "info")}
+                                                            ${statusChipHtml(`Dana ${p.bounty_status}`, bountyTone)}
+                                                            ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : ""}
+                                                        </div>
+                                                        <div>
+                                                            <a href="bounty.html?id=${encodeURIComponent(p.id)}" class="font-heading font-bold text-base text-[#0F172A] hover:text-[#2563EB] line-clamp-2">${escapeHtml(p.title)}</a>
+                                                            <p class="mt-1 text-xs text-slate-500">
+                                                                Bounty: <strong class="font-heading text-sm text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</strong>
+                                                            </p>
+                                                        </div>
+                                                        <div class="pt-2 border-t border-slate-100">${pipelineHtml(p)}</div>
+                                                    </div>
+                                                    <div class="mt-4 pt-3 border-t border-slate-100">${footerAction}</div>
+                                                </article>
+                                            `;
+                                        })
+                                        .join("")}
+                                  </div>`
+                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada proyek pada filter "${escapeHtml(statusFilter)}"</h2>
+                                    <p class="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">Unggah proyek dengan tautan repository dan cloud sandbox untuk mendapatkan ulasan dari Expert terverifikasi.</p>
+                                    <button type="button" id="emptyCreateBtn" class="mt-5 inline-block px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Unggah Proyek Pertama</button>
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                document.getElementById("goCreateBtn")?.addEventListener("click", () => reloadAll("create"));
+                document.getElementById("emptyCreateBtn")?.addEventListener("click", () => reloadAll("create"));
+                document.querySelectorAll("[data-status-filter]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        statusFilter = btn.getAttribute("data-status-filter");
+                        renderCurrentSection();
+                    });
+                });
+                document.querySelectorAll("[data-open-claims]").forEach((btn) => {
+                    btn.addEventListener("click", () => openClaimsModal(btn.getAttribute("data-open-claims")));
+                });
+                document.querySelectorAll("[data-open-review]").forEach((btn) => {
+                    btn.addEventListener("click", () => openReviewModal(btn.getAttribute("data-open-review")));
+                });
+                return;
+            }
+
+            if (activeSection === "create") {
+                body.innerHTML = `
+                    <div class="max-w-3xl space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Unggah Proyek &amp; Kunci Bounty</h1>
+                                <p class="mt-1 text-sm text-slate-600">Dana bounty dikunci di escrow (UC-12) dan baru cair setelah Anda memvalidasi review (UC-06).</p>
+                            </div>
+                            <button type="button" id="cancelCreateBtn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A] shrink-0">Kembali</button>
+                        </div>
+
+                        <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+                            <form id="createProjectForm" class="space-y-5">
+                                <div>
+                                    <label for="projTitle" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Judul Proyek</label>
+                                    <input id="projTitle" type="text" required placeholder="Contoh: Sistem Kasir REST API Laravel" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="projRepo" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan Repository (wajib)</label>
+                                        <input id="projRepo" type="url" required placeholder="https://github.com/username/repo" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="projSandbox" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan Cloud Sandbox (wajib)</label>
+                                        <input id="projSandbox" type="url" required placeholder="https://codesandbox.io/s/..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="projSkill" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Kategori Keahlian</label>
+                                        <select id="projSkill" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-[#2563EB] focus:outline-none">
+                                            ${SKILLS.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("")}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="projBounty" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nominal Bounty (Rp)</label>
+                                        <input id="projBounty" type="number" min="10000" step="5000" value="150000" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none tabular-nums">
+                                    </div>
+                                </div>
+
+                                <div id="bountyBreakdown" class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm text-slate-700"></div>
+
+                                <div>
+                                    <label for="projImages" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Gambar Pratinjau Antarmuka (opsional, maks 5 gambar)</label>
+                                    <input id="projImages" type="file" accept="image/*" multiple class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                                </div>
+
+                                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                                    <input id="projSimError" type="checkbox" class="rounded text-[#2563EB]">
+                                    <span>Simulasikan gangguan gerbang pembayaran (demo Exception UC-12)</span>
+                                </label>
+
+                                <div class="pt-2">
+                                    <button type="submit" id="submitProjectBtn" class="px-6 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">Unggah &amp; Kunci Bounty</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                `;
+
+                const bountyInput = document.getElementById("projBounty");
+                const updateBreakdown = () => {
+                    const val = Number(bountyInput.value || 0);
+                    const box = document.getElementById("bountyBreakdown");
+                    if (val >= 10000) {
+                        box.innerHTML = `Expert menerima <strong>${formatRupiah(netBountyAmount(val))}</strong> (komisi platform 2,5%: ${formatRupiah(calculateCommission(val))}). Saldo Anda: <strong>${formatRupiah(currentProfile.balance)}</strong>.`;
+                    } else {
+                        box.innerHTML = `Saldo Anda: <strong>${formatRupiah(currentProfile.balance)}</strong>. Nominal bounty minimal Rp 10.000.`;
+                    }
+                };
+                updateBreakdown();
+                bountyInput.addEventListener("input", updateBreakdown);
+                document.getElementById("cancelCreateBtn").addEventListener("click", () => reloadAll("projects"));
+
+                document.getElementById("createProjectForm").addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById("submitProjectBtn");
+                    btn.disabled = true;
+                    btn.textContent = "Mengunci Dana Escrow…";
+                    try {
+                        await lockBountyAndCreateProject(
+                            currentProfile,
+                            {
+                                title: document.getElementById("projTitle").value,
+                                skill_category: document.getElementById("projSkill").value,
+                                bounty_amount: document.getElementById("projBounty").value,
+                                repository_link: document.getElementById("projRepo").value,
+                                sandbox_link: document.getElementById("projSandbox").value
+                            },
+                            document.getElementById("projImages").files,
+                            document.getElementById("projSimError").checked
+                        );
+                        showToast("Proyek berhasil diterbitkan dan dana bounty telah dikunci.");
+                        await reloadAll("projects");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Unggah & Kunci Bounty";
+                    }
+                });
+                return;
+            }
+
+            if (activeSection === "premium") {
+                const eligible = myProjects.filter((p) => p.project_status === "Open");
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Visibilitas Premium</h1>
+                            <p class="mt-1 text-sm text-slate-600">Sematkan proyek Anda di posisi teratas halaman Showcase agar lebih cepat ditemukan Expert (UC-08, FR-08).</p>
+                        </div>
+
+                        ${
+                            eligible.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                                    ${eligible
+                                        .map(
+                                            (p) => `
+                                        <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between">
+                                            <div class="space-y-3">
+                                                ${projectThumbnailHtml(p)}
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    ${statusChipHtml(p.skill_category, "info")}
+                                                    ${isPremiumActive(p) ? statusChipHtml("Premium Aktif", "amber") : ""}
+                                                </div>
+                                                <h2 class="font-heading font-bold text-base text-[#0F172A]">${escapeHtml(p.title)}</h2>
+                                                <p class="text-xs text-slate-600">
+                                                    ${
+                                                        isPremiumActive(p)
+                                                            ? `Masa aktif tersisa hingga <strong>${escapeHtml(formatDate(p.premium_expiry, true))}</strong>`
+                                                            : `Status reguler &middot; belum disematkan`
+                                                    }
+                                                </p>
+                                            </div>
+                                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                                                ${Object.values(PREMIUM_PACKAGES)
+                                                    .map(
+                                                        (pkg) => `
+                                                    <button type="button" data-buy-prem="${p.id}:${pkg.days}" class="flex-1 rounded-lg py-2 px-3 text-xs font-semibold transition-colors ${isPremiumActive(p) ? "border border-slate-300 text-[#0F172A] hover:border-[#0F172A]" : "bg-[#0F172A] text-white hover:bg-slate-800"}">
+                                                        ${isPremiumActive(p) ? "Perpanjang" : "Pilih"} ${pkg.days}h &middot; ${formatRupiah(pkg.price)}
+                                                    </button>
+                                                `
+                                                    )
+                                                    .join("")}
+                                            </div>
+                                        </article>
+                                    `
+                                        )
+                                        .join("")}
+                                  </div>`
+                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada proyek yang dapat dipromosikan</h2>
+                                    <p class="mt-1 text-sm text-slate-600">Unggah proyek berstatus Open terlebih dahulu sebelum mengaktifkan Visibilitas Premium.</p>
+                                    <button type="button" id="premToCreateBtn" class="mt-4 inline-block px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Unggah Proyek</button>
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                document.getElementById("premToCreateBtn")?.addEventListener("click", () => reloadAll("create"));
+                document.querySelectorAll("[data-buy-prem]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const [pid, days] = btn.getAttribute("data-buy-prem").split(":");
+                        const proj = myProjects.find((x) => x.id === pid);
+                        const pkg = PREMIUM_PACKAGES[Number(days)];
+                        if (!proj || !pkg) return;
+                        pendingPremOrder = { proj, pkg };
+                        document.getElementById("premModalSub").textContent = `${pkg.label} untuk "${proj.title}"`;
+                        document.getElementById("premModalPrice").textContent = formatRupiah(pkg.price);
+                        document.getElementById("premOrderSimFail").checked = false;
+                        openModal("modalPremiumOrder");
+                    });
+                });
+                return;
+            }
+
+            if (activeSection === "browse") {
+                const { bounties } = await fetchMarketplaceBrowse({
+                    q: browseSearch,
+                    cat: browseCat,
+                    type: "bounties",
+                    sort: browseSort
+                });
+
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Jelajahi Proyek</h1>
+                            <p class="mt-1 text-sm text-slate-600">Lihat seluruh proyek yang dipublikasikan di platform Revio, termasuk proyek dengan Visibilitas Premium.</p>
+                        </div>
+
+                        <form id="devBrowseForm" class="flex flex-col sm:flex-row gap-3">
+                            <input id="devBrowseSearch" value="${escapeHtml(browseSearch)}" placeholder="Cari judul, kategori, atau nama Developer…" class="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                            <select id="devBrowseSort" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                <option value="terbaru" ${browseSort === "terbaru" ? "selected" : ""}>Terbaru</option>
+                                <option value="bounty" ${browseSort === "bounty" ? "selected" : ""}>Bounty Tertinggi</option>
+                            </select>
+                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Cari</button>
+                        </form>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-db-cat="all" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${browseCat === "all" ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">Semua</button>
+                            ${SKILLS.map(
+                                (cat) => `<button type="button" data-db-cat="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${browseCat === cat ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(cat)}</button>`
+                            ).join("")}
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                            ${
+                                bounties.length
+                                    ? bounties
+                                          .map(
+                                              (p) => `
+                                        <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between transition-colors hover:border-slate-400">
+                                            <div class="space-y-3">
+                                                ${projectThumbnailHtml(p)}
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    ${statusChipHtml(p.skill_category, "info")}
+                                                    ${statusChipHtml(p.project_status)}
+                                                    ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : ""}
+                                                </div>
+                                                <a href="bounty.html?id=${encodeURIComponent(p.id)}" class="block font-heading font-bold text-base text-[#0F172A] hover:text-[#2563EB] line-clamp-2">${escapeHtml(p.title)}</a>
+                                                <p class="text-xs text-slate-500">oleh ${escapeHtml(p.developer_name || "Developer")} &middot; ${escapeHtml(formatDate(p.created_at))}</p>
+                                            </div>
+                                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                                <span class="font-heading font-bold text-base text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</span>
+                                                ${statusChipHtml(`Dana ${p.bounty_status}`)}
+                                            </div>
+                                        </article>
+                                    `
+                                          )
+                                          .join("")
+                                    : `<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Tidak ada proyek ditemukan.</div>`
+                            }
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById("devBrowseForm").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    browseSearch = document.getElementById("devBrowseSearch").value;
+                    browseSort = document.getElementById("devBrowseSort").value;
+                    renderCurrentSection();
+                });
+                document.getElementById("devBrowseSort").addEventListener("change", () => {
+                    browseSort = document.getElementById("devBrowseSort").value;
+                    renderCurrentSection();
+                });
+                document.querySelectorAll("[data-db-cat]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        browseCat = btn.getAttribute("data-db-cat");
+                        renderCurrentSection();
+                    });
+                });
+            }
+        }
+
+        function openClaimsModal(projectId) {
+            const p = myProjects.find((item) => item.id === projectId);
+            if (!p) return;
+            document.getElementById("modalClaimsSubtitle").textContent = `Pilih satu Expert terbaik untuk "${p.title}". Klaim lain otomatis ditolak (SM-03).`;
+            const host = document.getElementById("modalClaimsBody");
+
+            host.innerHTML = p.pendingClaims.length
+                ? p.pendingClaims
+                      .map(
+                          (c) => `
+                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="font-heading font-bold text-sm text-[#0F172A]">${escapeHtml(c.expert?.name || c.expert_name)}</p>
+                            ${statusChipHtml(`Reputasi ${Number(c.expert?.reputation_score || 0)}`, "amber")}
+                        </div>
+                        <p class="text-xs text-slate-600">Keahlian: ${(c.expert?.skills || []).map(escapeHtml).join(", ") || "-"}</p>
+                        ${c.pitch_note ? `<p class="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg p-3">${escapeHtml(c.pitch_note)}</p>` : ""}
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button type="button" data-approve-claim="${c.id}" class="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800">Setujui Expert</button>
+                            <a href="portfolio.html?id=${encodeURIComponent(c.expert_id)}" target="_blank" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Lihat Portofolio</a>
+                        </div>
+                    </div>
+                `
+                      )
+                      .join("")
+                : `<p class="text-sm text-slate-500 py-4 text-center">Belum ada klaim yang masuk. Proyek Anda aktif tampil di Showcase.</p>`;
+
+            host.querySelectorAll("[data-approve-claim]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const claim = p.pendingClaims.find((x) => x.id === btn.getAttribute("data-approve-claim"));
+                    btn.disabled = true;
+                    btn.textContent = "Menyetujui…";
+                    try {
+                        await approveClaim(claim, currentProfile);
+                        closeModal("modalClaims");
+                        showToast(`Klaim ${claim.expert_name} disetujui. Link repository kini terbuka untuk Expert.`);
+                        await reloadAll("projects");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Setujui Expert";
+                    }
+                });
+            });
+
+            openModal("modalClaims");
+        }
+
+        function openReviewModal(projectId) {
+            const p = myProjects.find((item) => item.id === projectId);
+            if (!p || !p.reviewResult) return;
+            const rev = p.reviewResult;
+
+            document.getElementById("modalReviewTitle").textContent = `Hasil Review: ${p.title}`;
+            document.getElementById("modalReviewMeta").innerHTML = `
+                <span>oleh <strong class="text-[#0F172A]">${escapeHtml(p.expert_name || "Expert")}</strong></span>
+                <a href="${escapeHtml(p.secrets?.repository_link || "#")}" target="_blank" rel="noopener noreferrer" class="text-[#2563EB] font-semibold hover:underline">Repository</a>
+                <a href="${escapeHtml(p.secrets?.sandbox_link || "#")}" target="_blank" rel="noopener noreferrer" class="text-[#2563EB] font-semibold hover:underline">Sandbox</a>
+            `;
+
+            const fee = calculateCommission(p.bounty_amount);
+            const net = netBountyAmount(p.bounty_amount);
+            const canValidate = p.project_status === "Pending Validation" && p.bounty_status !== "Disputed";
+
+            document.getElementById("modalReviewBody").innerHTML = `
+                <div class="rounded-lg border border-emerald-200 bg-[#ECFDF5] p-3.5 text-xs text-[#047857]">
+                    Bounty: <strong>${formatRupiah(p.bounty_amount)}</strong> &middot;
+                    Expert menerima <strong>${formatRupiah(net)}</strong> setelah komisi platform 2,5% (${formatRupiah(fee)}).
+                </div>
+
+                <div class="space-y-3 text-sm">
+                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <strong class="text-[#0F172A]">Anotasi Kode</strong>
+                            <span class="text-xs text-slate-500">catatan per bagian kode</span>
+                        </div>
+                        <p class="text-slate-700 whitespace-pre-wrap break-words leading-relaxed font-mono text-xs">${escapeHtml(rev.annotation || "Tidak diisi")}</p>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <strong class="text-[#0F172A]">Komentar Umum</strong>
+                            <span class="text-xs text-slate-500">penilaian keseluruhan</span>
+                        </div>
+                        <p class="text-slate-700 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.comment || "Tidak diisi")}</p>
+                    </div>
+                    <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <strong class="text-rose-900">Identifikasi Masalah</strong>
+                            <span class="text-xs text-rose-700">yang perlu diperbaiki</span>
+                        </div>
+                        <p class="text-slate-800 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.problem_identification || "Tidak diisi")}</p>
+                    </div>
+                    <div class="rounded-xl border border-emerald-200 bg-[#ECFDF5]/50 p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <strong class="text-[#047857]">Saran Perbaikan</strong>
+                            <span class="text-xs text-[#047857]">langkah konkret</span>
+                        </div>
+                        <p class="text-slate-800 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.improvement_suggestion || "Tidak diisi")}</p>
+                    </div>
+                    ${
+                        rev.sandbox_fork_link
+                            ? `<div class="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex items-center justify-between">
+                                <strong class="text-[#0F172A] text-xs">Eksperimen Fork Sandbox Expert</strong>
+                                <a href="${escapeHtml(rev.sandbox_fork_link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#2563EB] hover:underline">Buka Fork Sandbox</a>
+                              </div>`
+                            : ""
+                    }
+                </div>
+
+                ${
+                    canValidate
+                        ? `<div class="pt-4 border-t border-slate-200 space-y-3">
+                            <label class="flex items-center gap-2.5 text-sm text-[#0F172A] cursor-pointer">
+                                <input id="chkVerifiedReview" type="checkbox" class="rounded text-[#2563EB] focus:ring-[#2563EB]">
+                                <span>Saya sudah membaca dan memverifikasi seluruh hasil review</span>
+                            </label>
+                            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                                <input id="simValidateFail" type="checkbox" class="rounded text-[#2563EB]">
+                                <span>Simulasikan gangguan pencairan gateway (dana tetap di escrow)</span>
+                            </label>
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="button" id="btnValidateBounty" disabled class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed">Validasi &amp; Cairkan Bounty</button>
+                                <button type="button" onclick="closeModal('modalReviewDetail')" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Tutup</button>
+                            </div>
+                          </div>
+
+                          <div class="pt-4 border-t border-slate-200 space-y-4">
+                            <div class="space-y-2">
+                                <label for="revNoteInput" class="block text-xs font-semibold text-[#0F172A]">Catatan Revisi (jika review belum sesuai)</label>
+                                <textarea id="revNoteInput" rows="2" placeholder="Tuliskan bagian yang perlu diperbaiki Expert…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"></textarea>
+                                <button type="button" id="btnRequestRevision" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Minta Revisi</button>
+                            </div>
+                            <button type="button" id="btnDisputeBounty" class="px-3.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Ajukan Sengketa ke Admin</button>
+                          </div>`
+                        : ""
+                }
+            `;
+
+            const chk = document.getElementById("chkVerifiedReview");
+            const btnVal = document.getElementById("btnValidateBounty");
+            chk?.addEventListener("change", () => {
+                btnVal.disabled = !chk.checked;
+            });
+
+            btnVal?.addEventListener("click", async () => {
+                try {
+                    await validateReview(p, currentProfile, document.getElementById("simValidateFail").checked);
+                    closeModal("modalReviewDetail");
+                    showToast("Review divalidasi dan bounty berhasil dicairkan ke Expert!");
+                    await reloadAll("projects");
+                } catch (err) {
+                    showToast(err.message, "err");
+                }
+            });
+
+            document.getElementById("btnRequestRevision")?.addEventListener("click", async () => {
+                try {
+                    await requestRevision(p, currentProfile, document.getElementById("revNoteInput").value);
+                    closeModal("modalReviewDetail");
+                    showToast("Permintaan revisi dikirim kembali ke Expert.");
+                    await reloadAll("projects");
+                } catch (err) {
+                    showToast(err.message, "err");
+                }
+            });
+
+            document.getElementById("btnDisputeBounty")?.addEventListener("click", async () => {
+                if (!confirm("Ajukan sengketa? Dana bounty akan ditahan sampai Admin melakukan investigasi.")) return;
+                try {
+                    await raiseDispute(p, currentProfile);
+                    closeModal("modalReviewDetail");
+                    showToast("Sengketa diajukan. Dana dibekukan sementara hingga keputusan Admin.");
+                    await reloadAll("projects");
+                } catch (err) {
+                    showToast(err.message, "err");
+                }
+            });
+
+            openModal("modalReviewDetail");
+        }
+
+        document.getElementById("topUpForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("topUpSubmitBtn");
+            btn.disabled = true;
+            btn.textContent = "Memproses…";
+            try {
+                const added = await topUpBalance(
+                    currentProfile,
+                    document.getElementById("topUpAmount").value,
+                    document.getElementById("topUpMethod").value,
+                    document.getElementById("topUpSimFail").checked
+                );
+                closeModal("modalTopUp");
+                showToast(`Saldo bertambah ${formatRupiah(added)}.`);
+                await reloadAll(activeSection);
+            } catch (err) {
+                showToast(err.message, "err");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Konfirmasi & Bayar";
+            }
+        });
+
+        document.getElementById("premOrderForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!pendingPremOrder) return;
+            const btn = document.getElementById("premOrderSubmitBtn");
+            btn.disabled = true;
+            btn.textContent = "Memproses…";
+            try {
+                await purchasePremium(
+                    pendingPremOrder.proj,
+                    currentProfile,
+                    pendingPremOrder.pkg.days,
+                    document.getElementById("premOrderMethod").value,
+                    document.getElementById("premOrderSimFail").checked
+                );
+                closeModal("modalPremiumOrder");
+                showToast("Visibilitas Premium berhasil diaktifkan!");
+                await reloadAll("premium");
+            } catch (err) {
+                showToast(err.message, "err");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Bayar & Aktifkan";
+            }
+        });
+
+        watchAuthProfile(async (_fbUser, profile) => {
+            if (!isFirebaseConfigured()) {
+                document.getElementById("workspaceBody").innerHTML = `
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                        <h2 class="font-heading font-bold text-lg text-[#0F172A]">Firebase Belum Dikonfigurasi</h2>
+                        <p class="mt-1 text-sm text-slate-600">Isi kredensial Web App di <code>js/firebase-config.js</code> untuk membuka workspace.</p>
+                        <a href="index.html" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Kembali ke Beranda</a>
+                    </div>
+                `;
+                return;
+            }
+            if (!profile) {
+                setFlashToast("Silakan masuk terlebih dahulu sebagai Developer.", "err");
+                window.location.href = "login.html";
+                return;
+            }
+            if (profile.role !== "Developer") {
+                window.location.href = dashboardHrefForRole(profile.role);
+                return;
+            }
+            currentProfile = profile;
+            await reloadAll(activeSection);
+        });
+    </script>
+</body>
+</html>

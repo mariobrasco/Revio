@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace Expert &middot; Revio</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
+    <div id="firebaseSetupBanner"></div>
+
+    <div class="min-h-screen flex">
+        <aside id="workspaceSidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen noprint"></aside>
+
+        <div class="flex-1 min-w-0 flex flex-col">
+            <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint"></header>
+            <main id="workspaceBody" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <div class="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-500">Memuat ruang kerja Expert…</div>
+            </main>
+        </div>
+    </div>
+
+    <div id="workspaceDrawerHost"></div>
+    <div id="workspaceNotificationsHost"></div>
+
+    <!-- Modal Showcase Detail & Klaim -->
+    <div id="modalClaimProject" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalClaimProject')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+                <h3 id="claimModalTitle" class="font-heading font-bold text-lg text-[#0F172A]">Detail Proyek &amp; Klaim</h3>
+                <button type="button" onclick="closeModal('modalClaimProject')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+            </div>
+            <div id="claimModalBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal Editor Review Expert -->
+    <div id="modalReviewEditor" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalReviewEditor')">
+        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+                <h3 id="editorModalTitle" class="font-heading font-bold text-lg text-[#0F172A]">Laporan Code Review</h3>
+                <button type="button" onclick="closeModal('modalReviewEditor')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+            </div>
+            <div id="editorModalBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import {
+            fetchExpertShowcase,
+            submitClaim,
+            cancelClaim,
+            fetchExpertClaimsAndReviews,
+            saveOrSubmitReview,
+            raiseDispute,
+            withdrawExpertBalance,
+            fetchAllValidatedReviewsForExpert,
+            updateExpertPortfolio,
+            deleteExpertPdf
+        } from "./js/services.js";
+        import {
+            renderWorkspaceChrome,
+            statusChipHtml,
+            pipelineHtml,
+            projectThumbnailHtml,
+            consumeFlashToast,
+            setFlashToast,
+            showToast,
+            openModal,
+            closeModal
+        } from "./js/ui.js";
+        import {
+            SKILLS,
+            escapeHtml,
+            formatRupiah,
+            formatDate,
+            netBountyAmount,
+            isPremiumActive,
+            depthScore,
+            dashboardHrefForRole
+        } from "./js/domain.js";
+
+        const NAV_ITEMS = [
+            { id: "showcase", label: "Showcase Proyek" },
+            { id: "claims", label: "Klaim & Review" },
+            { id: "portfolio", label: "Portofolio Saya" }
+        ];
+
+        const initialSection = new URLSearchParams(window.location.search).get("section");
+        let currentProfile = null;
+        let activeSection = ["showcase", "claims", "portfolio"].includes(initialSection) ? initialSection : "showcase";
+        let showcaseFilter = "all";
+        let showcaseSearch = "";
+        let showcaseSort = "new";
+        let showcaseData = { projects: [], myClaimsByProject: {} };
+        let claimsData = { claims: [], validatedCount: 0 };
+
+        consumeFlashToast();
+
+        if (!isFirebaseConfigured()) {
+            document.getElementById("firebaseSetupBanner").innerHTML = `
+                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
+                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
+                </div>
+            `;
+        }
+
+        async function refreshProfileFromFirestore() {
+            const snap = await getDoc(doc(db, "users", currentProfile.id));
+            if (snap.exists()) currentProfile = { id: snap.id, ...snap.data() };
+        }
+
+        async function reloadAll(nextSection = activeSection) {
+            activeSection = nextSection;
+            await refreshProfileFromFirestore();
+
+            await renderWorkspaceChrome({
+                userProfile: currentProfile,
+                navItems: NAV_ITEMS,
+                activeSection,
+                onSelectSection: (s) => reloadAll(s)
+            });
+
+            await renderCurrentSection();
+        }
+
+        async function renderCurrentSection() {
+            const body = document.getElementById("workspaceBody");
+
+            if (activeSection === "showcase") {
+                showcaseData = await fetchExpertShowcase(currentProfile);
+                const expertSkills = Array.isArray(currentProfile.skills) ? currentProfile.skills : [];
+                let items = [...showcaseData.projects];
+
+                if (showcaseFilter === "mine" && expertSkills.length > 0) {
+                    items = items.filter((p) => expertSkills.includes(p.skill_category));
+                } else if (SKILLS.includes(showcaseFilter)) {
+                    items = items.filter((p) => p.skill_category === showcaseFilter);
+                }
+
+                const qLower = showcaseSearch.trim().toLowerCase();
+                if (qLower) {
+                    items = items.filter(
+                        (p) =>
+                            String(p.title || "").toLowerCase().includes(qLower) ||
+                            String(p.skill_category || "").toLowerCase().includes(qLower) ||
+                            String(p.developer_name || "").toLowerCase().includes(qLower)
+                    );
+                }
+
+                if (showcaseSort === "bounty") {
+                    items.sort((a, b) => Number(b.bounty_amount || 0) - Number(a.bounty_amount || 0));
+                } else if (showcaseSort === "old") {
+                    items.reverse();
+                }
+
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Showcase Proyek</h1>
+                            <p class="mt-1 text-sm text-slate-600">Pilih proyek yang sesuai dengan keahlian Anda (UC-02, UC-13), lalu ajukan klaim review (UC-03).</p>
+                        </div>
+
+                        <form id="showcaseSearchForm" class="flex flex-col sm:flex-row gap-3">
+                            <input id="scSearch" value="${escapeHtml(showcaseSearch)}" placeholder="Cari judul proyek, kategori, atau Developer…" class="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                            <select id="scSort" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                <option value="new" ${showcaseSort === "new" ? "selected" : ""}>Terbaru</option>
+                                <option value="bounty" ${showcaseSort === "bounty" ? "selected" : ""}>Bounty Tertinggi</option>
+                                <option value="old" ${showcaseSort === "old" ? "selected" : ""}>Terlama</option>
+                            </select>
+                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Cari</button>
+                        </form>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-sc-flt="all" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${showcaseFilter === "all" ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">Semua</button>
+                            ${
+                                expertSkills.length
+                                    ? `<button type="button" data-sc-flt="mine" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${showcaseFilter === "mine" ? "bg-[#2563EB] text-white border-[#2563EB]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">Keahlian Saya (${expertSkills.map(escapeHtml).join(", ")})</button>`
+                                    : ""
+                            }
+                            ${SKILLS.map(
+                                (cat) => `<button type="button" data-sc-flt="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${showcaseFilter === cat ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(cat)}</button>`
+                            ).join("")}
+                        </div>
+
+                        <p class="text-xs font-medium text-slate-500 tabular-nums">${items.length} proyek tersedia di showcase</p>
+
+                        ${
+                            items.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                                    ${items
+                                        .map((p) => {
+                                            const myC = showcaseData.myClaimsByProject[p.id];
+                                            return `
+                                            <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between transition-colors hover:border-slate-400">
+                                                <div class="space-y-3">
+                                                    <div class="cursor-pointer" data-open-claim-modal="${p.id}">${projectThumbnailHtml(p)}</div>
+                                                    <div class="flex flex-wrap items-center gap-1.5">
+                                                        ${statusChipHtml(p.skill_category, "info")}
+                                                        ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : statusChipHtml("Escrow Secured", "emerald")}
+                                                    </div>
+                                                    <h2 class="font-heading font-bold text-base text-[#0F172A] line-clamp-2">${escapeHtml(p.title)}</h2>
+                                                    <p class="text-xs text-slate-500">oleh ${escapeHtml(p.developer_name || "Developer")} &middot; ${escapeHtml(formatDate(p.created_at))}</p>
+                                                </div>
+
+                                                <div class="mt-4 pt-3 border-t border-slate-100 space-y-3">
+                                                    <div class="flex items-baseline justify-between">
+                                                        <span class="text-xs text-slate-500">Bounty Escrow</span>
+                                                        <span class="font-heading font-bold text-lg text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</span>
+                                                    </div>
+                                                    ${
+                                                        myC
+                                                            ? `<div class="flex items-center justify-between gap-2">
+                                                                ${statusChipHtml(`Klaim ${myC.claim_status}`)}
+                                                                ${
+                                                                    myC.claim_status === "Pending"
+                                                                        ? `<button type="button" data-sc-cancel="${myC.id}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:border-[#0F172A]">Batalkan</button>`
+                                                                        : ""
+                                                                }
+                                                              </div>`
+                                                            : `<button type="button" data-open-claim-modal="${p.id}" class="w-full rounded-lg border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white py-2 px-3 text-sm font-semibold transition-colors">Detail &amp; Klaim</button>`
+                                                    }
+                                                </div>
+                                            </article>
+                                        `;
+                                        })
+                                        .join("")}
+                                  </div>`
+                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Tidak ada proyek yang sesuai kriteria saat ini</h2>
+                                    <p class="mt-1 text-sm text-slate-600">Reset filter atau pilih kategori keahlian lain untuk melihat proyek terbuka.</p>
+                                    <button type="button" id="resetShowcaseBtn" class="mt-4 inline-block px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-[#0F172A]">Reset Filter</button>
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                document.getElementById("showcaseSearchForm").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    showcaseSearch = document.getElementById("scSearch").value;
+                    showcaseSort = document.getElementById("scSort").value;
+                    renderCurrentSection();
+                });
+                document.getElementById("scSort").addEventListener("change", () => {
+                    showcaseSort = document.getElementById("scSort").value;
+                    renderCurrentSection();
+                });
+                document.querySelectorAll("[data-sc-flt]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        showcaseFilter = btn.getAttribute("data-sc-flt");
+                        renderCurrentSection();
+                    });
+                });
+                document.getElementById("resetShowcaseBtn")?.addEventListener("click", () => {
+                    showcaseFilter = "all";
+                    showcaseSearch = "";
+                    renderCurrentSection();
+                });
+                document.querySelectorAll("[data-open-claim-modal]").forEach((el) => {
+                    el.addEventListener("click", () => openClaimProjectModal(el.getAttribute("data-open-claim-modal")));
+                });
+                document.querySelectorAll("[data-sc-cancel]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const cid = btn.getAttribute("data-sc-cancel");
+                        const claim = Object.values(showcaseData.myClaimsByProject).find((x) => x.id === cid);
+                        try {
+                            await cancelClaim(claim, currentProfile);
+                            showToast("Klaim berhasil dibatalkan.");
+                            await reloadAll("showcase");
+                        } catch (err) {
+                            showToast(err.message, "err");
+                        }
+                    });
+                });
+                return;
+            }
+
+            if (activeSection === "claims") {
+                claimsData = await fetchExpertClaimsAndReviews(currentProfile.id);
+                const claims = claimsData.claims;
+                const pendingClaimsCount = claims.filter((c) => c.claim_status === "Pending").length;
+
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Klaim &amp; Review</h1>
+                                <p class="mt-1 text-sm text-slate-600">Tulis dan kirimkan hasil ulasan asinkron untuk proyek yang telah disetujui Developer (UC-05).</p>
+                            </div>
+                            <button type="button" id="withdrawBtn" ${Number(currentProfile.balance || 0) <= 0 ? "disabled" : ""} class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed">
+                                Tarik Saldo
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Saldo Tersedia</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#0F172A] tabular-nums">${formatRupiah(currentProfile.balance)}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Skor Reputasi</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#B45309] tabular-nums">${Number(currentProfile.reputation_score || 0)}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Klaim Menunggu</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#2563EB] tabular-nums">${pendingClaimsCount}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-xl p-4">
+                                <p class="text-xs text-slate-500">Review Tervalidasi</p>
+                                <p class="mt-1 font-heading font-bold text-xl text-[#047857] tabular-nums">${claimsData.validatedCount}</p>
+                            </div>
+                        </div>
+
+                        ${
+                            claims.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                                    ${claims
+                                        .map((c) => {
+                                            const p = c.project;
+                                            const r = c.reviewResult;
+                                            let actionHtml = "";
+                                            if (c.claim_status === "Approved") {
+                                                if (p.project_status === "In Review") {
+                                                    const revBanner =
+                                                        r?.review_status === "Needs Revision" && r.revision_note
+                                                            ? `<div class="rounded-lg border border-amber-200 bg-[#FFFBEB] p-3 text-xs text-[#B45309]"><strong>Revisi diminta:</strong> ${escapeHtml(r.revision_note)}</div>`
+                                                            : "";
+                                                    const btnLabel =
+                                                        r?.review_status === "Draft"
+                                                            ? "Lanjutkan Draf Review"
+                                                            : r?.review_status === "Needs Revision"
+                                                            ? "Perbaiki Review"
+                                                            : "Tulis Review";
+                                                    actionHtml = `${revBanner}<button type="button" data-edit-review="${c.id}" class="w-full rounded-lg bg-[#0F172A] text-white py-2 px-3 text-sm font-semibold hover:bg-slate-800">${btnLabel}</button>`;
+                                                } else if (p.project_status === "Pending Validation") {
+                                                    actionHtml =
+                                                        p.bounty_status === "Disputed"
+                                                            ? statusChipHtml("Sengketa · Menunggu Admin", "rose")
+                                                            : `<div class="flex items-center justify-between gap-2">
+                                                                <span class="text-xs text-slate-600">Menunggu validasi Developer</span>
+                                                                <button type="button" data-claim-dispute="${c.id}" class="px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-700 hover:bg-rose-50">Sengketa</button>
+                                                              </div>`;
+                                                } else {
+                                                    actionHtml = `<div class="flex items-center justify-between gap-2">${statusChipHtml(p.bounty_status)}<button type="button" data-edit-review="${c.id}" class="text-xs font-semibold text-[#2563EB] hover:underline">Lihat Audit</button></div>`;
+                                                }
+                                            } else if (c.claim_status === "Pending") {
+                                                actionHtml = `<button type="button" data-cancel-claim="${c.id}" class="w-full rounded-lg border border-slate-300 text-slate-700 py-2 text-xs font-semibold hover:border-[#0F172A]">Batalkan Klaim</button>`;
+                                            } else {
+                                                actionHtml = `<p class="text-xs text-slate-500">Klaim tidak dipilih oleh Developer.</p>`;
+                                            }
+
+                                            return `
+                                                <article class="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                                                    <div class="space-y-3">
+                                                        <div class="flex flex-wrap items-center gap-1.5">
+                                                            ${statusChipHtml(`Klaim ${c.claim_status}`)}
+                                                            ${statusChipHtml(p.skill_category, "info")}
+                                                        </div>
+                                                        <div>
+                                                            <h2 class="font-heading font-bold text-base text-[#0F172A]">${escapeHtml(p.title)}</h2>
+                                                            <p class="mt-1 text-xs text-slate-600">
+                                                                Bounty: <strong class="tabular-nums text-[#0F172A]">${formatRupiah(p.bounty_amount)}</strong>
+                                                                (Net: <span class="tabular-nums text-[#047857] font-semibold">${formatRupiah(netBountyAmount(p.bounty_amount))}</span>)
+                                                            </p>
+                                                        </div>
+                                                        ${
+                                                            c.claim_status === "Approved"
+                                                                ? `<div class="pt-2 border-t border-slate-100">${pipelineHtml(p)}</div>`
+                                                                : ""
+                                                        }
+                                                    </div>
+                                                    <div class="pt-3 border-t border-slate-100 space-y-2.5">${actionHtml}</div>
+                                                </article>
+                                            `;
+                                        })
+                                        .join("")}
+                                  </div>`
+                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada klaim review yang diajukan</h2>
+                                    <p class="mt-1 text-sm text-slate-600">Telusuri Showcase Proyek dan pilih proyek yang sesuai keahlian Anda.</p>
+                                    <button type="button" id="claimsToShowcaseBtn" class="mt-4 inline-block px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Buka Showcase</button>
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                document.getElementById("claimsToShowcaseBtn")?.addEventListener("click", () => reloadAll("showcase"));
+                document.getElementById("withdrawBtn")?.addEventListener("click", async () => {
+                    if (!confirm(`Tarik seluruh saldo ${formatRupiah(currentProfile.balance)} ke rekening bank Anda?`)) return;
+                    try {
+                        const withdrawn = await withdrawExpertBalance(currentProfile);
+                        showToast(`Penarikan saldo ${formatRupiah(withdrawn)} berhasil diproses.`);
+                        await reloadAll("claims");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                    }
+                });
+                document.querySelectorAll("[data-cancel-claim]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const claim = claimsData.claims.find((x) => x.id === btn.getAttribute("data-cancel-claim"));
+                        try {
+                            await cancelClaim(claim, currentProfile);
+                            showToast("Klaim berhasil dibatalkan.");
+                            await reloadAll("claims");
+                        } catch (err) {
+                            showToast(err.message, "err");
+                        }
+                    });
+                });
+                document.querySelectorAll("[data-claim-dispute]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        if (!confirm("Ajukan sengketa ke Admin?")) return;
+                        const claim = claimsData.claims.find((x) => x.id === btn.getAttribute("data-claim-dispute"));
+                        try {
+                            await raiseDispute(claim.project, currentProfile);
+                            showToast("Sengketa diajukan ke Admin.");
+                            await reloadAll("claims");
+                        } catch (err) {
+                            showToast(err.message, "err");
+                        }
+                    });
+                });
+                document.querySelectorAll("[data-edit-review]").forEach((btn) => {
+                    btn.addEventListener("click", () => openReviewEditorModal(btn.getAttribute("data-edit-review")));
+                });
+                return;
+            }
+
+            if (activeSection === "portfolio") {
+                const validatedReviews = await fetchAllValidatedReviewsForExpert(currentProfile.id);
+                const hiddenIds = Array.isArray(currentProfile.hidden_review_ids) ? currentProfile.hidden_review_ids : [];
+                const mySkills = Array.isArray(currentProfile.skills) ? currentProfile.skills : [];
+                const visibleReviews = validatedReviews.filter((r) => !hiddenIds.includes(r.id));
+
+                body.innerHTML = `
+                    <div class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Portofolio Saya</h1>
+                                <p class="mt-1 text-sm text-slate-600">Dilihat oleh Developer saat memilih klaim dan Perusahaan saat rekrutmen talenta (UC-09).</p>
+                            </div>
+                            <a href="portfolio.html?id=${encodeURIComponent(currentProfile.id)}" target="_blank" class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 shrink-0">
+                                Pratinjau Dokumen CV / PDF
+                            </a>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                                <h2 class="font-heading font-bold text-lg text-[#0F172A]">Profil &amp; Kurasi Tampilan</h2>
+
+                                <form id="portfolioForm" class="space-y-4">
+                                    <div>
+                                        <label for="pfHeadline" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Headline</label>
+                                        <input id="pfHeadline" type="text" value="${escapeHtml(currentProfile.portfolio_headline || "")}" placeholder="Contoh: Frontend Reviewer · 2 Tahun" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="pfBio" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tentang Saya</label>
+                                        <textarea id="pfBio" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none">${escapeHtml(currentProfile.portfolio_bio || "")}</textarea>
+                                    </div>
+                                    <div>
+                                        <label for="pfLink" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan (GitHub / LinkedIn)</label>
+                                        <input id="pfLink" type="url" value="${escapeHtml(currentProfile.portfolio_link || "")}" placeholder="https://github.com/..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="pfEmail" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Email Kontak</label>
+                                            <input id="pfEmail" type="email" value="${escapeHtml(currentProfile.contact_email || currentProfile.email)}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label for="pfPhone" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nomor Telepon / WA</label>
+                                            <input id="pfPhone" type="tel" value="${escapeHtml(currentProfile.contact_phone || "")}" placeholder="+62..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <p class="block text-xs font-semibold text-[#0F172A] mb-2">Keahlian</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${SKILLS.map(
+                                                (sk) => `
+                                                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-[#0F172A] cursor-pointer">
+                                                    <input type="checkbox" name="pfSkills" value="${escapeHtml(sk)}" ${mySkills.includes(sk) ? "checked" : ""} class="rounded text-[#2563EB]">
+                                                    <span>${escapeHtml(sk)}</span>
+                                                </label>
+                                            `
+                                            ).join("")}
+                                        </div>
+                                    </div>
+                                    <label class="flex items-center gap-2.5 text-xs font-medium text-[#0F172A] cursor-pointer pt-1">
+                                        <input id="pfPublic" type="checkbox" ${currentProfile.portfolio_public !== false ? "checked" : ""} class="rounded text-[#2563EB]">
+                                        <span>Tampilkan portofolio ke Developer &amp; Perusahaan</span>
+                                    </label>
+                                    <div>
+                                        <label for="pfPdf" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Unggah Lampiran CV PDF (maks 2 MB)</label>
+                                        <input id="pfPdf" type="file" accept="application/pdf" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+                                    </div>
+                                    ${
+                                        currentProfile.portfolio_file
+                                            ? `<div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 flex items-center justify-between gap-2 text-xs">
+                                                <span class="font-medium text-[#0F172A]">Lampiran PDF tersimpan</span>
+                                                <a href="${escapeHtml(currentProfile.portfolio_file)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#2563EB] hover:underline">Buka PDF</a>
+                                              </div>`
+                                            : ""
+                                    }
+                                    <div class="pt-2 border-t border-slate-200 space-y-2">
+                                        <p class="text-xs font-semibold text-[#0F172A]">Pilih Review yang Ditampilkan</p>
+                                        ${
+                                            validatedReviews.length
+                                                ? validatedReviews
+                                                      .map(
+                                                          (r) => `
+                                                    <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                                                        <input type="checkbox" name="visibleReviewIds" value="${r.id}" ${!hiddenIds.includes(r.id) ? "checked" : ""} class="mt-0.5 rounded text-[#2563EB]">
+                                                        <span>${escapeHtml(r.project?.title || "Proyek")} &middot; Kedalaman ${depthScore(r)}/100</span>
+                                                    </label>
+                                                `
+                                                      )
+                                                      .join("")
+                                                : `<p class="text-xs text-slate-500">Belum ada review tervalidasi.</p>`
+                                        }
+                                    </div>
+                                    <button type="submit" id="savePortfolioBtn" class="w-full rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Simpan Portofolio</button>
+                                </form>
+
+                                ${
+                                    currentProfile.portfolio_file
+                                        ? `<div class="pt-2 border-t border-slate-100">
+                                            <button type="button" id="deletePdfBtn" class="w-full rounded-lg border border-rose-200 text-rose-700 py-2 text-xs font-semibold hover:bg-rose-50">Hapus Lampiran PDF</button>
+                                          </div>`
+                                        : ""
+                                }
+                            </div>
+
+                            <!-- Live Preview -->
+                            <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+                                    <div>
+                                        <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">${escapeHtml(currentProfile.name)}</h2>
+                                        <p class="mt-0.5 text-sm text-slate-600">${escapeHtml(currentProfile.portfolio_headline || "Expert di Revio")}</p>
+                                    </div>
+                                    ${statusChipHtml(`Reputasi ${Number(currentProfile.reputation_score || 0)}`, "amber")}
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${mySkills.map((sk) => `<span class="text-xs font-medium text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded">${escapeHtml(sk)}</span>`).join("")}
+                                </div>
+                                <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(currentProfile.portfolio_bio || "Belum ada deskripsi bio.")}</p>
+                                <div class="pt-4 border-t border-slate-200 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="font-heading font-bold text-sm text-[#0F172A]">Audit Publik Ditampilkan (${visibleReviews.length})</h3>
+                                        <a href="expert.html?id=${encodeURIComponent(currentProfile.id)}" class="text-xs font-semibold text-[#2563EB] hover:underline">Buka Profil Publik &rarr;</a>
+                                    </div>
+                                    ${
+                                        visibleReviews.length
+                                            ? visibleReviews
+                                                  .map(
+                                                      (rev) => `
+                                                <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs space-y-1">
+                                                    <p class="font-semibold text-[#0F172A]">${escapeHtml(rev.project?.title || "Proyek Tervalidasi")}</p>
+                                                    <p class="text-slate-600 line-clamp-2">${escapeHtml(rev.comment || "-")}</p>
+                                                </div>
+                                            `
+                                                  )
+                                                  .join("")
+                                            : `<p class="text-xs text-slate-500">Belum ada review tervalidasi yang tampil di publik.</p>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById("deletePdfBtn")?.addEventListener("click", async () => {
+                    try {
+                        await deleteExpertPdf(currentProfile);
+                        showToast("Lampiran CV PDF dihapus.");
+                        await reloadAll("portfolio");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                    }
+                });
+
+                document.getElementById("portfolioForm").addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById("savePortfolioBtn");
+                    btn.disabled = true;
+                    btn.textContent = "Menyimpan…";
+                    try {
+                        const selectedSkills = Array.from(document.querySelectorAll('input[name="pfSkills"]:checked')).map((el) => el.value);
+                        const checkedReviews = new Set(
+                            Array.from(document.querySelectorAll('input[name="visibleReviewIds"]:checked')).map((el) => el.value)
+                        );
+                        const nextHidden = validatedReviews.filter((r) => !checkedReviews.has(r.id)).map((r) => r.id);
+                        const pdfFile = document.getElementById("pfPdf").files[0] || null;
+
+                        await updateExpertPortfolio(
+                            currentProfile,
+                            {
+                                portfolio_headline: document.getElementById("pfHeadline").value,
+                                portfolio_bio: document.getElementById("pfBio").value,
+                                contact_email: document.getElementById("pfEmail").value,
+                                contact_phone: document.getElementById("pfPhone").value,
+                                portfolio_link: document.getElementById("pfLink").value,
+                                skills: selectedSkills,
+                                portfolio_public: document.getElementById("pfPublic").checked,
+                                hidden_review_ids: nextHidden
+                            },
+                            pdfFile
+                        );
+                        showToast("Portofolio berhasil diperbarui!");
+                        await reloadAll("portfolio");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Simpan Portofolio";
+                    }
+                });
+            }
+        }
+
+        function openClaimProjectModal(projectId) {
+            const p = showcaseData.projects.find((item) => item.id === projectId);
+            if (!p) return;
+            const myC = showcaseData.myClaimsByProject[p.id];
+
+            document.getElementById("claimModalTitle").textContent = p.title;
+            const host = document.getElementById("claimModalBody");
+
+            host.innerHTML = `
+                ${projectThumbnailHtml(p)}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    ${statusChipHtml(p.skill_category, "info")}
+                    ${statusChipHtml(`Dana ${p.bounty_status}`, "emerald")}
+                    ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : ""}
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs space-y-1.5 text-slate-700">
+                    <p>Developer: <strong class="text-[#0F172A]">${escapeHtml(p.developer_name || "Developer")}</strong> &middot; ${escapeHtml(formatDate(p.created_at))}</p>
+                    <p>Bounty Escrow: <strong class="text-[#0F172A] tabular-nums">${formatRupiah(p.bounty_amount)}</strong></p>
+                    <p>Estimasi diterima Expert: <strong class="text-[#047857] tabular-nums">${formatRupiah(netBountyAmount(p.bounty_amount))}</strong> (setelah komisi platform 2,5%)</p>
+                    <p>Klaim masuk saat ini: <strong class="tabular-nums">${Number(p.pending_claims_count || 0)}</strong></p>
+                </div>
+                <p class="text-xs text-slate-500">Tautan repository dan cloud sandbox akan terbuka penuh setelah Developer menyetujui klaim Anda (UC-04).</p>
+                ${
+                    !myC
+                        ? `<form id="modalClaimForm" class="space-y-3">
+                            <div>
+                                <label for="modalPitch" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Catatan singkat untuk Developer (opsional)</label>
+                                <textarea id="modalPitch" rows="3" placeholder="Jelaskan pendekatan audit kode yang akan Anda lakukan…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"></textarea>
+                            </div>
+                            <div class="flex gap-2.5">
+                                <button type="submit" id="modalSubmitClaimBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Ajukan Klaim Review</button>
+                                <button type="button" onclick="closeModal('modalClaimProject')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Tutup</button>
+                            </div>
+                          </form>`
+                        : `<div class="flex justify-end">
+                            <button type="button" onclick="closeModal('modalClaimProject')" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Tutup</button>
+                          </div>`
+                }
+            `;
+
+            document.getElementById("modalClaimForm")?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById("modalSubmitClaimBtn");
+                btn.disabled = true;
+                btn.textContent = "Mengirim…";
+                try {
+                    await submitClaim(p, currentProfile, document.getElementById("modalPitch").value);
+                    closeModal("modalClaimProject");
+                    showToast("Klaim berhasil diajukan! Menunggu persetujuan Developer.");
+                    await reloadAll("showcase");
+                } catch (err) {
+                    showToast(err.message, "err");
+                    btn.disabled = false;
+                    btn.textContent = "Ajukan Klaim Review";
+                }
+            });
+
+            openModal("modalClaimProject");
+        }
+
+        function openReviewEditorModal(claimId) {
+            const c = claimsData.claims.find((x) => x.id === claimId);
+            if (!c) return;
+            const p = c.project;
+            const r = c.reviewResult || {};
+            const isLockedReadOnly = r.review_status === "Validated" || p.bounty_status === "Disputed";
+
+            document.getElementById("editorModalTitle").textContent = `Audit Kode: ${p.title}`;
+            document.getElementById("editorModalBody").innerHTML = `
+                <div class="flex flex-wrap gap-2">
+                    <a href="${escapeHtml(c.secrets.repository_link || "#")}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Buka Repository &nearr;</a>
+                    <a href="${escapeHtml(c.secrets.sandbox_link || "#")}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Buka Cloud Sandbox &nearr;</a>
+                </div>
+                ${
+                    r.review_status === "Needs Revision" && r.revision_note
+                        ? `<div class="rounded-lg border border-amber-200 bg-[#FFFBEB] p-3 text-xs text-[#B45309]"><strong>Catatan Revisi Developer:</strong> ${escapeHtml(r.revision_note)}</div>`
+                        : ""
+                }
+                <form id="reviewEditorForm" class="space-y-4">
+                    <div>
+                        <label for="edAnnotation" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Anotasi Baris Kode (Opsional, format file:baris)</label>
+                        <textarea id="edAnnotation" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-[#2563EB] focus:outline-none" ${isLockedReadOnly ? "disabled" : ""} placeholder="Contoh: validator.js:24 — regex email meloloskan domain tanpa TLD">${escapeHtml(r.annotation || "")}</textarea>
+                    </div>
+                    <div>
+                        <label for="edComment" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Komentar Umum &amp; Evaluasi Struktur</label>
+                        <textarea id="edComment" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none" ${isLockedReadOnly ? "disabled" : ""} placeholder="Evaluasi arsitektur, keterbacaan kode, dan penanganan state…">${escapeHtml(r.comment || "")}</textarea>
+                    </div>
+                    <div>
+                        <label for="edProblems" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Identifikasi Masalah / Bug (Satu poin per baris)</label>
+                        <textarea id="edProblems" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none" ${isLockedReadOnly ? "disabled" : ""} placeholder="Bug validasi input">${escapeHtml(r.problem_identification || "")}</textarea>
+                    </div>
+                    <div>
+                        <label for="edSuggestions" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Saran Perbaikan Teknis</label>
+                        <textarea id="edSuggestions" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none" ${isLockedReadOnly ? "disabled" : ""} placeholder="Langkah perbaikan konkret…">${escapeHtml(r.improvement_suggestion || "")}</textarea>
+                    </div>
+                    <div>
+                        <label for="edFork" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan Fork Cloud Sandbox (Opsional)</label>
+                        <input id="edFork" type="url" value="${escapeHtml(r.sandbox_fork_link || "")}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none" ${isLockedReadOnly ? "disabled" : ""} placeholder="https://codesandbox.io/s/...">
+                    </div>
+                    ${
+                        !isLockedReadOnly
+                            ? `<div class="flex flex-wrap justify-between gap-2 pt-3 border-t border-slate-200">
+                                <button type="button" id="saveDraftBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Simpan Draf</button>
+                                <button type="submit" id="submitReviewBtn" class="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Kirim Hasil Review</button>
+                              </div>`
+                            : `<div class="rounded-lg border border-emerald-200 bg-[#ECFDF5] p-3 text-xs text-[#047857]">Review berstatus <strong>${escapeHtml(r.review_status || p.bounty_status)}</strong>.</div>`
+                    }
+                </form>
+            `;
+
+            const collectPayload = () => ({
+                annotation: document.getElementById("edAnnotation").value,
+                comment: document.getElementById("edComment").value,
+                problem_identification: document.getElementById("edProblems").value,
+                improvement_suggestion: document.getElementById("edSuggestions").value,
+                sandbox_fork_link: document.getElementById("edFork").value
+            });
+
+            document.getElementById("saveDraftBtn")?.addEventListener("click", async () => {
+                try {
+                    await saveOrSubmitReview(p, currentProfile, collectPayload(), false);
+                    closeModal("modalReviewEditor");
+                    showToast("Draf review disimpan.");
+                    await reloadAll("claims");
+                } catch (err) {
+                    showToast(err.message, "err");
+                }
+            });
+
+            document.getElementById("reviewEditorForm")?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (isLockedReadOnly) return;
+                const btn = document.getElementById("submitReviewBtn");
+                btn.disabled = true;
+                btn.textContent = "Mengirim…";
+                try {
+                    await saveOrSubmitReview(p, currentProfile, collectPayload(), true);
+                    closeModal("modalReviewEditor");
+                    showToast("Hasil review berhasil dikirim ke Developer untuk validasi!");
+                    await reloadAll("claims");
+                } catch (err) {
+                    showToast(err.message, "err");
+                    btn.disabled = false;
+                    btn.textContent = "Kirim Hasil Review";
+                }
+            });
+
+            openModal("modalReviewEditor");
+        }
+
+        watchAuthProfile(async (_fbUser, profile) => {
+            if (!isFirebaseConfigured()) {
+                document.getElementById("workspaceBody").innerHTML = `
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+                        <h2 class="font-heading font-bold text-lg text-[#0F172A]">Firebase Belum Dikonfigurasi</h2>
+                        <p class="mt-1 text-sm text-slate-600">Isi kredensial Web App di <code>js/firebase-config.js</code> untuk membuka workspace.</p>
+                        <a href="index.html" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Kembali ke Beranda</a>
+                    </div>
+                `;
+                return;
+            }
+            if (!profile) {
+                setFlashToast("Silakan masuk terlebih dahulu sebagai Expert.", "err");
+                window.location.href = "login.html";
+                return;
+            }
+            if (profile.role !== "Expert") {
+                window.location.href = dashboardHrefForRole(profile.role);
+                return;
+            }
+            currentProfile = profile;
+            await reloadAll(activeSection);
+        });
+    </script>
+</body>
+</html>

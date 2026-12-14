@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Bounty &middot; Revio</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="bg-white text-[#0F172A] min-h-screen flex flex-col font-sans">
+    <div id="firebaseSetupBanner"></div>
+    <div id="siteHeader"></div>
+
+    <main class="flex-1">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-slate-500">
+                <a href="index.html" class="hover:text-[#0F172A]">Beranda</a>
+                <span>/</span>
+                <a href="browse.html?type=bounties" class="hover:text-[#0F172A]">Bounty Terbuka</a>
+                <span>/</span>
+                <span id="breadcrumbTitle" class="text-[#0F172A] font-medium truncate">Detail Bounty</span>
+            </nav>
+
+            <div id="bountyContainer">
+                <div class="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-500">Memuat detail bounty…</div>
+            </div>
+
+            <section id="relatedBountiesSection" class="hidden mt-14 pt-8 border-t border-slate-200">
+                <h2 id="relatedTitle" class="font-heading font-bold text-xl text-[#0F172A] mb-5">Bounty terkait lainnya</h2>
+                <div id="relatedBountiesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+            </section>
+        </div>
+    </main>
+
+    <div id="siteFooter"></div>
+
+    <script type="module">
+        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import { fetchBountyDetail, submitClaim, cancelClaim } from "./js/services.js";
+        import {
+            renderMarketplaceChrome,
+            projectThumbnailHtml,
+            pipelineHtml,
+            statusChipHtml,
+            marketplaceCardHtml,
+            consumeFlashToast,
+            showToast
+        } from "./js/ui.js";
+        import {
+            escapeHtml,
+            formatRupiah,
+            formatDate,
+            calculateCommission,
+            netBountyAmount,
+            isPremiumActive,
+            dashboardHrefForRole
+        } from "./js/domain.js";
+
+        const projectId = new URLSearchParams(window.location.search).get("id");
+        let activeProfile = null;
+
+        renderMarketplaceChrome({ activeType: "bounties" });
+        consumeFlashToast();
+
+        function renderError(msg) {
+            document.getElementById("bountyContainer").innerHTML = `
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-[#F8FAFC] p-10 text-center">
+                    <h1 class="font-heading font-bold text-lg text-[#0F172A]">${escapeHtml(msg)}</h1>
+                    <a href="browse.html?type=bounties" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Kembali ke Katalog Bounty</a>
+                </div>
+            `;
+        }
+
+        async function loadBounty() {
+            if (!isFirebaseConfigured()) {
+                renderError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
+                return;
+            }
+            if (!projectId) {
+                renderError("ID bounty proyek tidak ditemukan.");
+                return;
+            }
+
+            try {
+                const { project, myClaim, canSeeSourceLinks, secrets, relatedBounties } = await fetchBountyDetail(projectId, activeProfile);
+                document.title = `${project.title} · Detail Bounty Revio`;
+                document.getElementById("breadcrumbTitle").textContent = project.title;
+
+                const bountyTone = project.bounty_status === "Released" || project.bounty_status === "Locked" ? "emerald" : "rose";
+
+                let sourceHtml = "";
+                if (canSeeSourceLinks && secrets) {
+                    sourceHtml = `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <a href="${escapeHtml(secrets.repository_link)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-4 rounded-lg border border-slate-200 hover:border-[#2563EB] transition-colors">
+                                <div>
+                                    <p class="text-xs text-slate-500">Tautan Repository</p>
+                                    <p class="mt-0.5 text-sm font-semibold text-[#2563EB] truncate max-w-[200px]">Buka Repository</p>
+                                </div>
+                                <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                                </svg>
+                            </a>
+                            <a href="${escapeHtml(secrets.sandbox_link)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-4 rounded-lg border border-slate-200 hover:border-[#2563EB] transition-colors">
+                                <div>
+                                    <p class="text-xs text-slate-500">Cloud Sandbox</p>
+                                    <p class="mt-0.5 text-sm font-semibold text-[#2563EB] truncate max-w-[200px]">Buka Cloud Sandbox</p>
+                                </div>
+                                <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                                </svg>
+                            </a>
+                        </div>
+                    `;
+                } else {
+                    sourceHtml = `
+                        <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 text-sm text-slate-600">
+                            Tautan repository dan cloud sandbox disembunyikan untuk menjaga kerahasiaan kode proyek. Akses penuh terbuka otomatis setelah Developer menyetujui klaim review Expert (UC-04).
+                        </div>
+                    `;
+                }
+
+                let actionPanelHtml = "";
+                if (!activeProfile) {
+                    actionPanelHtml = `
+                        <p class="text-xs text-slate-600 mb-3">Masuk sebagai akun <strong>Expert</strong> untuk mengajukan klaim audit proyek ini.</p>
+                        <a href="login.html" class="block w-full rounded-lg bg-[#0F172A] text-white py-2.5 px-4 text-sm font-semibold text-center hover:bg-slate-800 transition-colors">Masuk untuk Ajukan Klaim</a>
+                        <a href="register.html?role=Expert" class="mt-2 block w-full rounded-lg border border-slate-300 text-[#0F172A] py-2.5 px-4 text-sm font-semibold text-center hover:bg-slate-50 transition-colors">Daftar Akun Expert</a>
+                    `;
+                } else if (activeProfile.role === "Expert") {
+                    if (myClaim) {
+                        actionPanelHtml = `
+                            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-500">Status Klaim Anda</span>
+                                    ${statusChipHtml(myClaim.claim_status)}
+                                </div>
+                                ${
+                                    myClaim.claim_status === "Pending"
+                                        ? `<p class="text-xs text-slate-600">Menunggu persetujuan Developer.</p>
+                                           <button type="button" id="cancelClaimBtn" class="w-full rounded-lg border border-slate-300 text-slate-700 py-2 text-xs font-semibold hover:bg-slate-100">Batalkan Klaim</button>`
+                                        : myClaim.claim_status === "Approved"
+                                        ? `<a href="workspace-expert.html?section=claims" class="block w-full rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold text-center hover:bg-slate-800">Tulis / Kelola Review</a>`
+                                        : `<p class="text-xs text-slate-600">Developer memilih Expert lain untuk proyek ini.</p>`
+                                }
+                            </div>
+                        `;
+                    } else if (project.project_status === "Open") {
+                        actionPanelHtml = `
+                            <form id="submitClaimForm" class="space-y-3">
+                                <div>
+                                    <label for="bounty-pitch" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Catatan Pendekatan Audit (opsional)</label>
+                                    <textarea id="bounty-pitch" rows="3" placeholder="Jelaskan aspek kode yang akan Anda audit…" class="w-full rounded-lg border border-slate-300 bg-[#F8FAFC] px-3 py-2 text-sm focus:bg-white focus:border-[#2563EB] focus:outline-none"></textarea>
+                                </div>
+                                <button type="submit" id="submitClaimBtn" class="w-full rounded-lg bg-[#0F172A] text-white py-2.5 px-4 text-sm font-semibold hover:bg-slate-800 transition-colors">Ajukan Klaim Review</button>
+                            </form>
+                        `;
+                    } else {
+                        actionPanelHtml = `<p class="text-sm text-slate-600">Proyek ini sudah memiliki Expert yang ditugaskan.</p>`;
+                    }
+                } else if (activeProfile.id === project.developer_id) {
+                    actionPanelHtml = `<a href="workspace-developer.html" class="block w-full rounded-lg bg-[#0F172A] text-white py-2.5 px-4 text-sm font-semibold text-center hover:bg-slate-800 transition-colors">Kelola di Dashboard Developer</a>`;
+                } else {
+                    actionPanelHtml = `<a href="${dashboardHrefForRole(activeProfile.role)}" class="block w-full rounded-lg border border-[#0F172A] text-[#0F172A] py-2.5 px-4 text-sm font-semibold text-center hover:bg-[#0F172A] hover:text-white transition-colors">Kembali ke Dashboard ${escapeHtml(activeProfile.role)}</a>`;
+                }
+
+                document.getElementById("bountyContainer").innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <div class="lg:col-span-7 space-y-6">
+                            <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                                ${projectThumbnailHtml(project)}
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${statusChipHtml(project.skill_category, "info")}
+                                    ${statusChipHtml(project.project_status)}
+                                    ${statusChipHtml(`Dana ${project.bounty_status}`, bountyTone)}
+                                    ${isPremiumActive(project) ? statusChipHtml("Premium Visibility", "amber") : ""}
+                                </div>
+                                <div>
+                                    <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A] leading-tight">${escapeHtml(project.title)}</h1>
+                                    <p class="mt-2 text-sm text-slate-600">
+                                        Dipublikasikan oleh <strong class="font-semibold text-[#0F172A]">${escapeHtml(project.developer_name || "Developer")}</strong>
+                                        &middot; ${escapeHtml(formatDate(project.created_at))}
+                                    </p>
+                                </div>
+                                <div class="pt-4 border-t border-slate-100">
+                                    <h2 class="font-heading font-bold text-sm text-[#0F172A] mb-3">Status Siklus Audit (Input &rarr; Review &rarr; Output)</h2>
+                                    ${pipelineHtml(project)}
+                                </div>
+                            </div>
+
+                            <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                                <h2 class="font-heading font-bold text-lg text-[#0F172A]">Sumber Proyek &amp; Lingkungan Pengujian</h2>
+                                ${sourceHtml}
+                            </div>
+
+                            <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+                                <h2 class="font-heading font-bold text-lg text-[#0F172A]">Mekanisme Perlindungan Escrow</h2>
+                                <ul class="space-y-2 text-sm text-slate-600 list-disc list-inside">
+                                    <li>Dana bounty sebesar <strong class="text-[#0F172A]">${formatRupiah(project.bounty_amount)}</strong> telah didebit dan dikunci aman di sistem escrow Revio.</li>
+                                    <li>Pencairan otomatis ke saldo Expert terjadi setelah Developer memvalidasi kelengkapan hasil review.</li>
+                                    <li>Komisi platform sebesar <strong class="text-[#0F172A]">2,5%</strong> dipotong saat pencairan dana berhasil.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <aside class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+                            <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                                <div class="flex items-baseline justify-between border-b border-slate-100 pb-4">
+                                    <div>
+                                        <p class="text-xs text-slate-500">Bounty Terkunci</p>
+                                        <p class="mt-0.5 font-heading font-extrabold text-3xl text-[#B45309] tabular-nums">${formatRupiah(project.bounty_amount)}</p>
+                                    </div>
+                                    ${statusChipHtml("Escrow Secured", "emerald")}
+                                </div>
+
+                                <div class="space-y-2.5 text-sm">
+                                    <div class="flex items-center justify-between text-slate-600">
+                                        <span>Estimasi Diterima Expert</span>
+                                        <span class="font-semibold text-[#0F172A] tabular-nums">${formatRupiah(netBountyAmount(project.bounty_amount))}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-slate-600">
+                                        <span>Komisi Platform (2,5%)</span>
+                                        <span class="tabular-nums">${formatRupiah(calculateCommission(project.bounty_amount))}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-slate-600">
+                                        <span>Klaim Masuk Saat Ini</span>
+                                        <span class="font-semibold text-[#0F172A] tabular-nums">${Number(project.pending_claims_count || 0)} Expert</span>
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-t border-slate-100">${actionPanelHtml}</div>
+                            </div>
+                        </aside>
+                    </div>
+                `;
+
+                document.getElementById("submitClaimForm")?.addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const btn = document.getElementById("submitClaimBtn");
+                    btn.disabled = true;
+                    btn.textContent = "Mengirim Klaim…";
+                    try {
+                        await submitClaim(project, activeProfile, document.getElementById("bounty-pitch").value);
+                        showToast("Klaim berhasil diajukan! Menunggu persetujuan Developer.");
+                        await loadBounty();
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Ajukan Klaim Review";
+                    }
+                });
+
+                document.getElementById("cancelClaimBtn")?.addEventListener("click", async () => {
+                    try {
+                        await cancelClaim(myClaim, activeProfile);
+                        showToast("Pengajuan klaim dibatalkan.");
+                        await loadBounty();
+                    } catch (err) {
+                        showToast(err.message, "err");
+                    }
+                });
+
+                const relSec = document.getElementById("relatedBountiesSection");
+                if (relatedBounties.length > 0) {
+                    relSec.classList.remove("hidden");
+                    document.getElementById("relatedTitle").textContent = `Bounty ${project.skill_category} lainnya`;
+                    document.getElementById("relatedBountiesGrid").innerHTML = relatedBounties
+                        .map((b) => marketplaceCardHtml("bounty", b))
+                        .join("");
+                } else {
+                    relSec.classList.add("hidden");
+                }
+            } catch (err) {
+                console.error(err);
+                renderError(err.message || "Gagal memuat detail proyek.");
+            }
+        }
+
+        watchAuthProfile(async (_fbUser, profile) => {
+            activeProfile = profile;
+            renderMarketplaceChrome({ userProfile: profile, activeType: "bounties" });
+            await loadBounty();
+        });
+    </script>
+</body>
+</html>
