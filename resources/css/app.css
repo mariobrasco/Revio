@@ -1,0 +1,134 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+@theme {
+    --font-heading: 'Raleway', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Open Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --color-canvas: #ffffff;
+    --color-surface: #f8fafc;
+    --color-surface-muted: #f1f5f9;
+    --color-hairline: #e2e8f0;
+    --color-ink: #0f172a;
+    --color-accent: #2563eb;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        color: #0f172a;
+        background-color: #ffffff;
+        -webkit-font-smoothing: antialiased;
+        scroll-behavior: smooth;
+    }
+
+    h1, h2, h3, h4, .font-heading {
+        font-family: var(--font-heading);
+    }
+
+    code, pre, .font-mono {
+        font-family: var(--font-mono);
+    }
+}
+
+/* Custom utility for clean tabular figures in currency & reputation metrics */
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly for horizontal category strip */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Formal CV Print Styles (preserved for Expert Portfolio PDF export) */
+.paper {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    line-height: 1.6;
+    padding: 44px 52px;
+    margin: 0 auto 24px;
+    max-width: 794px;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+}
+
+.paper h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 1.65rem;
+    letter-spacing: 0.05em;
+    margin: 0;
+}
+
+.paper h4 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-bottom: 1.5px solid #0f172a;
+    padding-bottom: 4px;
+    margin: 20px 0 8px;
+}
+
+.paper .ph {
+    border-bottom: 3px double #0f172a;
+    padding-bottom: 10px;
+}
+
+.paper .pc {
+    font-size: 0.85rem;
+    color: #475569;
+    margin-top: 4px;
+}
+
+.paper .pi {
+    margin: 12px 0;
+    page-break-inside: avoid;
+}
+
+.paper .pf {
+    margin-top: 28px;
+    font-size: 0.75rem;
+    color: #64748b;
+    text-align: center;
+}
+
+.paper table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.paper th, .paper td {
+    color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 12px 6px 0;
+    text-align: left;
+}
+
+@media print {
+    .noprint {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+    }
+    .paper {
+        border: 0 !important;
+        margin: 0 !important;
+        padding: 16px !important;
+        max-width: none !important;
+    }
+}
