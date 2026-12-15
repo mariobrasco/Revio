@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id" data-type="software">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Detail Proyek &middot; Revio</title>
+    <meta name="description" content="Rincian proyek code review, perlindungan dana escrow, dan laporan audit tervalidasi di Revio.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <a href="#mainContent" class="rv-skip-link">Langsung ke detail proyek</a>
+
+    <div id="publicNavbarHost"></div>
+
+    <main id="mainContent">
+        <div id="projectPageHost">
+            <section style="padding:64px 0;">
+                <div class="rv-wrap">
+                    <div class="rv-light-card text-sm text-slate-500">Memuat rincian proyek dari Firestore…</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="publicFooterHost"></div>
+
+    <script type="module">
+        import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import {
+            escapeHtml,
+            formatRupiah,
+            formatDate,
+            netBountyAmount,
+            isPremiumActive,
+            depthScore
+        } from "./js/domain.js";
+        import {
+            renderPublicNavbar,
+            renderPublicFooter,
+            statusChipHtml,
+            pipelineHtml,
+            projectThumbnailHtml,
+            consumeFlashToast
+        } from "./js/ui.js";
+
+        consumeFlashToast();
+        let activeUserProfile = null;
+        renderPublicNavbar({ activePath: "browse.html", userProfile: null });
+        renderPublicFooter();
+
+        watchAuthProfile((_u, profile) => {
+            activeUserProfile = profile;
+            renderPublicNavbar({ activePath: "browse.html", userProfile: profile });
+        });
+
+        async function loadProjectDetail() {
+            const host = document.getElementById("projectPageHost");
+
+            // 1. Cek query string (?id=...)
+            const searchId = new URLSearchParams(window.location.search).get("id");
+
+            // 2. Cek URL hash (#id=...) jika query string terhapus oleh redirect server
+            const hashId = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("id");
+
+            // 3. Cek cadangan sessionStorage jika pengguna me-refresh halaman
+            const cachedId = sessionStorage.getItem("revio_last_project_id");
+
+            const projectId = searchId || hashId || cachedId;
+
+            if (!projectId) {
+                host.innerHTML = `
+                    <section style="padding:72px 0;">
+                        <div class="rv-wrap max-w-2xl">
+                            <div class="rv-light-card text-center space-y-4">
+                                <h1 class="font-heading font-extrabold text-2xl text-[#0F172A]">ID Proyek Tidak Ditemukan</h1>
+                                <p class="text-sm text-slate-600">Pilih proyek dari halaman Showcase untuk melihat spesifikasi dan status escrow.</p>
+                                <a href="browse.html" class="rv-btn rv-btn-obsidian rv-btn-sm">Kembali ke Showcase</a>
+                            </div>
+                        </div>
+                    </section>
+                `;
+                return;
+            }
+
+            sessionStorage.setItem("revio_last_project_id", projectId);
+
+            if (!isFirebaseConfigured()) {
+                host.innerHTML = `
+                    <section style="padding:72px 0;">
+                        <div class="rv-wrap max-w-2xl">
+                            <div class="rv-light-card text-sm text-slate-600">Konfigurasikan <code>js/firebase-config.js</code> untuk membuka detail proyek.</div>
+                        </div>
+                    </section>
+                `;
+                return;
+            }
+
+            try {
+                const snap = await getDoc(doc(db, "projects", projectId));
+                if (!snap.exists()) {
+                    host.innerHTML = `
+                        <section style="padding:72px 0;">
+                            <div class="rv-wrap max-w-2xl">
+                                <div class="rv-light-card text-center space-y-4">
+                                    <h1 class="font-heading font-extrabold text-2xl text-[#0F172A]">Proyek Tidak Tersedia</h1>
+                                    <p class="text-sm text-slate-600">Proyek yang Anda cari mungkin telah dihapus atau URL tidak valid.</p>
+                                    <a href="browse.html" class="rv-btn rv-btn-obsidian rv-btn-sm">Lihat Proyek Lainnya</a>
+                                </div>
+                            </div>
+                        </section>
+                    `;
+                    return;
+                }
+
+                const p = { id: snap.id, ...snap.data() };
+                document.title = `${p.title} · Revio`;
+
+                let validatedReview = null;
+                if (p.project_status === "Completed") {
+                    const revQ = query(
+                        collection(db, "review_results"),
+                        where("project_id", "==", p.id),
+                        where("review_status", "==", "Validated")
+                    );
+                    const revSnap = await getDocs(revQ);
+                    if (!revSnap.empty) {
+                        validatedReview = { id: revSnap.docs[0].id, ...revSnap.docs[0].data() };
+                    }
+                }
+
+                const actionHref =
+                    activeUserProfile?.role === "Expert"
+                        ? "workspace-expert.html?section=showcase"
+                        : activeUserProfile?.role === "Developer"
+                        ? "workspace-developer.html"
+                        : "register.html?role=Expert";
+
+                const actionLabel =
+                    activeUserProfile?.role === "Expert"
+                        ? "Ajukan Klaim di Workspace"
+                        : activeUserProfile?.role === "Developer"
+                        ? "Kelola di Workspace Developer"
+                        : "Daftar sebagai Expert untuk Klaim";
+
+                const encodedExpertId = p.approved_expert_id ? encodeURIComponent(p.approved_expert_id) : "";
+
+                host.innerHTML = `
+                    <!-- Obsidian Top Summary Band -->
+                    <section class="rv-band-obsidian" style="padding:48px 0 56px;" data-enter>
+                        <div class="rv-wrap space-y-6">
+                            <a href="browse.html" style="font-size:13px;font-weight:700;color:#A1A1AA;" class="hover:text-white">&larr; Kembali ke Showcase Proyek</a>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                                <div class="lg:col-span-7 space-y-4 rv-stagger-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        ${statusChipHtml(p.skill_category || "Software", "info")}
+                                        ${statusChipHtml(`Dana ${p.bounty_status || "Escrow"}`, "emerald")}
+                                        ${isPremiumActive(p) ? statusChipHtml("Prioritas Premium", "amber") : ""}
+                                    </div>
+                                    <h1 class="font-heading font-extrabold text-white" style="font-size:clamp(1.85rem,3.6vw,2.75rem);line-height:1.1;letter-spacing:-0.035em;">
+                                        ${escapeHtml(p.title)}
+                                    </h1>
+                                    <p style="font-size:13.5px;color:#A1A1AA;">
+                                        Dipublikasikan oleh <strong style="color:#FFFFFF;">${escapeHtml(p.developer_name || "Developer")}</strong>
+                                        &middot; ${escapeHtml(formatDate(p.created_at))}
+                                    </p>
+                                </div>
+
+                                <div class="lg:col-span-5 rv-dark-card space-y-4 rv-stagger-2">
+                                    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                                        <span style="font-size:12.5px;color:#A1A1AA;">Total Bounty Escrow</span>
+                                        <span class="font-heading font-extrabold text-2xl tabular-nums" style="color:#FCD34D;">${formatRupiah(p.bounty_amount)}</span>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#D4D4D8;">
+                                        <span>Estimasi Net Expert (97,5%)</span>
+                                        <strong class="font-mono tabular-nums" style="color:#6EE7B7;">${formatRupiah(netBountyAmount(p.bounty_amount))}</strong>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#A1A1AA;">
+                                        <span>Klaim Masuk</span>
+                                        <strong class="font-mono tabular-nums text-white">${Number(p.pending_claims_count || 0)}</strong>
+                                    </div>
+                                    ${
+                                        p.project_status === "Open"
+                                            ? `<a href="${actionHref}" class="rv-btn rv-btn-cobalt w-full">${actionLabel}</a>`
+                                            : `<div style="padding:10px 12px;border-radius:10px;background:#0D0D0E;border:1px solid #27272A;font-size:12px;color:#A1A1AA;">Status proyek saat ini: <strong style="color:#FFFFFF;">${escapeHtml(p.project_status)}</strong></div>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Alabaster Specification & Validated Audit Report -->
+                    <section class="rv-band-alabaster" style="padding:56px 0 88px;">
+                        <div class="rv-wrap grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                            <div class="lg:col-span-7 space-y-6">
+                                <div class="rv-light-card space-y-4">
+                                    ${projectThumbnailHtml(p)}
+                                    <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Ruang Lingkup &amp; Kebutuhan Review</h2>
+                                    <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                        ${escapeHtml(p.description || "Developer meminta audit kualitas kode, struktur arsitektur, keamanan, serta rekomendasi refactoring.")}
+                                    </p>
+                                </div>
+
+                                ${
+                                    validatedReview
+                                        ? `
+                                    <article class="rv-light-card space-y-5" style="border-color:#0F172A;">
+                                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                                            <div>
+                                                <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Laporan Audit Tervalidasi</h2>
+                                                <p class="text-xs text-slate-500 mt-0.5">Diaudit oleh ${escapeHtml(p.approved_expert_name || "Expert Revio")}</p>
+                                            </div>
+                                            ${statusChipHtml(`Depth Score ${depthScore(validatedReview)}/100`, "emerald")}
+                                        </div>
+
+                                        ${
+                                            validatedReview.annotation
+                                                ? `
+                                            <div class="space-y-1.5">
+                                                <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-500">Anotasi Baris Kode</h3>
+                                                <div class="rv-diff-box whitespace-pre-line">${escapeHtml(validatedReview.annotation)}</div>
+                                            </div>
+                                        `
+                                                : ""
+                                        }
+
+                                        <div class="space-y-1.5">
+                                            <h3 class="font-heading font-bold text-sm text-[#0F172A]">Evaluasi Struktur &amp; Arsitektur</h3>
+                                            <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(validatedReview.comment || "-")}</p>
+                                        </div>
+
+                                        ${
+                                            validatedReview.problem_identification
+                                                ? `
+                                            <div class="space-y-1.5">
+                                                <h3 class="font-heading font-bold text-sm text-[#0F172A]">Identifikasi Masalah &amp; Bug</h3>
+                                                <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(validatedReview.problem_identification)}</p>
+                                            </div>
+                                        `
+                                                : ""
+                                        }
+
+                                        ${
+                                            validatedReview.improvement_suggestion
+                                                ? `
+                                            <div class="space-y-1.5">
+                                                <h3 class="font-heading font-bold text-sm text-[#0F172A]">Saran Perbaikan Teknis</h3>
+                                                <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(validatedReview.improvement_suggestion)}</p>
+                                            </div>
+                                        `
+                                                : ""
+                                        }
+                                    </article>
+                                `
+                                        : ""
+                                }
+                            </div>
+
+                            <aside class="lg:col-span-5 space-y-5">
+                                <div class="rv-light-card space-y-4">
+                                    <h3 class="font-heading font-extrabold text-base text-[#0F172A]">Status Alur Escrow</h3>
+                                    ${pipelineHtml(p)}
+                                    <p class="text-xs text-slate-600 leading-relaxed">
+                                        Tautan repositori sumber dan cloud sandbox diisolasi di koleksi terproteksi dan hanya diberikan kepada 1 Expert yang disetujui Developer.
+                                    </p>
+                                </div>
+
+                                ${
+                                    p.approved_expert_id
+                                        ? `
+                                    <div class="rv-light-card space-y-3">
+                                        <h3 class="font-heading font-extrabold text-base text-[#0F172A]">Reviewer Terpilih</h3>
+                                        <p class="text-sm font-bold text-[#0F172A]">${escapeHtml(p.approved_expert_name || "Expert Revio")}</p>
+                                        <a href="expert.html?id=${encodedExpertId}#id=${encodedExpertId}" class="rv-btn rv-btn-light rv-btn-sm w-full">Lihat Portofolio Expert</a>
+                                    </div>
+                                `
+                                        : ""
+                                }
+                            </aside>
+                        </div>
+                    </section>
+                `;
+            } catch (err) {
+                host.innerHTML = `
+                    <section style="padding:72px 0;">
+                        <div class="rv-wrap max-w-2xl">
+                            <div class="rv-light-card text-sm text-rose-700">Gagal memuat proyek: ${escapeHtml(err.message)}</div>
+                        </div>
+                    </section>
+                `;
+            }
+        }
+
+        loadProjectDetail();
+    </script>
+</body>
+</html>

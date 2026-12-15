@@ -1,150 +1,170 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
     <title>Workspace Developer &middot; Revio</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
+    <style>
+        .hidden { display: none !important; }
+        .rv-page-title { font-family: "Raleway", sans-serif; font-weight: 800; font-size: clamp(1.7rem, 2.5vw, 2.15rem); line-height: 1.2; color: #0F172A; }
+        .rv-page-subtitle { font-size: 1rem; line-height: 1.6; color: #334155; }
+        .rv-card-title { font-family: "Raleway", sans-serif; font-weight: 800; font-size: 1.18rem; line-height: 1.35; color: #0F172A; }
+        .rv-body-text { font-size: 0.975rem; line-height: 1.65; color: #334155; }
+        .rv-label { display: block; font-size: 0.95rem; font-weight: 700; color: #0F172A; margin-bottom: 0.45rem; }
+        .rv-input, .rv-select, .rv-textarea {
+            width: 100%; min-height: 46px; padding: 0.7rem 0.95rem; font-size: 1rem; line-height: 1.5;
+            color: #0F172A; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 10px;
+        }
+        .rv-input:focus, .rv-select:focus, .rv-textarea:focus {
+            outline: none; border-color: #0D0D0E; box-shadow: 0 0 0 3px rgba(13, 13, 14, 0.12);
+        }
+        .rv-dash-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.75rem; align-items: start; }
+        .rv-kpi-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
+        .rv-kpi-card {
+            background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.35rem 1.45rem;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem;
+        }
+        .rv-kpi-label { font-size: 0.925rem; font-weight: 600; color: #475569; }
+        .rv-kpi-value { font-family: "Raleway", sans-serif; font-weight: 800; font-size: 1.7rem; line-height: 1.2; color: #0F172A; font-variant-numeric: tabular-nums; }
+        .rv-kpi-foot { font-size: 0.875rem; font-weight: 600; color: #059669; }
+        .rv-form-center-wrap { width: 100%; max-width: 760px; margin-inline: auto; }
+        .rv-form-center-header { text-align: center; max-width: 640px; margin-inline: auto; margin-bottom: 1.75rem; }
+        .rv-form-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.85rem 2rem; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); }
+        .rv-hero-balance-card {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;
+            background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 16px; padding: 2rem 2.25rem;
+        }
+        .rv-hero-balance-amount {
+            font-family: "Raleway", sans-serif; font-weight: 800; font-size: clamp(2.1rem, 3.4vw, 2.75rem);
+            line-height: 1.15; color: #059669; font-variant-numeric: tabular-nums; margin-top: 0.35rem;
+        }
+        .rv-modal-backdrop {
+            position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(4px);
+            padding: 16px; display: flex; align-items: center; justify-content: center;
+        }
+        .rv-modal-card {
+            width: 100%; max-height: 90vh; overflow-y: auto; background: #FFFFFF; border: 1px solid #E2E8F0;
+            border-radius: 18px; padding: 1.75rem 2rem; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+        }
+        .rv-avatar-circle {
+            width: 42px; height: 42px; border-radius: 10px; background: #0D0D0E; color: #FFFFFF;
+            font-family: "Raleway", sans-serif; font-weight: 800; font-size: 0.95rem;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        @media (max-width: 1120px) { .rv-dash-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 720px) { .rv-kpi-trio { grid-template-columns: 1fr; } .rv-form-card { padding: 1.35rem; } }
+    </style>
 </head>
-<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
+<body class="bg-[#F7F6F2] text-[#0F172A] min-h-screen">
     <div id="firebaseSetupBanner"></div>
 
-    <div class="min-h-screen flex">
-        <aside id="workspaceSidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen noprint"></aside>
+    <div class="rv-ws-shell">
+        <aside id="workspaceSidebar" class="rv-ws-sidebar noprint"></aside>
 
         <div class="flex-1 min-w-0 flex flex-col">
-            <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint"></header>
-            <main id="workspaceBody" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-                <div class="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-500">Memuat ruang kerja Developer…</div>
+            <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-6 flex items-center justify-between gap-4 noprint"></header>
+            <main id="workspaceBody" class="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <div class="rv-form-card rv-body-text">Memuat ruang kerja Developer…</div>
             </main>
         </div>
     </div>
 
     <div id="workspaceDrawerHost"></div>
-    <div id="workspaceNotificationsHost"></div>
 
-    <!-- Modal Top-Up Saldo -->
-    <div id="modalTopUp" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalTopUp')">
-        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
-            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Top-Up Saldo Developer</h3>
-                    <p class="mt-0.5 text-xs text-slate-500">Tambahkan saldo untuk mengunci dana bounty proyek di escrow (UC-12).</p>
-                </div>
-                <button type="button" onclick="closeModal('modalTopUp')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
+    <!-- Modal Seleksi Kandidat Expert (Terpusat) -->
+    <div id="modalSelectClaim" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalSelectClaim')">
+        <div class="rv-modal-card max-w-2xl space-y-4">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;" class="border-b border-slate-200 pb-4">
+                <h3 id="selectClaimTitle" class="rv-card-title">Seleksi Kandidat Expert</h3>
+                <button type="button" onclick="closeModal('modalSelectClaim')" class="w-10 h-10 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 text-xl" aria-label="Tutup modal">&times;</button>
             </div>
+            <div id="selectClaimBody" class="space-y-4"></div>
+        </div>
+    </div>
 
-            <form id="topUpForm" class="space-y-4">
+    <!-- Modal Tinjau & Validasi Laporan Audit (Terpusat) -->
+    <div id="modalInspectReview" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalInspectReview')">
+        <div class="rv-modal-card max-w-3xl space-y-4">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;" class="border-b border-slate-200 pb-4">
+                <h3 id="inspectReviewTitle" class="rv-card-title">Laporan Audit Kode</h3>
+                <button type="button" onclick="closeModal('modalInspectReview')" class="w-10 h-10 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 text-xl" aria-label="Tutup laporan">&times;</button>
+            </div>
+            <div id="inspectReviewBody" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal Top-Up Saldo Developer (Terpusat) -->
+    <div id="modalTopupWallet" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalTopupWallet')">
+        <div class="rv-modal-card max-w-lg space-y-4">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;" class="border-b border-slate-200 pb-4">
+                <h3 class="rv-card-title">Top-Up Saldo Akun Developer</h3>
+                <button type="button" onclick="closeModal('modalTopupWallet')" class="w-10 h-10 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 text-xl" aria-label="Tutup modal">&times;</button>
+            </div>
+            <form id="topupWalletForm" class="space-y-4">
                 <div>
-                    <label for="topUpAmount" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nominal Top-Up (Rp)</label>
-                    <input id="topUpAmount" type="number" min="10000" step="5000" value="500000" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none tabular-nums">
+                    <label for="topupAmountInput" class="rv-label">Nominal Top-Up (Rp)</label>
+                    <input id="topupAmountInput" type="number" min="50000" step="50000" value="500000" required class="rv-input" style="font-family:'JetBrains Mono',monospace;font-weight:700;">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-topup-preset="250000" class="rv-btn rv-btn-light rv-btn-sm">Rp 250rb</button>
+                    <button type="button" data-topup-preset="500000" class="rv-btn rv-btn-light rv-btn-sm">Rp 500rb</button>
+                    <button type="button" data-topup-preset="1000000" class="rv-btn rv-btn-light rv-btn-sm">Rp 1 Juta</button>
+                    <button type="button" data-topup-preset="2500000" class="rv-btn rv-btn-light rv-btn-sm">Rp 2,5 Juta</button>
                 </div>
                 <div>
-                    <label for="topUpMethod" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Metode Pembayaran</label>
-                    <select id="topUpMethod" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:border-[#2563EB] focus:outline-none">
-                        <option value="QRIS">QRIS</option>
-                        <option value="Virtual Account">Virtual Account</option>
-                        <option value="E-Wallet">E-Wallet</option>
+                    <label for="topupMethodSelect" class="rv-label">Metode Pembayaran</label>
+                    <select id="topupMethodSelect" class="rv-select">
+                        <option value="Virtual Account BCA / Mandiri">Virtual Account BCA / Mandiri</option>
+                        <option value="QRIS Instan">QRIS Instan</option>
+                        <option value="Transfer Bank BRI / BNI">Transfer Bank BRI / BNI</option>
                     </select>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                    <input id="topUpSimFail" type="checkbox" class="rounded text-[#2563EB]">
-                    <span>Simulasikan pembayaran gagal (demo SM-05)</span>
-                </label>
-                <div class="flex items-center gap-2.5 pt-2">
-                    <button type="submit" id="topUpSubmitBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Konfirmasi &amp; Bayar</button>
-                    <button type="button" onclick="closeModal('modalTopUp')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" id="topupSubmitBtn" class="rv-btn rv-btn-obsidian flex-1">Konfirmasi Top-Up</button>
+                    <button type="button" onclick="closeModal('modalTopupWallet')" class="rv-btn rv-btn-light">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Claims -->
-    <div id="modalClaims" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalClaims')">
-        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
-            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-                <div>
-                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Expert yang Mengajukan Klaim</h3>
-                    <p id="modalClaimsSubtitle" class="mt-0.5 text-xs text-slate-600"></p>
-                </div>
-                <button type="button" onclick="closeModal('modalClaims')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
+    <!-- Modal Aktivasi / Perpanjang Visibilitas Premium (Terpusat) -->
+    <div id="modalPremiumBoost" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalPremiumBoost')">
+        <div class="rv-modal-card max-w-lg space-y-4">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;" class="border-b border-slate-200 pb-4">
+                <h3 id="premiumBoostTitle" class="rv-card-title">Visibilitas Premium Proyek</h3>
+                <button type="button" onclick="closeModal('modalPremiumBoost')" class="w-10 h-10 rounded-lg border border-slate-300 flex items-center justify-center text-slate-600 text-xl" aria-label="Tutup modal">&times;</button>
             </div>
-            <div id="modalClaimsBody" class="space-y-3"></div>
-            <div class="pt-2 flex justify-end">
-                <button type="button" onclick="closeModal('modalClaims')" class="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Tutup</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Validate Review -->
-    <div id="modalReviewDetail" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalReviewDetail')">
-        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
-            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
-                <div>
-                    <h3 id="modalReviewTitle" class="font-heading font-bold text-lg text-[#0F172A]">Hasil Review</h3>
-                    <div id="modalReviewMeta" class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600"></div>
-                </div>
-                <button type="button" onclick="closeModal('modalReviewDetail')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-50">&times;</button>
-            </div>
-            <div id="modalReviewBody" class="space-y-4"></div>
-        </div>
-    </div>
-
-    <!-- Modal Premium Checkout -->
-    <div id="modalPremiumOrder" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalPremiumOrder')">
-        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-md p-6 space-y-4">
-            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Ringkasan Pesanan Premium</h3>
-                    <p id="premModalSub" class="mt-0.5 text-xs text-slate-600"></p>
-                </div>
-                <button type="button" onclick="closeModal('modalPremiumOrder')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
-            </div>
-            <p id="premModalPrice" class="font-heading font-extrabold text-2xl text-[#B45309] tabular-nums"></p>
-            <form id="premOrderForm" class="space-y-4">
-                <div>
-                    <label for="premOrderMethod" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Metode Pembayaran</label>
-                    <select id="premOrderMethod" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                        <option value="QRIS">QRIS</option>
-                        <option value="Virtual Account">Virtual Account</option>
-                        <option value="E-Wallet">E-Wallet</option>
-                    </select>
-                </div>
-                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                    <input id="premOrderSimFail" type="checkbox" class="rounded text-[#2563EB]">
-                    <span>Simulasikan pembayaran gagal (demo E2 UC-08)</span>
-                </label>
-                <div class="flex gap-2.5 pt-2">
-                    <button type="submit" id="premOrderSubmitBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Bayar &amp; Aktifkan</button>
-                    <button type="button" onclick="closeModal('modalPremiumOrder')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Batal</button>
-                </div>
-            </form>
+            <div id="premiumBoostBody"></div>
         </div>
     </div>
 
     <script type="module">
-        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import {
+            collection,
+            doc,
+            addDoc,
+            setDoc,
+            getDoc,
+            getDocs,
+            updateDoc,
+            query,
+            where,
+            increment,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
         import {
-            fetchDeveloperWorkspace,
-            fetchMarketplaceBrowse,
-            topUpBalance,
-            lockBountyAndCreateProject,
-            approveClaim,
-            validateReview,
-            requestRevision,
-            raiseDispute,
-            purchasePremium
-        } from "./js/services.js";
-        import {
             renderWorkspaceChrome,
+            createNotification,
             statusChipHtml,
             pipelineHtml,
-            projectThumbnailHtml,
             consumeFlashToast,
             setFlashToast,
             showToast,
@@ -153,44 +173,75 @@
         } from "./js/ui.js";
         import {
             SKILLS,
-            PREMIUM_PACKAGES,
             escapeHtml,
             formatRupiah,
             formatDate,
-            calculateCommission,
             netBountyAmount,
             isPremiumActive,
+            depthScore,
             dashboardHrefForRole
         } from "./js/domain.js";
 
         const NAV_ITEMS = [
-            { id: "projects", label: "Proyek Saya" },
-            { id: "create", label: "Unggah Proyek" },
-            { id: "premium", label: "Visibilitas Premium" },
-            { id: "browse", label: "Jelajahi Proyek" }
+            { id: "projects", label: "Proyek & Escrow" },
+            { id: "publish", label: "Publikasikan Proyek" },
+            { id: "wallet", label: "Dompet & Transaksi" }
         ];
 
-        const initialSection = new URLSearchParams(window.location.search).get("section");
+        const urlParams = new URLSearchParams(window.location.search);
         let currentProfile = null;
-        let activeSection = ["projects", "create", "premium", "browse"].includes(initialSection) ? initialSection : "projects";
-        let statusFilter = "Semua";
-        let browseCat = "all";
-        let browseSearch = "";
-        let browseSort = "terbaru";
+        let activeSection = ["projects", "publish", "wallet"].includes(urlParams.get("section"))
+            ? urlParams.get("section")
+            : "projects";
+        let prefillBounty = Math.max(50000, Number(urlParams.get("bounty")) || 300000);
         let myProjects = [];
-        let pendingPremOrder = null;
+        let myClaims = [];
+        let myTransactions = [];
 
         consumeFlashToast();
 
         if (!isFirebaseConfigured()) {
             document.getElementById("firebaseSetupBanner").innerHTML = `
-                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
+                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-sm text-center noprint">
                     <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
                 </div>
             `;
         }
 
-        async function refreshProfileFromFirestore() {
+        function getGreetingText() {
+            const firstName = escapeHtml((currentProfile?.name || "Developer").split(" ")[0]);
+            const hour = new Date().getHours();
+            const salutation =
+                hour < 11 ? "Selamat Pagi" : hour < 15 ? "Selamat Siang" : hour < 18 ? "Selamat Sore" : "Selamat Malam";
+            return `${salutation}, ${firstName}!`;
+        }
+
+        function initialsOf(name) {
+            const parts = String(name || "EX").trim().split(/\s+/);
+            return ((parts[0]?.[0] || "") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
+        }
+
+        async function loadDeveloperData() {
+            const [projSnap, claimsSnap, txSnap] = await Promise.all([
+                getDocs(query(collection(db, "projects"), where("developer_id", "==", currentProfile.id))),
+                getDocs(query(collection(db, "claims"), where("developer_id", "==", currentProfile.id))),
+                getDocs(query(collection(db, "transactions"), where("user_id", "==", currentProfile.id)))
+            ]);
+
+            myProjects = projSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+
+            myClaims = claimsSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+
+            myTransactions = txSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+        }
+
+        async function refreshUserBalance() {
             const snap = await getDoc(doc(db, "users", currentProfile.id));
             if (snap.exists()) {
                 currentProfile = { id: snap.id, ...snap.data() };
@@ -199,8 +250,7 @@
 
         async function reloadAll(nextSection = activeSection) {
             activeSection = nextSection;
-            await refreshProfileFromFirestore();
-            myProjects = await fetchDeveloperWorkspace(currentProfile.id);
+            await Promise.all([refreshUserBalance(), loadDeveloperData()]);
 
             await renderWorkspaceChrome({
                 userProfile: currentProfile,
@@ -209,632 +259,921 @@
                 onSelectSection: (s) => reloadAll(s)
             });
 
-            await renderCurrentSection();
+            renderCurrentSection();
         }
 
-        async function renderCurrentSection() {
-            const body = document.getElementById("workspaceBody");
-
-            if (activeSection === "projects") {
-                const lockedTotal = myProjects
-                    .filter((p) => ["Locked", "Disputed"].includes(p.bounty_status))
-                    .reduce((acc, p) => acc + Number(p.bounty_amount || 0), 0);
-                const pendingValCount = myProjects.filter((p) => p.project_status === "Pending Validation").length;
-                const completedCount = myProjects.filter((p) => p.project_status === "Completed").length;
-
-                const filtered = statusFilter === "Semua" ? myProjects : myProjects.filter((p) => p.project_status === statusFilter);
-                const tabs = ["Semua", "Open", "In Review", "Pending Validation", "Completed"];
-
-                body.innerHTML = `
-                    <div class="space-y-6">
-                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                            <div>
-                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Proyek Saya</h1>
-                                <p class="mt-1 text-sm text-slate-600">Setujui klaim Expert, validasi hasil audit kode, dan pantau dana bounty yang terkunci di escrow.</p>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" onclick="openModal('modalTopUp')" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A] transition-colors">Top-Up Saldo</button>
-                                <button type="button" id="goCreateBtn" class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">Unggah Proyek</button>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Saldo Tersedia</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#0F172A] tabular-nums">${formatRupiah(currentProfile.balance)}</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Dana Terkunci Escrow</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#B45309] tabular-nums">${formatRupiah(lockedTotal)}</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Perlu Validasi Anda</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#2563EB] tabular-nums">${pendingValCount}</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Audit Selesai</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#047857] tabular-nums">${completedCount}</p>
-                            </div>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            ${tabs
-                                .map(
-                                    (st) => `<button type="button" data-status-filter="${st}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${statusFilter === st ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400 hover:text-[#0F172A]"}">${st}</button>`
-                                )
-                                .join("")}
-                        </div>
-
-                        ${
-                            filtered.length
-                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                                    ${filtered
-                                        .map((p) => {
-                                            const bountyTone = p.bounty_status === "Released" || p.bounty_status === "Locked" ? "emerald" : "rose";
-                                            let footerAction = "";
-                                            if (p.project_status === "Open") {
-                                                footerAction = `<button type="button" data-open-claims="${p.id}" class="w-full rounded-lg border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white py-2 px-3 text-sm font-semibold transition-colors">Lihat Klaim Expert (${p.pendingClaims.length})</button>`;
-                                            } else if (p.project_status === "In Review") {
-                                                footerAction = `<p class="text-xs font-medium text-slate-600">Sedang direview oleh <strong class="text-[#0F172A]">${escapeHtml(p.expert_name || "Expert")}</strong></p>`;
-                                            } else if (p.project_status === "Pending Validation") {
-                                                if (p.bounty_status === "Disputed") {
-                                                    footerAction = statusChipHtml("Sengketa · Menunggu Admin", "rose");
-                                                } else if (p.reviewResult) {
-                                                    footerAction = `<button type="button" data-open-review="${p.id}" class="w-full rounded-lg bg-[#2563EB] text-white hover:bg-blue-700 py-2 px-3 text-sm font-semibold transition-colors">Periksa &amp; Validasi Review</button>`;
-                                                }
-                                            } else {
-                                                footerAction =
-                                                    p.bounty_status === "Refunded"
-                                                        ? `<p class="text-xs text-slate-600">Dana dikembalikan penuh oleh Admin</p>`
-                                                        : `<p class="text-xs text-slate-600">Bounty cair &middot; komisi ${formatRupiah(p.commission_amount || 0)}</p>`;
-                                            }
-
-                                            return `
-                                                <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between transition-colors hover:border-slate-400">
-                                                    <div class="space-y-3.5">
-                                                        ${projectThumbnailHtml(p)}
-                                                        <div class="flex flex-wrap items-center gap-1.5">
-                                                            ${statusChipHtml(p.skill_category, "info")}
-                                                            ${statusChipHtml(`Dana ${p.bounty_status}`, bountyTone)}
-                                                            ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : ""}
-                                                        </div>
-                                                        <div>
-                                                            <a href="bounty.html?id=${encodeURIComponent(p.id)}" class="font-heading font-bold text-base text-[#0F172A] hover:text-[#2563EB] line-clamp-2">${escapeHtml(p.title)}</a>
-                                                            <p class="mt-1 text-xs text-slate-500">
-                                                                Bounty: <strong class="font-heading text-sm text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</strong>
-                                                            </p>
-                                                        </div>
-                                                        <div class="pt-2 border-t border-slate-100">${pipelineHtml(p)}</div>
-                                                    </div>
-                                                    <div class="mt-4 pt-3 border-t border-slate-100">${footerAction}</div>
-                                                </article>
-                                            `;
-                                        })
-                                        .join("")}
-                                  </div>`
-                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada proyek pada filter "${escapeHtml(statusFilter)}"</h2>
-                                    <p class="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">Unggah proyek dengan tautan repository dan cloud sandbox untuk mendapatkan ulasan dari Expert terverifikasi.</p>
-                                    <button type="button" id="emptyCreateBtn" class="mt-5 inline-block px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Unggah Proyek Pertama</button>
-                                  </div>`
-                        }
-                    </div>
-                `;
-
-                document.getElementById("goCreateBtn")?.addEventListener("click", () => reloadAll("create"));
-                document.getElementById("emptyCreateBtn")?.addEventListener("click", () => reloadAll("create"));
-                document.querySelectorAll("[data-status-filter]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        statusFilter = btn.getAttribute("data-status-filter");
-                        renderCurrentSection();
-                    });
-                });
-                document.querySelectorAll("[data-open-claims]").forEach((btn) => {
-                    btn.addEventListener("click", () => openClaimsModal(btn.getAttribute("data-open-claims")));
-                });
-                document.querySelectorAll("[data-open-review]").forEach((btn) => {
-                    btn.addEventListener("click", () => openReviewModal(btn.getAttribute("data-open-review")));
-                });
-                return;
-            }
-
-            if (activeSection === "create") {
-                body.innerHTML = `
-                    <div class="max-w-3xl space-y-6">
-                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                            <div>
-                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Unggah Proyek &amp; Kunci Bounty</h1>
-                                <p class="mt-1 text-sm text-slate-600">Dana bounty dikunci di escrow (UC-12) dan baru cair setelah Anda memvalidasi review (UC-06).</p>
-                            </div>
-                            <button type="button" id="cancelCreateBtn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A] shrink-0">Kembali</button>
-                        </div>
-
-                        <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
-                            <form id="createProjectForm" class="space-y-5">
-                                <div>
-                                    <label for="projTitle" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Judul Proyek</label>
-                                    <input id="projTitle" type="text" required placeholder="Contoh: Sistem Kasir REST API Laravel" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label for="projRepo" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan Repository (wajib)</label>
-                                        <input id="projRepo" type="url" required placeholder="https://github.com/username/repo" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
-                                    </div>
-                                    <div>
-                                        <label for="projSandbox" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Tautan Cloud Sandbox (wajib)</label>
-                                        <input id="projSandbox" type="url" required placeholder="https://codesandbox.io/s/..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label for="projSkill" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Kategori Keahlian</label>
-                                        <select id="projSkill" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-[#2563EB] focus:outline-none">
-                                            ${SKILLS.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("")}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="projBounty" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nominal Bounty (Rp)</label>
-                                        <input id="projBounty" type="number" min="10000" step="5000" value="150000" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none tabular-nums">
-                                    </div>
-                                </div>
-
-                                <div id="bountyBreakdown" class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm text-slate-700"></div>
-
-                                <div>
-                                    <label for="projImages" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Gambar Pratinjau Antarmuka (opsional, maks 5 gambar)</label>
-                                    <input id="projImages" type="file" accept="image/*" multiple class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                                </div>
-
-                                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                                    <input id="projSimError" type="checkbox" class="rounded text-[#2563EB]">
-                                    <span>Simulasikan gangguan gerbang pembayaran (demo Exception UC-12)</span>
-                                </label>
-
-                                <div class="pt-2">
-                                    <button type="submit" id="submitProjectBtn" class="px-6 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">Unggah &amp; Kunci Bounty</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                `;
-
-                const bountyInput = document.getElementById("projBounty");
-                const updateBreakdown = () => {
-                    const val = Number(bountyInput.value || 0);
-                    const box = document.getElementById("bountyBreakdown");
-                    if (val >= 10000) {
-                        box.innerHTML = `Expert menerima <strong>${formatRupiah(netBountyAmount(val))}</strong> (komisi platform 2,5%: ${formatRupiah(calculateCommission(val))}). Saldo Anda: <strong>${formatRupiah(currentProfile.balance)}</strong>.`;
-                    } else {
-                        box.innerHTML = `Saldo Anda: <strong>${formatRupiah(currentProfile.balance)}</strong>. Nominal bounty minimal Rp 10.000.`;
-                    }
-                };
-                updateBreakdown();
-                bountyInput.addEventListener("input", updateBreakdown);
-                document.getElementById("cancelCreateBtn").addEventListener("click", () => reloadAll("projects"));
-
-                document.getElementById("createProjectForm").addEventListener("submit", async (e) => {
-                    e.preventDefault();
-                    const btn = document.getElementById("submitProjectBtn");
-                    btn.disabled = true;
-                    btn.textContent = "Mengunci Dana Escrow…";
-                    try {
-                        await lockBountyAndCreateProject(
-                            currentProfile,
-                            {
-                                title: document.getElementById("projTitle").value,
-                                skill_category: document.getElementById("projSkill").value,
-                                bounty_amount: document.getElementById("projBounty").value,
-                                repository_link: document.getElementById("projRepo").value,
-                                sandbox_link: document.getElementById("projSandbox").value
-                            },
-                            document.getElementById("projImages").files,
-                            document.getElementById("projSimError").checked
-                        );
-                        showToast("Proyek berhasil diterbitkan dan dana bounty telah dikunci.");
-                        await reloadAll("projects");
-                    } catch (err) {
-                        showToast(err.message, "err");
-                        btn.disabled = false;
-                        btn.textContent = "Unggah & Kunci Bounty";
-                    }
-                });
-                return;
-            }
-
-            if (activeSection === "premium") {
-                const eligible = myProjects.filter((p) => p.project_status === "Open");
-                body.innerHTML = `
-                    <div class="space-y-6">
-                        <div>
-                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Visibilitas Premium</h1>
-                            <p class="mt-1 text-sm text-slate-600">Sematkan proyek Anda di posisi teratas halaman Showcase agar lebih cepat ditemukan Expert (UC-08, FR-08).</p>
-                        </div>
-
-                        ${
-                            eligible.length
-                                ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                                    ${eligible
-                                        .map(
-                                            (p) => `
-                                        <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between">
-                                            <div class="space-y-3">
-                                                ${projectThumbnailHtml(p)}
-                                                <div class="flex flex-wrap items-center gap-1.5">
-                                                    ${statusChipHtml(p.skill_category, "info")}
-                                                    ${isPremiumActive(p) ? statusChipHtml("Premium Aktif", "amber") : ""}
-                                                </div>
-                                                <h2 class="font-heading font-bold text-base text-[#0F172A]">${escapeHtml(p.title)}</h2>
-                                                <p class="text-xs text-slate-600">
-                                                    ${
-                                                        isPremiumActive(p)
-                                                            ? `Masa aktif tersisa hingga <strong>${escapeHtml(formatDate(p.premium_expiry, true))}</strong>`
-                                                            : `Status reguler &middot; belum disematkan`
-                                                    }
-                                                </p>
-                                            </div>
-                                            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-                                                ${Object.values(PREMIUM_PACKAGES)
-                                                    .map(
-                                                        (pkg) => `
-                                                    <button type="button" data-buy-prem="${p.id}:${pkg.days}" class="flex-1 rounded-lg py-2 px-3 text-xs font-semibold transition-colors ${isPremiumActive(p) ? "border border-slate-300 text-[#0F172A] hover:border-[#0F172A]" : "bg-[#0F172A] text-white hover:bg-slate-800"}">
-                                                        ${isPremiumActive(p) ? "Perpanjang" : "Pilih"} ${pkg.days}h &middot; ${formatRupiah(pkg.price)}
-                                                    </button>
-                                                `
-                                                    )
-                                                    .join("")}
-                                            </div>
-                                        </article>
-                                    `
-                                        )
-                                        .join("")}
-                                  </div>`
-                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                                    <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada proyek yang dapat dipromosikan</h2>
-                                    <p class="mt-1 text-sm text-slate-600">Unggah proyek berstatus Open terlebih dahulu sebelum mengaktifkan Visibilitas Premium.</p>
-                                    <button type="button" id="premToCreateBtn" class="mt-4 inline-block px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Unggah Proyek</button>
-                                  </div>`
-                        }
-                    </div>
-                `;
-
-                document.getElementById("premToCreateBtn")?.addEventListener("click", () => reloadAll("create"));
-                document.querySelectorAll("[data-buy-prem]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        const [pid, days] = btn.getAttribute("data-buy-prem").split(":");
-                        const proj = myProjects.find((x) => x.id === pid);
-                        const pkg = PREMIUM_PACKAGES[Number(days)];
-                        if (!proj || !pkg) return;
-                        pendingPremOrder = { proj, pkg };
-                        document.getElementById("premModalSub").textContent = `${pkg.label} untuk "${proj.title}"`;
-                        document.getElementById("premModalPrice").textContent = formatRupiah(pkg.price);
-                        document.getElementById("premOrderSimFail").checked = false;
-                        openModal("modalPremiumOrder");
-                    });
-                });
-                return;
-            }
-
-            if (activeSection === "browse") {
-                const { bounties } = await fetchMarketplaceBrowse({
-                    q: browseSearch,
-                    cat: browseCat,
-                    type: "bounties",
-                    sort: browseSort
-                });
-
-                body.innerHTML = `
-                    <div class="space-y-6">
-                        <div>
-                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Jelajahi Proyek</h1>
-                            <p class="mt-1 text-sm text-slate-600">Lihat seluruh proyek yang dipublikasikan di platform Revio, termasuk proyek dengan Visibilitas Premium.</p>
-                        </div>
-
-                        <form id="devBrowseForm" class="flex flex-col sm:flex-row gap-3">
-                            <input id="devBrowseSearch" value="${escapeHtml(browseSearch)}" placeholder="Cari judul, kategori, atau nama Developer…" class="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
-                            <select id="devBrowseSort" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
-                                <option value="terbaru" ${browseSort === "terbaru" ? "selected" : ""}>Terbaru</option>
-                                <option value="bounty" ${browseSort === "bounty" ? "selected" : ""}>Bounty Tertinggi</option>
-                            </select>
-                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Cari</button>
-                        </form>
-
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" data-db-cat="all" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${browseCat === "all" ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">Semua</button>
-                            ${SKILLS.map(
-                                (cat) => `<button type="button" data-db-cat="${escapeHtml(cat)}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${browseCat === cat ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(cat)}</button>`
-                            ).join("")}
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                            ${
-                                bounties.length
-                                    ? bounties
-                                          .map(
-                                              (p) => `
-                                        <article class="bg-white border ${isPremiumActive(p) ? "border-amber-400" : "border-slate-200"} rounded-xl p-4 flex flex-col justify-between transition-colors hover:border-slate-400">
-                                            <div class="space-y-3">
-                                                ${projectThumbnailHtml(p)}
-                                                <div class="flex flex-wrap items-center gap-1.5">
-                                                    ${statusChipHtml(p.skill_category, "info")}
-                                                    ${statusChipHtml(p.project_status)}
-                                                    ${isPremiumActive(p) ? statusChipHtml("Premium", "amber") : ""}
-                                                </div>
-                                                <a href="bounty.html?id=${encodeURIComponent(p.id)}" class="block font-heading font-bold text-base text-[#0F172A] hover:text-[#2563EB] line-clamp-2">${escapeHtml(p.title)}</a>
-                                                <p class="text-xs text-slate-500">oleh ${escapeHtml(p.developer_name || "Developer")} &middot; ${escapeHtml(formatDate(p.created_at))}</p>
-                                            </div>
-                                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                                <span class="font-heading font-bold text-base text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</span>
-                                                ${statusChipHtml(`Dana ${p.bounty_status}`)}
-                                            </div>
-                                        </article>
-                                    `
-                                          )
-                                          .join("")
-                                    : `<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Tidak ada proyek ditemukan.</div>`
-                            }
-                        </div>
-                    </div>
-                `;
-
-                document.getElementById("devBrowseForm").addEventListener("submit", (e) => {
-                    e.preventDefault();
-                    browseSearch = document.getElementById("devBrowseSearch").value;
-                    browseSort = document.getElementById("devBrowseSort").value;
-                    renderCurrentSection();
-                });
-                document.getElementById("devBrowseSort").addEventListener("change", () => {
-                    browseSort = document.getElementById("devBrowseSort").value;
-                    renderCurrentSection();
-                });
-                document.querySelectorAll("[data-db-cat]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        browseCat = btn.getAttribute("data-db-cat");
-                        renderCurrentSection();
-                    });
-                });
-            }
-        }
-
-        function openClaimsModal(projectId) {
-            const p = myProjects.find((item) => item.id === projectId);
-            if (!p) return;
-            document.getElementById("modalClaimsSubtitle").textContent = `Pilih satu Expert terbaik untuk "${p.title}". Klaim lain otomatis ditolak (SM-03).`;
-            const host = document.getElementById("modalClaimsBody");
-
-            host.innerHTML = p.pendingClaims.length
-                ? p.pendingClaims
-                      .map(
-                          (c) => `
-                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="font-heading font-bold text-sm text-[#0F172A]">${escapeHtml(c.expert?.name || c.expert_name)}</p>
-                            ${statusChipHtml(`Reputasi ${Number(c.expert?.reputation_score || 0)}`, "amber")}
-                        </div>
-                        <p class="text-xs text-slate-600">Keahlian: ${(c.expert?.skills || []).map(escapeHtml).join(", ") || "-"}</p>
-                        ${c.pitch_note ? `<p class="text-sm text-slate-700 bg-white border border-slate-200 rounded-lg p-3">${escapeHtml(c.pitch_note)}</p>` : ""}
-                        <div class="flex flex-wrap items-center gap-2 pt-1">
-                            <button type="button" data-approve-claim="${c.id}" class="px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800">Setujui Expert</button>
-                            <a href="portfolio.html?id=${encodeURIComponent(c.expert_id)}" target="_blank" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Lihat Portofolio</a>
-                        </div>
-                    </div>
-                `
-                      )
-                      .join("")
-                : `<p class="text-sm text-slate-500 py-4 text-center">Belum ada klaim yang masuk. Proyek Anda aktif tampil di Showcase.</p>`;
-
-            host.querySelectorAll("[data-approve-claim]").forEach((btn) => {
-                btn.addEventListener("click", async () => {
-                    const claim = p.pendingClaims.find((x) => x.id === btn.getAttribute("data-approve-claim"));
-                    btn.disabled = true;
-                    btn.textContent = "Menyetujui…";
-                    try {
-                        await approveClaim(claim, currentProfile);
-                        closeModal("modalClaims");
-                        showToast(`Klaim ${claim.expert_name} disetujui. Link repository kini terbuka untuk Expert.`);
-                        await reloadAll("projects");
-                    } catch (err) {
-                        showToast(err.message, "err");
-                        btn.disabled = false;
-                        btn.textContent = "Setujui Expert";
-                    }
-                });
+        // Top-up form handler
+        document.querySelectorAll("[data-topup-preset]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                document.getElementById("topupAmountInput").value = btn.getAttribute("data-topup-preset");
             });
+        });
 
-            openModal("modalClaims");
-        }
-
-        function openReviewModal(projectId) {
-            const p = myProjects.find((item) => item.id === projectId);
-            if (!p || !p.reviewResult) return;
-            const rev = p.reviewResult;
-
-            document.getElementById("modalReviewTitle").textContent = `Hasil Review: ${p.title}`;
-            document.getElementById("modalReviewMeta").innerHTML = `
-                <span>oleh <strong class="text-[#0F172A]">${escapeHtml(p.expert_name || "Expert")}</strong></span>
-                <a href="${escapeHtml(p.secrets?.repository_link || "#")}" target="_blank" rel="noopener noreferrer" class="text-[#2563EB] font-semibold hover:underline">Repository</a>
-                <a href="${escapeHtml(p.secrets?.sandbox_link || "#")}" target="_blank" rel="noopener noreferrer" class="text-[#2563EB] font-semibold hover:underline">Sandbox</a>
-            `;
-
-            const fee = calculateCommission(p.bounty_amount);
-            const net = netBountyAmount(p.bounty_amount);
-            const canValidate = p.project_status === "Pending Validation" && p.bounty_status !== "Disputed";
-
-            document.getElementById("modalReviewBody").innerHTML = `
-                <div class="rounded-lg border border-emerald-200 bg-[#ECFDF5] p-3.5 text-xs text-[#047857]">
-                    Bounty: <strong>${formatRupiah(p.bounty_amount)}</strong> &middot;
-                    Expert menerima <strong>${formatRupiah(net)}</strong> setelah komisi platform 2,5% (${formatRupiah(fee)}).
-                </div>
-
-                <div class="space-y-3 text-sm">
-                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
-                        <div class="flex items-center justify-between gap-2 mb-1.5">
-                            <strong class="text-[#0F172A]">Anotasi Kode</strong>
-                            <span class="text-xs text-slate-500">catatan per bagian kode</span>
-                        </div>
-                        <p class="text-slate-700 whitespace-pre-wrap break-words leading-relaxed font-mono text-xs">${escapeHtml(rev.annotation || "Tidak diisi")}</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
-                        <div class="flex items-center justify-between gap-2 mb-1.5">
-                            <strong class="text-[#0F172A]">Komentar Umum</strong>
-                            <span class="text-xs text-slate-500">penilaian keseluruhan</span>
-                        </div>
-                        <p class="text-slate-700 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.comment || "Tidak diisi")}</p>
-                    </div>
-                    <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-4">
-                        <div class="flex items-center justify-between gap-2 mb-1.5">
-                            <strong class="text-rose-900">Identifikasi Masalah</strong>
-                            <span class="text-xs text-rose-700">yang perlu diperbaiki</span>
-                        </div>
-                        <p class="text-slate-800 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.problem_identification || "Tidak diisi")}</p>
-                    </div>
-                    <div class="rounded-xl border border-emerald-200 bg-[#ECFDF5]/50 p-4">
-                        <div class="flex items-center justify-between gap-2 mb-1.5">
-                            <strong class="text-[#047857]">Saran Perbaikan</strong>
-                            <span class="text-xs text-[#047857]">langkah konkret</span>
-                        </div>
-                        <p class="text-slate-800 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(rev.improvement_suggestion || "Tidak diisi")}</p>
-                    </div>
-                    ${
-                        rev.sandbox_fork_link
-                            ? `<div class="rounded-xl border border-blue-200 bg-blue-50/50 p-4 flex items-center justify-between">
-                                <strong class="text-[#0F172A] text-xs">Eksperimen Fork Sandbox Expert</strong>
-                                <a href="${escapeHtml(rev.sandbox_fork_link)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-[#2563EB] hover:underline">Buka Fork Sandbox</a>
-                              </div>`
-                            : ""
-                    }
-                </div>
-
-                ${
-                    canValidate
-                        ? `<div class="pt-4 border-t border-slate-200 space-y-3">
-                            <label class="flex items-center gap-2.5 text-sm text-[#0F172A] cursor-pointer">
-                                <input id="chkVerifiedReview" type="checkbox" class="rounded text-[#2563EB] focus:ring-[#2563EB]">
-                                <span>Saya sudah membaca dan memverifikasi seluruh hasil review</span>
-                            </label>
-                            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                                <input id="simValidateFail" type="checkbox" class="rounded text-[#2563EB]">
-                                <span>Simulasikan gangguan pencairan gateway (dana tetap di escrow)</span>
-                            </label>
-                            <div class="flex flex-wrap items-center gap-2.5">
-                                <button type="button" id="btnValidateBounty" disabled class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed">Validasi &amp; Cairkan Bounty</button>
-                                <button type="button" onclick="closeModal('modalReviewDetail')" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Tutup</button>
-                            </div>
-                          </div>
-
-                          <div class="pt-4 border-t border-slate-200 space-y-4">
-                            <div class="space-y-2">
-                                <label for="revNoteInput" class="block text-xs font-semibold text-[#0F172A]">Catatan Revisi (jika review belum sesuai)</label>
-                                <textarea id="revNoteInput" rows="2" placeholder="Tuliskan bagian yang perlu diperbaiki Expert…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"></textarea>
-                                <button type="button" id="btnRequestRevision" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-[#0F172A] hover:border-[#0F172A]">Minta Revisi</button>
-                            </div>
-                            <button type="button" id="btnDisputeBounty" class="px-3.5 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Ajukan Sengketa ke Admin</button>
-                          </div>`
-                        : ""
-                }
-            `;
-
-            const chk = document.getElementById("chkVerifiedReview");
-            const btnVal = document.getElementById("btnValidateBounty");
-            chk?.addEventListener("change", () => {
-                btnVal.disabled = !chk.checked;
-            });
-
-            btnVal?.addEventListener("click", async () => {
-                try {
-                    await validateReview(p, currentProfile, document.getElementById("simValidateFail").checked);
-                    closeModal("modalReviewDetail");
-                    showToast("Review divalidasi dan bounty berhasil dicairkan ke Expert!");
-                    await reloadAll("projects");
-                } catch (err) {
-                    showToast(err.message, "err");
-                }
-            });
-
-            document.getElementById("btnRequestRevision")?.addEventListener("click", async () => {
-                try {
-                    await requestRevision(p, currentProfile, document.getElementById("revNoteInput").value);
-                    closeModal("modalReviewDetail");
-                    showToast("Permintaan revisi dikirim kembali ke Expert.");
-                    await reloadAll("projects");
-                } catch (err) {
-                    showToast(err.message, "err");
-                }
-            });
-
-            document.getElementById("btnDisputeBounty")?.addEventListener("click", async () => {
-                if (!confirm("Ajukan sengketa? Dana bounty akan ditahan sampai Admin melakukan investigasi.")) return;
-                try {
-                    await raiseDispute(p, currentProfile);
-                    closeModal("modalReviewDetail");
-                    showToast("Sengketa diajukan. Dana dibekukan sementara hingga keputusan Admin.");
-                    await reloadAll("projects");
-                } catch (err) {
-                    showToast(err.message, "err");
-                }
-            });
-
-            openModal("modalReviewDetail");
-        }
-
-        document.getElementById("topUpForm").addEventListener("submit", async (e) => {
+        document.getElementById("topupWalletForm").addEventListener("submit", async (e) => {
             e.preventDefault();
-            const btn = document.getElementById("topUpSubmitBtn");
+            const amount = Number(document.getElementById("topupAmountInput").value);
+            const method = document.getElementById("topupMethodSelect").value;
+            if (!Number.isFinite(amount) || amount < 50000) {
+                showToast("Minimal nominal top-up adalah Rp 50.000.", "err");
+                return;
+            }
+
+            const btn = document.getElementById("topupSubmitBtn");
             btn.disabled = true;
             btn.textContent = "Memproses…";
+
             try {
-                const added = await topUpBalance(
-                    currentProfile,
-                    document.getElementById("topUpAmount").value,
-                    document.getElementById("topUpMethod").value,
-                    document.getElementById("topUpSimFail").checked
-                );
-                closeModal("modalTopUp");
-                showToast(`Saldo bertambah ${formatRupiah(added)}.`);
+                await updateDoc(doc(db, "users", currentProfile.id), {
+                    balance: increment(amount)
+                });
+                await addDoc(collection(db, "transactions"), {
+                    user_id: currentProfile.id,
+                    transaction_type: "Top-Up Saldo",
+                    amount,
+                    payment_method: method,
+                    transaction_status: "Success",
+                    created_at: serverTimestamp()
+                });
+
+                closeModal("modalTopupWallet");
+                showToast(`Saldo berhasil ditambahkan sebesar ${formatRupiah(amount)}.`);
                 await reloadAll(activeSection);
             } catch (err) {
                 showToast(err.message, "err");
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Konfirmasi & Bayar";
+                btn.textContent = "Konfirmasi Top-Up";
             }
         });
 
-        document.getElementById("premOrderForm").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (!pendingPremOrder) return;
-            const btn = document.getElementById("premOrderSubmitBtn");
-            btn.disabled = true;
-            btn.textContent = "Memproses…";
-            try {
-                await purchasePremium(
-                    pendingPremOrder.proj,
-                    currentProfile,
-                    pendingPremOrder.pkg.days,
-                    document.getElementById("premOrderMethod").value,
-                    document.getElementById("premOrderSimFail").checked
-                );
-                closeModal("modalPremiumOrder");
-                showToast("Visibilitas Premium berhasil diaktifkan!");
-                await reloadAll("premium");
-            } catch (err) {
-                showToast(err.message, "err");
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "Bayar & Aktifkan";
+        function renderCurrentSection() {
+            const body = document.getElementById("workspaceBody");
+            const availableBalance = Number(currentProfile.balance || 0);
+            const lockedEscrow = myProjects
+                .filter((p) => p.bounty_status === "Locked" || p.bounty_status === "Disputed")
+                .reduce((acc, p) => acc + Number(p.bounty_amount || 0), 0);
+            const completedCount = myProjects.filter((p) => p.project_status === "Completed").length;
+            const pendingValidationCount = myProjects.filter((p) => p.project_status === "Pending Validation").length;
+
+            /* ============================================================
+               BAGIAN 2: FORMULIR PUBLIKASIKAN PROYEK (TERPUSAT / CENTER)
+               ============================================================ */
+            if (activeSection === "publish") {
+                const initialFee = Math.round(prefillBounty * 0.025);
+                const initialNet = prefillBounty - initialFee;
+
+                body.innerHTML = `
+                    <div class="rv-form-center-wrap" data-enter>
+                        <div class="rv-form-center-header">
+                            <h1 class="rv-page-title">Publikasikan Proyek &amp; Kunci Escrow</h1>
+                            <p class="rv-page-subtitle mt-2">
+                                Tautan repositori dan cloud sandbox diisolasi aman sampai Anda menyetujui 1 Expert.
+                            </p>
+                            <div style="margin-top: 1.1rem; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.85rem; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 0.65rem 1.25rem; font-size: 0.975rem;">
+                                <span>Saldo Tersedia: <strong style="font-family: 'JetBrains Mono', monospace; color: #059669;">${formatRupiah(availableBalance)}</strong></span>
+                                <button type="button" onclick="openModal('modalTopupWallet')" style="font-weight: 700; color: #0D0D0E; text-decoration: underline; background: none; border: none; cursor: pointer;">+ Top-Up Saldo</button>
+                            </div>
+                        </div>
+
+                        <form id="publishProjectForm" class="rv-form-card space-y-5">
+                            <div>
+                                <label for="pjTitle" class="rv-label">Judul Proyek</label>
+                                <input id="pjTitle" type="text" required placeholder="Audit Keamanan &amp; Optimasi Query REST API Laravel" class="rv-input">
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="pjSkill" class="rv-label">Kategori Keahlian</label>
+                                    <select id="pjSkill" class="rv-select">
+                                        ${SKILLS.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("")}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="pjBounty" class="rv-label">Nominal Bounty Escrow (Rp)</label>
+                                    <input id="pjBounty" type="number" min="50000" step="25000" value="${prefillBounty}" required class="rv-input" style="font-family:'JetBrains Mono',monospace;font-weight:700;">
+                                </div>
+                            </div>
+
+                            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font-size: 0.95rem;">
+                                <span>Komisi Platform (2,5%): <strong id="pubFeePreview" style="font-family:'JetBrains Mono',monospace;">${formatRupiah(initialFee)}</strong></span>
+                                <span>Net Diterima Expert (97,5%): <strong id="pubNetPreview" style="font-family:'JetBrains Mono',monospace; color:#059669;">${formatRupiah(initialNet)}</strong></span>
+                            </div>
+
+                            <div>
+                                <label for="pjDesc" class="rv-label">Spesifikasi &amp; Fokus Code Review</label>
+                                <textarea id="pjDesc" rows="4" required placeholder="Jelaskan modul yang perlu diaudit, target performa, atau potensi kerentanan yang ingin diperiksa…" class="rv-textarea"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="pjRepo" class="rv-label">Tautan Repository (Privat / Terproteksi)</label>
+                                    <input id="pjRepo" type="url" required placeholder="https://github.com/organisasi/nama-repo" class="rv-input">
+                                </div>
+                                <div>
+                                    <label for="pjSandbox" class="rv-label">Tautan Cloud Sandbox / Staging</label>
+                                    <input id="pjSandbox" type="url" required placeholder="https://staging.aplikasi-anda.dev" class="rv-input">
+                                </div>
+                            </div>
+
+                            <label style="display:flex;align-items:flex-start;gap:0.75rem;padding:1rem 1.15rem;border-radius:12px;background:#FFFBEB;border:1px solid #FDE68A;cursor:pointer;">
+                                <input id="pjPremium" type="checkbox" style="width:20px;height:20px;margin-top:2px;">
+                                <span style="font-size:0.95rem;line-height:1.55;color:#1E293B;">
+                                    <strong>Sematkan Visibilitas Premium 7 Hari (+Rp 50.000)</strong><br>
+                                    Menampilkan proyek di urutan teratas Showcase agar lebih cepat diklaim Expert.
+                                </span>
+                            </label>
+
+                            <div class="flex flex-wrap gap-3 pt-2">
+                                <button type="submit" id="publishSubmitBtn" class="rv-btn rv-btn-obsidian flex-1">Kunci Dana Escrow &amp; Publikasikan</button>
+                                <button type="button" id="cancelPublishBtn" class="rv-btn rv-btn-light">Kembali ke Dashboard</button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+
+                const bountyField = document.getElementById("pjBounty");
+                bountyField.addEventListener("input", () => {
+                    const val = Math.max(0, Number(bountyField.value) || 0);
+                    const fee = Math.round(val * 0.025);
+                    document.getElementById("pubFeePreview").textContent = formatRupiah(fee);
+                    document.getElementById("pubNetPreview").textContent = formatRupiah(val - fee);
+                });
+
+                document.getElementById("cancelPublishBtn").addEventListener("click", () => reloadAll("projects"));
+
+                document.getElementById("publishProjectForm").addEventListener("submit", async (e) => {
+                    e.preventDefault();
+                    const bounty = Number(document.getElementById("pjBounty").value);
+                    const isPremium = document.getElementById("pjPremium").checked;
+                    const premiumCost = isPremium ? 50000 : 0;
+                    const totalNeeded = bounty + premiumCost;
+
+                    if (bounty < 50000) {
+                        showToast("Minimal nominal bounty adalah Rp 50.000.", "err");
+                        return;
+                    }
+                    if (availableBalance < totalNeeded) {
+                        showToast(`Saldo tidak mencukupi (${formatRupiah(availableBalance)}). Dibutuhkan ${formatRupiah(totalNeeded)}.`, "err");
+                        openModal("modalTopupWallet");
+                        return;
+                    }
+
+                    const btn = document.getElementById("publishSubmitBtn");
+                    btn.disabled = true;
+                    btn.textContent = "Mengunci Dana Escrow…";
+
+                    try {
+                        const premiumExpiry = isPremium ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) : null;
+                        const projRef = await addDoc(collection(db, "projects"), {
+                            title: document.getElementById("pjTitle").value.trim(),
+                            description: document.getElementById("pjDesc").value.trim(),
+                            skill_category: document.getElementById("pjSkill").value,
+                            bounty_amount: bounty,
+                            bounty_status: "Locked",
+                            project_status: "Open",
+                            developer_id: currentProfile.id,
+                            developer_name: currentProfile.name,
+                            approved_expert_id: "",
+                            approved_expert_name: "",
+                            pending_claims_count: 0,
+                            is_premium: isPremium,
+                            premium_expiry: premiumExpiry,
+                            created_at: serverTimestamp()
+                        });
+
+                        await setDoc(doc(db, "project_secrets", projRef.id), {
+                            developer_id: currentProfile.id,
+                            allowed_expert_id: "",
+                            repository_link: document.getElementById("pjRepo").value.trim(),
+                            sandbox_link: document.getElementById("pjSandbox").value.trim(),
+                            updated_at: serverTimestamp()
+                        });
+
+                        await updateDoc(doc(db, "users", currentProfile.id), {
+                            balance: increment(-totalNeeded)
+                        });
+
+                        await addDoc(collection(db, "transactions"), {
+                            user_id: currentProfile.id,
+                            transaction_type: isPremium ? "Kunci Escrow + Visibilitas Premium 7 Hari" : "Kunci Escrow Bounty",
+                            amount: totalNeeded,
+                            payment_method: "Saldo Dompet Revio",
+                            transaction_status: "Success",
+                            duration_days: isPremium ? 7 : 0,
+                            created_at: serverTimestamp()
+                        });
+
+                        prefillBounty = 300000;
+                        showToast("Proyek berhasil dipublikasikan dan dana bounty dikunci di escrow.");
+                        await reloadAll("projects");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Kunci Dana Escrow & Publikasikan";
+                    }
+                });
+                return;
             }
-        });
+
+            /* ============================================================
+               BAGIAN 3: DOMPET & TRANSAKSI (HERO WIDE CARD PROPORSIONAL)
+               ============================================================ */
+            if (activeSection === "wallet") {
+                body.innerHTML = `
+                    <div class="space-y-6" data-enter>
+                        <div>
+                            <h1 class="rv-page-title">Dompet &amp; Riwayat Transaksi</h1>
+                            <p class="rv-page-subtitle mt-1">Kelola saldo untuk pendanaan bounty escrow serta pantau catatan pembayaran platform.</p>
+                        </div>
+
+                        <div class="rv-hero-balance-card">
+                            <div>
+                                <p style="font-size: 1rem; font-weight: 700; color: #475569;">Saldo Tersedia</p>
+                                <p class="rv-hero-balance-amount">${formatRupiah(availableBalance)}</p>
+                                <p style="font-size: 0.95rem; color: #475569; margin-top: 0.45rem;">
+                                    Siap digunakan untuk mengunci dana bounty proyek baru atau memperpanjang Visibilitas Premium.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-3">
+                                <button type="button" onclick="openModal('modalTopupWallet')" class="rv-btn rv-btn-obsidian">+ Top-Up Saldo</button>
+                                <button type="button" id="walletToPublishBtn" class="rv-btn rv-btn-light">Publikasikan Proyek</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="rv-kpi-card">
+                                <span class="rv-kpi-label">Dana Terkunci di Escrow</span>
+                                <span class="rv-kpi-value" style="color: #D97706;">${formatRupiah(lockedEscrow)}</span>
+                                <span class="rv-kpi-foot" style="color: #475569;">Aman sampai laporan audit Anda validasi</span>
+                            </div>
+                            <div class="rv-kpi-card">
+                                <span class="rv-kpi-label">Total Transaksi Tercatat</span>
+                                <span class="rv-kpi-value">${myTransactions.length} Transaksi</span>
+                                <span class="rv-kpi-foot">Tercatat otomatis pada buku besar Revio</span>
+                            </div>
+                        </div>
+
+                        <div class="rv-form-card space-y-4">
+                            <h2 class="rv-card-title">Buku Besar Transaksi</h2>
+                            ${
+                                myTransactions.length
+                                    ? `<div style="overflow-x: auto;">
+                                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.975rem;">
+                                            <thead>
+                                                <tr style="border-bottom: 1.5px solid #E2E8F0; color: #475569;">
+                                                    <th style="padding: 0.85rem 0.75rem;">Tanggal</th>
+                                                    <th style="padding: 0.85rem 0.75rem;">Jenis Transaksi</th>
+                                                    <th style="padding: 0.85rem 0.75rem;">Metode</th>
+                                                    <th style="padding: 0.85rem 0.75rem;">Nominal</th>
+                                                    <th style="padding: 0.85rem 0.75rem;">Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${myTransactions
+                                                    .map(
+                                                        (tx) => `
+                                                    <tr style="border-bottom: 1px solid #F1F5F9;">
+                                                        <td style="padding: 0.9rem 0.75rem;">${escapeHtml(formatDate(tx.created_at))}</td>
+                                                        <td style="padding: 0.9rem 0.75rem; font-weight: 700;">${escapeHtml(tx.transaction_type)}</td>
+                                                        <td style="padding: 0.9rem 0.75rem;">${escapeHtml(tx.payment_method || "-")}</td>
+                                                        <td style="padding: 0.9rem 0.75rem; font-family: 'JetBrains Mono', monospace; font-weight: 700;">${formatRupiah(tx.amount)}</td>
+                                                        <td style="padding: 0.9rem 0.75rem;">${statusChipHtml(tx.transaction_status || "Success", "emerald")}</td>
+                                                    </tr>
+                                                `
+                                                    )
+                                                    .join("")}
+                                            </tbody>
+                                        </table>
+                                      </div>`
+                                    : `<p class="rv-body-text">Belum ada transaksi pembayaran tercatat. Gunakan tombol <strong>+ Top-Up Saldo</strong> di atas untuk mengisi saldo.</p>`
+                            }
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById("walletToPublishBtn").addEventListener("click", () => reloadAll("publish"));
+                return;
+            }
+
+            /* ============================================================
+               BAGIAN 1: DASHBOARD HUMAN-CENTRIC (2 KOLOM + PANEL KANAN)
+               ============================================================ */
+            const totalFunds = availableBalance + lockedEscrow;
+            const lockedPct = totalFunds > 0 ? Math.round((lockedEscrow / totalFunds) * 100) : 0;
+            const availPct = totalFunds > 0 ? 100 - lockedPct : 100;
+            const dashOffset = 251.2 - (251.2 * lockedPct) / 100;
+
+            const activeReviewers = myProjects
+                .filter((p) => p.approved_expert_id)
+                .reduce((acc, p) => {
+                    if (!acc.some((x) => x.id === p.approved_expert_id)) {
+                        acc.push({
+                            id: p.approved_expert_id,
+                            name: p.approved_expert_name || "Expert Revio",
+                            projectTitle: p.title
+                        });
+                    }
+                    return acc;
+                }, []);
+
+            body.innerHTML = `
+                <div class="rv-dash-grid" data-enter>
+                    <!-- Kolom Utama Kiri -->
+                    <div class="space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div>
+                                <h1 class="rv-page-title">${getGreetingText()}</h1>
+                                <p class="rv-page-subtitle mt-1">
+                                    ${
+                                        pendingValidationCount > 0
+                                            ? `Ada <strong>${pendingValidationCount} laporan audit</strong> yang menunggu keputusan validasi Anda.`
+                                            : "Pantau progres code review repositori dan perlindungan dana escrow proyek Anda."
+                                    }
+                                </p>
+                            </div>
+                            <button type="button" id="dashCreateProjectBtn" class="rv-btn rv-btn-obsidian">+ Buat Proyek Baru</button>
+                        </div>
+
+                        <!-- 3 Kartu KPI Sejajar -->
+                        <div class="rv-kpi-trio">
+                            <div class="rv-kpi-card">
+                                <span class="rv-kpi-label">Total Proyek</span>
+                                <span class="rv-kpi-value">${myProjects.length}</span>
+                                <span class="rv-kpi-foot">${completedCount} proyek selesai diaudit</span>
+                            </div>
+                            <div class="rv-kpi-card">
+                                <span class="rv-kpi-label">Dana Terkunci Escrow</span>
+                                <span class="rv-kpi-value" style="color: #D97706;">${formatRupiah(lockedEscrow)}</span>
+                                <span class="rv-kpi-foot" style="color: #475569;">Terproteksi sebelum validasi</span>
+                            </div>
+                            <div class="rv-kpi-card">
+                                <span class="rv-kpi-label">Saldo Dompet</span>
+                                <span class="rv-kpi-value" style="color: #059669;">${formatRupiah(availableBalance)}</span>
+                                <span class="rv-kpi-foot">Siap dipakai untuk bounty</span>
+                            </div>
+                        </div>
+
+                        <!-- Daftar Proyek Aktif -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h2 class="rv-card-title" style="font-size: 1.3rem;">Daftar Proyek &amp; Status Pipeline</h2>
+                                <span class="rv-body-text">${myProjects.length} Proyek</span>
+                            </div>
+
+                            ${
+                                myProjects.length
+                                    ? myProjects
+                                          .map((p) => {
+                                              const projectClaims = myClaims.filter((c) => c.project_id === p.id && c.claim_status === "Pending");
+                                              const premiumOn = isPremiumActive(p);
+                                              return `
+                                                <article class="rv-form-card space-y-4">
+                                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                                        <div class="space-y-1">
+                                                            <div class="flex flex-wrap items-center gap-2">
+                                                                ${statusChipHtml(p.skill_category || "Software", "info")}
+                                                                ${statusChipHtml(`Escrow ${p.bounty_status || "Locked"}`, p.bounty_status === "Disputed" ? "rose" : "emerald")}
+                                                                ${premiumOn ? statusChipHtml("Prioritas Premium", "amber") : ""}
+                                                            </div>
+                                                            <h3 class="rv-card-title" style="padding-top: 4px;">${escapeHtml(p.title)}</h3>
+                                                            <p class="rv-body-text">
+                                                                Dipublikasikan ${escapeHtml(formatDate(p.created_at))}
+                                                                ${p.approved_expert_name ? ` &middot; Reviewer: <strong>${escapeHtml(p.approved_expert_name)}</strong>` : ""}
+                                                            </p>
+                                                        </div>
+                                                        <div style="text-align: right;">
+                                                            <span style="display: block; font-size: 0.875rem; color: #475569;">Nilai Bounty</span>
+                                                            <strong style="font-family: 'Raleway', sans-serif; font-weight: 800; font-size: 1.35rem; color: #0F172A;">${formatRupiah(p.bounty_amount)}</strong>
+                                                        </div>
+                                                    </div>
+
+                                                    <p class="rv-body-text line-clamp-2">${escapeHtml(p.description || "Audit arsitektur, kualitas kode, dan rekomendasi perbaikan.")}</p>
+
+                                                    ${pipelineHtml(p)}
+
+                                                    <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                                        <div class="flex flex-wrap gap-2.5">
+                                                            ${
+                                                                p.project_status === "Open"
+                                                                    ? `<button type="button" data-open-claims="${p.id}" class="rv-btn rv-btn-obsidian">
+                                                                        Tinjau Klaim Expert (${projectClaims.length})
+                                                                       </button>`
+                                                                    : ""
+                                                            }
+                                                            ${
+                                                                p.project_status === "Pending Validation" || p.project_status === "Completed"
+                                                                    ? `<button type="button" data-inspect-review="${p.id}" class="rv-btn rv-btn-obsidian">
+                                                                        ${p.project_status === "Pending Validation" ? "Tinjau & Validasi Hasil" : "Lihat Laporan Audit"}
+                                                                       </button>`
+                                                                    : ""
+                                                            }
+                                                            ${
+                                                                p.project_status !== "Completed"
+                                                                    ? `<button type="button" data-boost-project="${p.id}" class="rv-btn rv-btn-light">
+                                                                        ${premiumOn ? "Perpanjang Premium" : "Tingkatkan Visibilitas"}
+                                                                       </button>`
+                                                                    : ""
+                                                            }
+                                                        </div>
+                                                        <a href="project.html?id=${encodeURIComponent(p.id)}#id=${encodeURIComponent(p.id)}" class="rv-btn rv-btn-light">Halaman Publik</a>
+                                                    </div>
+                                                </article>
+                                              `;
+                                          })
+                                          .join("")
+                                    : `<div class="rv-form-card text-center space-y-4" style="padding: 3rem 2rem;">
+                                        <h3 class="rv-card-title" style="font-size: 1.35rem;">Belum ada proyek code review</h3>
+                                        <p class="rv-body-text" style="max-width: 52ch; margin-inline: auto;">
+                                            Mulai unggah tautan repositori proyek Anda dan kunci dana bounty di escrow untuk mendapatkan audit dari Expert terverifikasi.
+                                        </p>
+                                        <div>
+                                            <button type="button" id="emptyCreateProjectBtn" class="rv-btn rv-btn-obsidian">+ Publikasikan Proyek Pertama</button>
+                                        </div>
+                                      </div>`
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Panel Kontekstual Kanan -->
+                    <aside class="space-y-5">
+                        <!-- Kartu Distribusi Dana (Donut SVG) -->
+                        <div class="rv-form-card space-y-4">
+                            <h2 class="rv-card-title">Distribusi Dana Anda</h2>
+                            <div style="display: flex; align-items: center; gap: 1.25rem;">
+                                <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink: 0; transform: rotate(-90deg);">
+                                    <circle cx="50" cy="50" r="40" fill="none" stroke="#E2E8F0" stroke-width="12"/>
+                                    <circle cx="50" cy="50" r="40" fill="none" stroke="#0D0D0E" stroke-width="12" stroke-dasharray="251.2" stroke-dashoffset="${dashOffset}" stroke-linecap="round"/>
+                                </svg>
+                                <div class="space-y-2" style="font-size: 0.925rem;">
+                                    <div>
+                                        <span style="color: #475569; display: block;">Escrow Terkunci (${lockedPct}%)</span>
+                                        <strong style="font-family: 'JetBrains Mono', monospace; color: #0F172A;">${formatRupiah(lockedEscrow)}</strong>
+                                    </div>
+                                    <div>
+                                        <span style="color: #475569; display: block;">Saldo Bebas (${availPct}%)</span>
+                                        <strong style="font-family: 'JetBrains Mono', monospace; color: #059669;">${formatRupiah(availableBalance)}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openModal('modalTopupWallet')" class="rv-btn rv-btn-light w-full">+ Isi Saldo Dompet</button>
+                        </div>
+
+                        <!-- Kartu Reviewer Aktif -->
+                        <div class="rv-form-card space-y-4">
+                            <h2 class="rv-card-title">Expert Terpilih Anda</h2>
+                            ${
+                                activeReviewers.length
+                                    ? `<div class="space-y-3">
+                                        ${activeReviewers
+                                            .slice(0, 4)
+                                            .map(
+                                                (rv) => `
+                                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;">
+                                                <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                                                    <span class="rv-avatar-circle">${escapeHtml(initialsOf(rv.name))}</span>
+                                                    <div style="min-width: 0;">
+                                                        <strong style="display: block; font-size: 0.975rem; color: #0F172A;" class="truncate">${escapeHtml(rv.name)}</strong>
+                                                        <span style="display: block; font-size: 0.875rem; color: #475569;" class="truncate">${escapeHtml(rv.projectTitle)}</span>
+                                                    </div>
+                                                </div>
+                                                <a href="expert.html?id=${encodeURIComponent(rv.id)}#id=${encodeURIComponent(rv.id)}" style="font-size: 0.9rem; font-weight: 700; color: #0D0D0E; text-decoration: underline; flex-shrink: 0;">Profil</a>
+                                            </div>
+                                        `
+                                            )
+                                            .join("")}
+                                      </div>`
+                                    : `<p class="rv-body-text">Belum ada Expert yang disetujui. Setujui kandidat pada proyek terbuka agar mulai mengaudit.</p>`
+                            }
+                        </div>
+
+                        <!-- Kartu Pengingat SLA 15 Hari -->
+                        <div style="background: #0D0D0E; color: #F8FAFC; border-radius: 16px; padding: 1.5rem;" class="space-y-2.5">
+                            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 700; color: #D4D4D8; margin: 0;">PERLINDUNGAN SLA 15 HARI</p>
+                            <h3 style="font-family: 'Raleway', sans-serif; font-weight: 800; font-size: 1.15rem; margin: 0;">Validasi Tepat Waktu</h3>
+                            <p style="font-size: 0.925rem; line-height: 1.6; color: #CBD5E1; margin: 0;">
+                                Setelah Expert mengirimkan laporan audit, Anda memiliki 15 hari untuk memvalidasi atau meminta revisi sebelum dana otomatis dirilis.
+                            </p>
+                        </div>
+                    </aside>
+                </div>
+            `;
+
+            document.getElementById("dashCreateProjectBtn").addEventListener("click", () => reloadAll("publish"));
+            document.getElementById("emptyCreateProjectBtn")?.addEventListener("click", () => reloadAll("publish"));
+
+            document.querySelectorAll("[data-open-claims]").forEach((btn) => {
+                btn.addEventListener("click", () => openSelectClaimModal(btn.getAttribute("data-open-claims")));
+            });
+
+            document.querySelectorAll("[data-inspect-review]").forEach((btn) => {
+                btn.addEventListener("click", () => openInspectReviewModal(btn.getAttribute("data-inspect-review")));
+            });
+
+            document.querySelectorAll("[data-boost-project]").forEach((btn) => {
+                btn.addEventListener("click", () => openPremiumModal(btn.getAttribute("data-boost-project")));
+            });
+        }
+
+        function openPremiumModal(projectId) {
+            const p = myProjects.find((x) => x.id === projectId);
+            if (!p) return;
+
+            document.getElementById("premiumBoostTitle").textContent = `Visibilitas Premium: ${p.title}`;
+            document.getElementById("premiumBoostBody").innerHTML = `
+                <form id="boostProjectForm" class="space-y-4">
+                    <p class="rv-body-text">
+                        ${
+                            isPremiumActive(p)
+                                ? `Status premium saat ini aktif hingga <strong>${escapeHtml(formatDate(p.premium_expiry))}</strong>. Pilih paket di bawah untuk memperpanjang masa tayang teratas.`
+                                : "Sematkan proyek Anda di posisi teratas Showcase agar lebih cepat menarik perhatian Expert terverifikasi."
+                        }
+                    </p>
+                    <div>
+                        <label for="boostPackageSelect" class="rv-label">Pilih Paket Durasi</label>
+                        <select id="boostPackageSelect" class="rv-select">
+                            <option value="7|50000">7 Hari Prioritas — Rp 50.000</option>
+                            <option value="14|90000">14 Hari Prioritas — Rp 90.000 (Hemat 10%)</option>
+                            <option value="30|175000">30 Hari Prioritas — Rp 175.000</option>
+                        </select>
+                    </div>
+                    <p class="rv-body-text">Saldo Tersedia: <strong>${formatRupiah(currentProfile.balance || 0)}</strong></p>
+                    <div class="flex gap-3 pt-2">
+                        <button type="submit" id="boostSubmitBtn" class="rv-btn rv-btn-obsidian flex-1">Aktifkan Sekarang</button>
+                        <button type="button" onclick="closeModal('modalPremiumBoost')" class="rv-btn rv-btn-light">Batal</button>
+                    </div>
+                </form>
+            `;
+
+            document.getElementById("boostProjectForm").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const [daysStr, priceStr] = document.getElementById("boostPackageSelect").value.split("|");
+                const days = Number(daysStr);
+                const cost = Number(priceStr);
+
+                if (Number(currentProfile.balance || 0) < cost) {
+                    closeModal("modalPremiumBoost");
+                    showToast("Saldo dompet tidak cukup untuk paket visibilitas premium.", "err");
+                    openModal("modalTopupWallet");
+                    return;
+                }
+
+                const btn = document.getElementById("boostSubmitBtn");
+                btn.disabled = true;
+                btn.textContent = "Memproses…";
+
+                try {
+                    const baseMs = isPremiumActive(p)
+                        ? (p.premium_expiry?.toDate?.()?.getTime?.() || new Date(p.premium_expiry).getTime())
+                        : Date.now();
+                    const nextExpiry = new Date(baseMs + days * 24 * 60 * 60 * 1000);
+
+                    await updateDoc(doc(db, "projects", p.id), {
+                        is_premium: true,
+                        premium_expiry: nextExpiry
+                    });
+
+                    await updateDoc(doc(db, "users", currentProfile.id), {
+                        balance: increment(-cost)
+                    });
+
+                    await addDoc(collection(db, "transactions"), {
+                        user_id: currentProfile.id,
+                        transaction_type: `Visibilitas Premium ${days} Hari (${p.title})`,
+                        amount: cost,
+                        payment_method: "Saldo Dompet Revio",
+                        transaction_status: "Success",
+                        duration_days: days,
+                        created_at: serverTimestamp()
+                    });
+
+                    closeModal("modalPremiumBoost");
+                    showToast(`Visibilitas Premium aktif selama ${days} hari.`);
+                    await reloadAll("projects");
+                } catch (err) {
+                    showToast(err.message, "err");
+                    btn.disabled = false;
+                    btn.textContent = "Aktifkan Sekarang";
+                }
+            });
+
+            openModal("modalPremiumBoost");
+        }
+
+        function openSelectClaimModal(projectId) {
+            const p = myProjects.find((x) => x.id === projectId);
+            if (!p) return;
+
+            const candidates = myClaims.filter((c) => c.project_id === p.id && c.claim_status === "Pending");
+            document.getElementById("selectClaimTitle").textContent = `Kandidat Expert: ${p.title}`;
+
+            if (!candidates.length) {
+                document.getElementById("selectClaimBody").innerHTML = `
+                    <p class="rv-body-text">Belum ada klaim yang masuk untuk proyek ini. Proyek Anda sedang tayang di halaman Showcase.</p>
+                `;
+                openModal("modalSelectClaim");
+                return;
+            }
+
+            document.getElementById("selectClaimBody").innerHTML = `
+                <p class="rv-body-text">
+                    Pilih <strong>1 Expert</strong> untuk membuka akses tautan repositori dan cloud sandbox. Kandidat lain akan ditolak secara otomatis.
+                </p>
+                <div class="space-y-4">
+                    ${candidates
+                        .map(
+                            (cl) => `
+                        <div style="border: 1px solid #CBD5E1; border-radius: 14px; padding: 1.25rem;" class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <strong style="font-size: 1.05rem; color: #0F172A;">${escapeHtml(cl.expert_name)}</strong>
+                                    <span style="display: block; font-size: 0.9rem; color: #475569;">Reputasi ${Number(cl.expert_reputation || 0)} Poin &middot; ${escapeHtml(formatDate(cl.created_at))}</span>
+                                </div>
+                                <a href="expert.html?id=${encodeURIComponent(cl.expert_id)}#id=${encodeURIComponent(cl.expert_id)}" class="rv-btn rv-btn-light">Lihat Profil &amp; CV</a>
+                            </div>
+                            <p class="rv-body-text whitespace-pre-line" style="background: #F8FAFC; padding: 0.85rem 1rem; border-radius: 10px;">
+                                ${escapeHtml(cl.pitch_note || "Siap melakukan audit arsitektur dan keamanan kode sesuai spesifikasi proyek.")}
+                            </p>
+                            <button type="button" data-approve-claim="${cl.id}" data-expert-id="${cl.expert_id}" data-expert-name="${escapeHtml(cl.expert_name)}" class="rv-btn rv-btn-obsidian w-full">
+                                Setujui ${escapeHtml(cl.expert_name)} &amp; Buka Akses Repo
+                            </button>
+                        </div>
+                    `
+                        )
+                        .join("")}
+                </div>
+            `;
+
+            document.querySelectorAll("[data-approve-claim]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const chosenClaimId = btn.getAttribute("data-approve-claim");
+                    const expertId = btn.getAttribute("data-expert-id");
+                    const expertName = btn.getAttribute("data-expert-name");
+
+                    btn.disabled = true;
+                    btn.textContent = "Menyetujui Kandidat…";
+
+                    try {
+                        await updateDoc(doc(db, "claims", chosenClaimId), { claim_status: "Approved" });
+
+                        for (const other of candidates) {
+                            if (other.id !== chosenClaimId) {
+                                await updateDoc(doc(db, "claims", other.id), { claim_status: "Rejected" });
+                            }
+                        }
+
+                        await updateDoc(doc(db, "projects", p.id), {
+                            project_status: "In Review",
+                            approved_expert_id: expertId,
+                            approved_expert_name: expertName,
+                            pending_claims_count: 0
+                        });
+
+                        await setDoc(
+                            doc(db, "project_secrets", p.id),
+                            {
+                                developer_id: currentProfile.id,
+                                allowed_expert_id: expertId,
+                                updated_at: serverTimestamp()
+                            },
+                            { merge: true }
+                        );
+
+                        // Kirim notifikasi ke Expert bahwa klaimnya disetujui
+                        await createNotification({
+                            recipientId: expertId,
+                            actorId: currentProfile.id,
+                            actorName: currentProfile.name,
+                            actorRole: "Developer",
+                            type: "claim_approved",
+                            title: "Klaim Code Review Disetujui",
+                            body: `${currentProfile.name} menyetujui klaim Anda pada proyek "${p.title}". Akses repositori privat telah dibuka.`,
+                            link: "workspace-expert.html?section=tasks"
+                        });
+
+                        closeModal("modalSelectClaim");
+                        showToast(`Klaim ${expertName} disetujui. Akses repositori telah dibuka.`);
+                        await reloadAll("projects");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Coba Lagi";
+                    }
+                });
+            });
+
+            openModal("modalSelectClaim");
+        }
+
+        async function openInspectReviewModal(projectId) {
+            const p = myProjects.find((x) => x.id === projectId);
+            if (!p) return;
+
+            const host = document.getElementById("inspectReviewBody");
+            document.getElementById("inspectReviewTitle").textContent = `Laporan Audit: ${p.title}`;
+            host.innerHTML = `<p class="rv-body-text">Memuat laporan audit dari Expert…</p>`;
+            openModal("modalInspectReview");
+
+            try {
+                const revSnap = await getDocs(
+                    query(
+                        collection(db, "review_results"),
+                        where("project_id", "==", p.id),
+                        where("developer_id", "==", currentProfile.id)
+                    )
+                );
+
+                if (revSnap.empty) {
+                    host.innerHTML = `<p class="rv-body-text">Laporan audit belum ditemukan untuk proyek ini.</p>`;
+                    return;
+                }
+
+                const rev = { id: revSnap.docs[0].id, ...revSnap.docs[0].data() };
+                const netPayout = netBountyAmount(p.bounty_amount);
+
+                host.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                            <span class="rv-body-text">Diaudit oleh <strong>${escapeHtml(rev.expert_name || p.approved_expert_name || "Expert")}</strong></span>
+                            ${statusChipHtml(`Depth Score ${depthScore(rev)}/100`, "emerald")}
+                        </div>
+
+                        ${
+                            rev.annotation
+                                ? `<div>
+                                    <span class="rv-label">Anotasi Baris Kode</span>
+                                    <div class="rv-diff-box whitespace-pre-line" style="font-size:0.925rem;">${escapeHtml(rev.annotation)}</div>
+                                   </div>`
+                                : ""
+                        }
+
+                        <div>
+                            <span class="rv-label">Evaluasi Struktur &amp; Arsitektur</span>
+                            <p class="rv-body-text whitespace-pre-line">${escapeHtml(rev.comment || "-")}</p>
+                        </div>
+
+                        ${
+                            rev.problem_identification
+                                ? `<div>
+                                    <span class="rv-label">Identifikasi Bug &amp; Kerentanan</span>
+                                    <p class="rv-body-text whitespace-pre-line">${escapeHtml(rev.problem_identification)}</p>
+                                   </div>`
+                                : ""
+                        }
+
+                        ${
+                            rev.improvement_suggestion
+                                ? `<div>
+                                    <span class="rv-label">Saran Perbaikan Teknis</span>
+                                    <p class="rv-body-text whitespace-pre-line">${escapeHtml(rev.improvement_suggestion)}</p>
+                                   </div>`
+                                : ""
+                        }
+
+                        ${
+                            p.project_status === "Pending Validation"
+                                ? `
+                            <div style="border-top: 1.5px solid #E2E8F0; padding-top: 1.25rem;" class="space-y-4">
+                                <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 12px; padding: 1rem 1.2rem; font-size: 0.95rem; color: #065F46;">
+                                    Validasi akan melepaskan dana bersih <strong>${formatRupiah(netPayout)}</strong> (97,5%) kepada Expert dan menambah skor reputasinya.
+                                </div>
+
+                                <div class="flex flex-wrap gap-3">
+                                    <button type="button" id="btnApproveEscrow" class="rv-btn rv-btn-obsidian flex-1">
+                                        Validasi &amp; Lepaskan Dana (${formatRupiah(netPayout)})
+                                    </button>
+                                    <button type="button" id="btnDisputeEscrow" class="rv-btn rv-btn-light" style="color: #B91C1C; border-color: #FECACA;">
+                                        Ajukan Sengketa ke Admin
+                                    </button>
+                                </div>
+
+                                <div class="space-y-2 pt-2">
+                                    <label for="revisionNoteInput" class="rv-label">Catatan Permintaan Revisi (Jika Belum Sesuai)</label>
+                                    <textarea id="revisionNoteInput" rows="2" placeholder="Tuliskan bagian kode atau modul yang perlu diperdalam Expert…" class="rv-textarea"></textarea>
+                                    <button type="button" id="btnRequestRevision" class="rv-btn rv-btn-light w-full">Minta Revisi Ulang</button>
+                                </div>
+                            </div>
+                        `
+                                : `<div style="background: #F8FAFC; border-radius: 10px; padding: 0.9rem 1rem;" class="rv-body-text">
+                                    Status laporan saat ini: <strong>${escapeHtml(rev.review_status || p.project_status)}</strong>
+                                   </div>`
+                        }
+                    </div>
+                `;
+
+                document.getElementById("btnApproveEscrow")?.addEventListener("click", async () => {
+                    const btn = document.getElementById("btnApproveEscrow");
+                    btn.disabled = true;
+                    btn.textContent = "Melepaskan Dana Escrow…";
+
+                    try {
+                        await updateDoc(doc(db, "review_results", rev.id), {
+                            review_status: "Validated",
+                            validated_at: serverTimestamp()
+                        });
+
+                        await updateDoc(doc(db, "projects", p.id), {
+                            project_status: "Completed",
+                            bounty_status: "Released"
+                        });
+
+                        const repGain = Math.max(15, Math.round(depthScore(rev) / 4));
+                        await updateDoc(doc(db, "users", rev.expert_id), {
+                            balance: increment(netPayout),
+                            reputation_score: increment(repGain)
+                        });
+
+                        await addDoc(collection(db, "transactions"), {
+                            user_id: rev.expert_id,
+                            transaction_type: `Pencairan Bounty 97,5% (${p.title})`,
+                            amount: netPayout,
+                            payment_method: "Escrow Auto-Release",
+                            transaction_status: "Success",
+                            created_at: serverTimestamp()
+                        });
+
+                        // Kirim notifikasi pencairan dana ke Expert
+                        await createNotification({
+                            recipientId: rev.expert_id,
+                            actorId: currentProfile.id,
+                            actorName: currentProfile.name,
+                            actorRole: "Developer",
+                            type: "escrow_released",
+                            title: "Laporan Divalidasi & Dana Cair",
+                            body: `Dana bersih ${formatRupiah(netPayout)} (97,5%) dari proyek "${p.title}" telah dikreditkan ke saldo Anda.`,
+                            link: "workspace-expert.html?section=wallet"
+                        });
+
+                        closeModal("modalInspectReview");
+                        showToast(`Laporan divalidasi! Dana ${formatRupiah(netPayout)} telah dicairkan ke Expert.`);
+                        await reloadAll("projects");
+                    } catch (err) {
+                        showToast(err.message, "err");
+                        btn.disabled = false;
+                        btn.textContent = "Coba Lagi";
+                    }
+                });
+
+                document.getElementById("btnRequestRevision")?.addEventListener("click", async () => {
+                    const note = document.getElementById("revisionNoteInput").value.trim();
+                    if (!note) {
+                        showToast("Tuliskan catatan revisi terlebih dahulu.", "err");
+                        return;
+                    }
+                    await updateDoc(doc(db, "review_results", rev.id), {
+                        review_status: "Needs Revision",
+                        revision_note: note
+                    });
+                    await updateDoc(doc(db, "projects", p.id), {
+                        project_status: "In Review"
+                    });
+
+                    // Kirim notifikasi permintaan revisi beserta isi catatan revisi ke Expert
+                    await createNotification({
+                        recipientId: rev.expert_id,
+                        actorId: currentProfile.id,
+                        actorName: currentProfile.name,
+                        actorRole: "Developer",
+                        type: "revision_requested",
+                        title: "Permintaan Revisi Laporan Audit",
+                        body: `${currentProfile.name} meminta revisi pada laporan audit proyek "${p.title}".`,
+                        detailText: note,
+                        link: "workspace-expert.html?section=tasks"
+                    });
+
+                    closeModal("modalInspectReview");
+                    showToast("Permintaan revisi dikirimkan kepada Expert.");
+                    await reloadAll("projects");
+                });
+
+                document.getElementById("btnDisputeEscrow")?.addEventListener("click", async () => {
+                    await updateDoc(doc(db, "projects", p.id), {
+                        bounty_status: "Disputed"
+                    });
+
+                    // Kirim notifikasi status sengketa ke Expert
+                    await createNotification({
+                        recipientId: rev.expert_id,
+                        actorId: currentProfile.id,
+                        actorName: currentProfile.name,
+                        actorRole: "Developer",
+                        type: "escrow_disputed",
+                        title: "Pengajuan Mediasi Sengketa Escrow",
+                        body: `${currentProfile.name} mengajukan tinjauan mediasi Admin untuk proyek "${p.title}".`,
+                        link: "workspace-expert.html?section=tasks"
+                    });
+
+                    closeModal("modalInspectReview");
+                    showToast("Sengketa escrow diteruskan ke Admin untuk mediasi.");
+                    await reloadAll("projects");
+                });
+            } catch (err) {
+                host.innerHTML = `<p class="rv-body-text text-rose-700">Gagal memuat laporan audit: ${escapeHtml(err.message)}</p>`;
+            }
+        }
 
         watchAuthProfile(async (_fbUser, profile) => {
             if (!isFirebaseConfigured()) {
-                document.getElementById("workspaceBody").innerHTML = `
-                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                        <h2 class="font-heading font-bold text-lg text-[#0F172A]">Firebase Belum Dikonfigurasi</h2>
-                        <p class="mt-1 text-sm text-slate-600">Isi kredensial Web App di <code>js/firebase-config.js</code> untuk membuka workspace.</p>
-                        <a href="index.html" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Kembali ke Beranda</a>
-                    </div>
-                `;
+                document.getElementById("workspaceBody").innerHTML = `<div class="rv-form-card rv-body-text">Konfigurasikan <code>js/firebase-config.js</code> terlebih dahulu.</div>`;
                 return;
             }
             if (!profile) {

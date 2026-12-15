@@ -1,183 +1,267 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
     <title>Daftar Akun &middot; Revio</title>
+    <meta name="description" content="Pilih peran Developer, Expert Reviewer, atau Perusahaan dan mulai gunakan Revio.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen font-sans">
-    <div id="firebaseSetupBanner"></div>
+<body>
+    <a href="#registerForm" class="rv-skip-link">Langsung ke formulir pendaftaran</a>
 
-    <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
-        <section class="lg:col-span-5 bg-[#0F172A] text-white p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
-            <div>
-                <a href="index.html" id="brandLogoHost" class="inline-flex items-center"></a>
-
-                <h1 class="mt-10 font-heading font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">
-                    Audit kode asinkron dengan dana escrow terlindung.
-                </h1>
-                <p class="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-md">
-                    Developer mengunci bounty saat mengunggah proyek, Expert mengirimkan temuan terstruktur, dan dana cair otomatis setelah hasil review divalidasi.
-                </p>
-            </div>
-
-            <div class="mt-10 pt-8 border-t border-slate-800 space-y-4">
-                <div class="grid grid-cols-3 gap-3 text-xs">
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">1. Input</span>
-                        <span class="mt-1 block font-semibold text-white">Kunci Bounty</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">2. Review</span>
-                        <span class="mt-1 block font-semibold text-white">Audit Expert</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">3. Output</span>
-                        <span class="mt-1 block font-semibold text-white">Cair &amp; Reputasi</span>
-                    </div>
-                </div>
-                <p class="text-xs text-slate-400">
-                    Komisi platform transparan 2,5% &middot; <a href="index.html" class="text-white underline underline-offset-4 hover:text-slate-200">Kembali ke Marketplace</a>
-                </p>
-            </div>
-        </section>
-
-        <section class="lg:col-span-7 flex items-center justify-center p-6 sm:p-12 bg-[#F8FAFC]">
-            <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-                <div class="grid grid-cols-2 border-b border-slate-200 mb-6">
-                    <a href="login.html" class="pb-3 text-center text-sm font-semibold border-b-2 transition-colors border-transparent text-slate-500 hover:text-[#0F172A]">Masuk</a>
-                    <a href="register.html" class="pb-3 text-center text-sm font-semibold border-b-2 transition-colors border-[#0F172A] text-[#0F172A]">Daftar Akun</a>
+    <!-- #paid-Inspired 50/50 Split-Screen Onboarding -->
+    <div class="rv-split-auth">
+        <!-- LEFT HALF: Warm Alabaster Role Selector + Registration Form -->
+        <div class="rv-split-auth__left" data-enter>
+            <div style="max-width:520px;width:100%;margin:0 auto;" class="space-y-6">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <a href="index.html" class="rv-brand-mark">
+                        <span class="rv-brand-badge">&lt;/&gt;</span>
+                        <span>revio</span>
+                    </a>
+                    <span class="text-xs font-semibold text-slate-500">Langkah 1 dari 1</span>
                 </div>
 
-                <div id="registerErrorBox" class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700"></div>
+                <div class="space-y-2 rv-stagger-1">
+                    <h1 class="font-heading font-extrabold text-[#0F172A]" style="font-size:clamp(1.85rem,3.4vw,2.5rem);line-height:1.08;letter-spacing:-0.035em;">
+                        Bergabung dengan ekosistem code review terverifikasi
+                    </h1>
+                    <p class="text-sm text-slate-600">
+                        Pilih peran yang sesuai dengan tujuan Anda di Revio.
+                    </p>
+                </div>
 
-                <form id="registerForm" class="space-y-4">
+                <!-- Asymmetric 3-Role Bento Selector (#paid Screenshot 3 Pattern) -->
+                <div class="rv-role-bento rv-stagger-2" role="radiogroup" aria-label="Pilih peran akun">
+                    <button type="button" data-pick-role="Developer" class="rv-role-card rv-role-card--tall is-selected" aria-pressed="true">
+                        <span class="font-mono text-xs font-bold text-[#2563EB]">PEMILIK KODE</span>
+                        <div class="space-y-1">
+                            <strong class="font-heading font-extrabold text-lg text-[#0F172A] block">Developer</strong>
+                            <span class="text-xs text-slate-600 block">Unggah repositori dengan jaminan escrow dan pilih Expert terbaik.</span>
+                        </div>
+                    </button>
+
+                    <button type="button" data-pick-role="Expert" class="rv-role-card" aria-pressed="false">
+                        <span class="font-mono text-xs font-bold text-[#047857]">REVIEWER</span>
+                        <div class="space-y-1">
+                            <strong class="font-heading font-extrabold text-base text-[#0F172A] block">Expert</strong>
+                            <span class="text-xs text-slate-600 block">Audit kode, raih bounty 97,5%, dan bangun CV terverifikasi.</span>
+                        </div>
+                    </button>
+
+                    <button type="button" data-pick-role="Company" class="rv-role-card" aria-pressed="false">
+                        <span class="font-mono text-xs font-bold text-[#B45309]">TALENT HIRING</span>
+                        <div class="space-y-1">
+                            <strong class="font-heading font-extrabold text-base text-[#0F172A] block">Perusahaan</strong>
+                            <span class="text-xs text-slate-600 block">Rekrut talenta teknis berdasarkan laporan audit nyata.</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Registration Form -->
+                <form id="registerForm" class="space-y-4 rv-stagger-3" novalidate>
+                    <input type="hidden" id="regRole" value="Developer">
+                    <div id="regErrorBox" class="hidden" style="border-radius:12px;background:#FFF1F2;border:1px solid #FECDD3;color:#BE123C;padding:12px 14px;font-size:13px;"></div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="regName" class="block text-xs font-bold text-[#0F172A] mb-1.5">Nama Lengkap</label>
+                            <input id="regName" type="text" required placeholder="Nama Anda" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="regEmail" class="block text-xs font-bold text-[#0F172A] mb-1.5">Alamat Email</label>
+                            <input id="regEmail" type="email" required placeholder="nama@domain.com" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                        </div>
+                    </div>
+
                     <div>
-                        <label for="role" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Daftar sebagai</label>
-                        <select id="role" name="role" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                            <option value="Developer">Developer</option>
-                            <option value="Expert">Expert</option>
-                            <option value="Perusahaan">Perusahaan</option>
-                        </select>
+                        <label for="regPassword" class="block text-xs font-bold text-[#0F172A] mb-1.5">Kata Sandi (Minimal 6 karakter)</label>
+                        <input id="regPassword" type="password" minlength="6" required placeholder="Buat kata sandi kuat" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
                     </div>
 
-                    <div id="skillsWrapper" class="hidden">
-                        <p class="block text-xs font-semibold text-[#0F172A] mb-2">Keahlian Utama (wajib untuk Expert)</p>
-                        <div id="skillsCheckboxList" class="flex flex-wrap gap-2"></div>
+                    <!-- Conditional Expert Skills -->
+                    <div id="expertFieldsWrap" class="hidden space-y-2">
+                        <p class="text-xs font-bold text-[#0F172A]">Pilih Bidang Keahlian Audit</p>
+                        <div id="regSkillsHost" class="flex flex-wrap gap-2"></div>
                     </div>
 
-                    <div>
-                        <label for="name" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Nama Lengkap / Nama Perusahaan</label>
-                        <input id="name" name="name" type="text" placeholder="Nama Anda atau nama perusahaan" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
+                    <!-- Conditional Company Name -->
+                    <div id="companyFieldsWrap" class="hidden">
+                        <label for="regCompanyName" class="block text-xs font-bold text-[#0F172A] mb-1.5">Nama Perusahaan / Organisasi</label>
+                        <input id="regCompanyName" type="text" placeholder="PT Teknologi Nusantara" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
                     </div>
 
-                    <div>
-                        <label for="email" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Email</label>
-                        <input id="email" name="email" type="email" placeholder="nama@email.com" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                    </div>
-
-                    <div>
-                        <label for="password" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Password</label>
-                        <input id="password" name="password" type="password" minlength="6" placeholder="Minimal 6 karakter" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                    </div>
-
-                    <div>
-                        <label for="password_confirmation" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Konfirmasi Password</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password" minlength="6" placeholder="Ulangi password" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                    </div>
-
-                    <button type="submit" id="registerSubmitBtn" class="w-full rounded-lg bg-[#0F172A] text-white py-2.5 px-4 text-sm font-semibold hover:bg-slate-800 transition-colors">
-                        Daftar Akun
+                    <button type="submit" id="regSubmitBtn" class="rv-btn rv-btn-obsidian w-full">
+                        Buat Akun Developer
                     </button>
                 </form>
+
+                <p class="text-center text-xs text-slate-600">
+                    Sudah memiliki akun?
+                    <a href="login.html" class="font-bold text-[#0F172A] underline">Masuk di sini</a>
+                </p>
             </div>
-        </section>
+        </div>
+
+        <!-- RIGHT HALF: Deep Obsidian Platform Evidence Mosaic -->
+        <aside class="rv-split-auth__right" aria-label="Ringkasan mekanisme Revio">
+            <div style="max-width:460px;width:100%;margin:0 auto;" class="space-y-5">
+                <div class="rv-dark-card space-y-3">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="font-mono text-xs" style="color:#93C5FD;">KONTROL AKSES KODE</span>
+                        <span style="font-size:11px;font-weight:700;color:#6EE7B7;">Zero Public Leak</span>
+                    </div>
+                    <p class="font-heading font-bold text-lg text-white">
+                        “Tautan repositori dan sandbox hanya terbuka bagi satu Expert yang Anda setujui.”
+                    </p>
+                    <p class="text-xs" style="color:#A1A1AA;">Arsitektur pemisahan koleksi proyek &amp; rahasia repositori Firestore.</p>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                    <div class="rv-dark-card space-y-2">
+                        <span class="font-mono text-xs" style="color:#FCD34D;">KOMISI FLAT</span>
+                        <strong class="font-heading font-extrabold text-2xl text-white tabular-nums block">2,5%</strong>
+                        <span class="text-xs" style="color:#A1A1AA;">97,5% bounty langsung diterima Expert saat validasi.</span>
+                    </div>
+                    <div class="rv-dark-card space-y-2">
+                        <span class="font-mono text-xs" style="color:#6EE7B7;">SLA VALIDASI</span>
+                        <strong class="font-heading font-extrabold text-2xl text-white tabular-nums block">15 Hari</strong>
+                        <span class="text-xs" style="color:#A1A1AA;">Auto-release escrow melindungi waktu kerja reviewer.</span>
+                    </div>
+                </div>
+
+                <div class="rv-dark-card space-y-3">
+                    <span class="font-mono text-xs" style="color:#93C5FD;">STANDAR PENILAIAN OTOMATIS</span>
+                    <div class="rv-diff-box">
+                        <span style="color:#A1A1AA;">Depth Score Breakdown:</span>
+                        <span class="rv-diff-line-add">+ Anotasi Baris Kode (file:line)</span>
+                        <span class="rv-diff-line-add">+ Identifikasi Bug &amp; Root Cause</span>
+                        <span class="rv-diff-line-add">+ Saran Perbaikan &amp; Fork Sandbox</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
     </div>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { registerUser } from "./js/services.js";
-        import { revioLogoHtml, consumeFlashToast, setFlashToast } from "./js/ui.js";
-        import { SKILLS, dashboardHrefForRole, escapeHtml } from "./js/domain.js";
+        import { createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { auth, db, isFirebaseConfigured, mapFirebaseError } from "./js/firebase.js";
+        import { SKILLS, dashboardHrefForRole } from "./js/domain.js";
+        import { setFlashToast } from "./js/ui.js";
 
-        document.getElementById("brandLogoHost").innerHTML = revioLogoHtml("light", "md");
-        consumeFlashToast();
-
-        if (!isFirebaseConfigured()) {
-            document.getElementById("firebaseSetupBanner").innerHTML = `
-                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center">
-                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
-                </div>
-            `;
-        }
-
-        const roleSelect = document.getElementById("role");
-        const skillsWrapper = document.getElementById("skillsWrapper");
-        const skillsList = document.getElementById("skillsCheckboxList");
-
-        skillsList.innerHTML = SKILLS.map((sk) => `
-            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-[#0F172A] cursor-pointer hover:border-slate-400">
-                <input type="checkbox" name="skills" value="${escapeHtml(sk)}" class="rounded text-[#2563EB] focus:ring-[#2563EB]">
-                <span>${escapeHtml(sk)}</span>
+        const skillsHost = document.getElementById("regSkillsHost");
+        skillsHost.innerHTML = SKILLS.map(
+            (sk) => `
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] cursor-pointer">
+                <input type="checkbox" name="regSkillItem" value="${sk}" class="rounded text-[#2563EB]">
+                <span>${sk}</span>
             </label>
-        `).join("");
+        `
+        ).join("");
 
-        const urlRole = new URLSearchParams(window.location.search).get("role");
-        if (["Developer", "Expert", "Perusahaan"].includes(urlRole)) {
-            roleSelect.value = urlRole;
+        const roleInput = document.getElementById("regRole");
+        const submitBtn = document.getElementById("regSubmitBtn");
+        const expertWrap = document.getElementById("expertFieldsWrap");
+        const companyWrap = document.getElementById("companyFieldsWrap");
+
+        function selectRole(role) {
+            const normalized = ["Developer", "Expert", "Company"].includes(role) ? role : "Developer";
+            roleInput.value = normalized;
+
+            document.querySelectorAll("[data-pick-role]").forEach((btn) => {
+                const active = btn.getAttribute("data-pick-role") === normalized;
+                btn.classList.toggle("is-selected", active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+
+            expertWrap.classList.toggle("hidden", normalized !== "Expert");
+            companyWrap.classList.toggle("hidden", normalized !== "Company");
+
+            const labels = {
+                Developer: "Buat Akun Developer",
+                Expert: "Buat Akun Expert Reviewer",
+                Company: "Buat Akun Perusahaan"
+            };
+            submitBtn.textContent = labels[normalized];
         }
 
-        function syncSkillsVisibility() {
-            skillsWrapper.classList.toggle("hidden", roleSelect.value !== "Expert");
-        }
-        syncSkillsVisibility();
-        roleSelect.addEventListener("change", syncSkillsVisibility);
+        const paramRole = new URLSearchParams(window.location.search).get("role");
+        if (paramRole) selectRole(paramRole);
 
-        let registering = false;
-        watchAuthProfile((_fbUser, profile) => {
-            if (profile && !registering) {
-                window.location.href = dashboardHrefForRole(profile.role);
-            }
+        document.querySelectorAll("[data-pick-role]").forEach((btn) => {
+            btn.addEventListener("click", () => selectRole(btn.getAttribute("data-pick-role")));
         });
 
-        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+        const form = document.getElementById("registerForm");
+        const errBox = document.getElementById("regErrorBox");
+
+        function showRegError(msg) {
+            errBox.textContent = msg;
+            errBox.classList.remove("hidden");
+        }
+
+        form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const errBox = document.getElementById("registerErrorBox");
             errBox.classList.add("hidden");
 
-            const password = document.getElementById("password").value;
-            const confirmation = document.getElementById("password_confirmation").value;
-            if (password !== confirmation) {
-                errBox.textContent = "Konfirmasi password tidak cocok.";
-                errBox.classList.remove("hidden");
+            if (!isFirebaseConfigured()) {
+                showRegError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
                 return;
             }
 
-            const btn = document.getElementById("registerSubmitBtn");
-            btn.disabled = true;
-            btn.textContent = "Mendaftarkan Akun…";
-            registering = true;
+            const role = roleInput.value;
+            const name = document.getElementById("regName").value.trim();
+            const email = document.getElementById("regEmail").value.trim();
+            const password = document.getElementById("regPassword").value;
+            const companyName = document.getElementById("regCompanyName").value.trim();
+            const skills = Array.from(document.querySelectorAll('input[name="regSkillItem"]:checked')).map((i) => i.value);
+
+            if (!name || !email || password.length < 6) {
+                showRegError("Lengkapi nama, email valid, dan kata sandi minimal 6 karakter.");
+                return;
+            }
+            if (role === "Expert" && skills.length === 0) {
+                showRegError("Pilih minimal satu bidang keahlian audit untuk akun Expert.");
+                return;
+            }
+            if (role === "Company" && !companyName) {
+                showRegError("Isi nama perusahaan atau organisasi Anda.");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Mendaftarkan akun…";
 
             try {
-                const role = roleSelect.value;
-                const name = document.getElementById("name").value;
-                const email = document.getElementById("email").value;
-                const skills = Array.from(document.querySelectorAll('input[name="skills"]:checked')).map((el) => el.value);
+                if (auth.currentUser) await signOut(auth);
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await setDoc(doc(db, "users", cred.user.uid), {
+                    name,
+                    email,
+                    role,
+                    skills: role === "Expert" ? skills : [],
+                    company_name: role === "Company" ? companyName : "",
+                    balance: 0,
+                    reputation_score: role === "Expert" ? 100 : 0,
+                    portfolio_public: true,
+                    hidden_review_ids: [],
+                    created_at: serverTimestamp()
+                });
 
-                await registerUser({ role, name, email, password, skills });
-                setFlashToast("Pendaftaran berhasil! Silakan masuk menggunakan akun baru Anda.");
-                window.location.href = "login.html";
+                setFlashToast("Akun berhasil dibuat! Selamat datang di Revio.");
+                window.location.href = dashboardHrefForRole(role);
             } catch (err) {
-                registering = false;
-                errBox.textContent = err.message || "Pendaftaran gagal.";
-                errBox.classList.remove("hidden");
-                btn.disabled = false;
-                btn.textContent = "Daftar Akun";
+                showRegError(mapFirebaseError(err));
+                submitBtn.disabled = false;
+                selectRole(role);
             }
         });
     </script>

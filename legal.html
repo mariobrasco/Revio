@@ -1,85 +1,87 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Syarat &amp; Ketentuan &middot; Revio</title>
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Ketentuan Layanan &amp; Tata Kelola Escrow &middot; Revio</title>
+    <meta name="description" content="Ketentuan layanan, kebijakan privasi data repositori, serta aturan perlindungan dana escrow dan mediasi sengketa di Revio.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen flex flex-col font-sans">
-    <div id="firebaseSetupBanner"></div>
-    <div id="siteHeader"></div>
+<body>
+    <a href="#mainContent" class="rv-skip-link">Langsung ke dokumen ketentuan</a>
 
-    <main class="flex-1">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-6">
-                <div id="legalTerms">
-                    <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Syarat &amp; Ketentuan Platform Revio</h1>
-                    <p class="mt-4 text-sm text-slate-600 leading-relaxed">
-                        Ketentuan berikut mengatur penggunaan layanan code review asinkron, mekanisme escrow bounty, visibilitas premium, serta akses rekrutmen perusahaan di Revio.
+    <div id="publicNavbarHost"></div>
+
+    <main id="mainContent" style="padding: 52px 0 92px;" data-enter>
+        <div class="rv-legal-layout">
+            <!-- Navigasi Sticky Kiri -->
+            <aside class="rv-legal-sidebar">
+                <h1 class="rv-card-title" style="font-size: 1.45rem;">Tata Kelola &amp; Kebijakan Revio</h1>
+                <p class="rv-body-text" style="margin-top: 0.65rem; font-size: 0.95rem;">
+                    Dokumen acuan operasional untuk Developer, Expert Reviewer, dan Perusahaan mitra rekrutmen.
+                </p>
+                <nav aria-label="Navigasi dokumen legal" style="margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid #E2E8F0; display: flex; flex-direction: column; gap: 0.35rem;">
+                    <a href="#ketentuan" class="rv-legal-nav-link is-active">1. Ketentuan Layanan</a>
+                    <a href="#privasi" class="rv-legal-nav-link">2. Privasi &amp; Keamanan Kode</a>
+                    <a href="#escrow" class="rv-legal-nav-link">3. Aturan Escrow &amp; Sengketa</a>
+                </nav>
+            </aside>
+
+            <!-- Konten Dokumen Utama Kanan -->
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                <article id="ketentuan" class="rv-legal-article">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; font-weight: 700; color: #2563EB;">BAGIAN 01</span>
+                    <h2 class="rv-card-title" style="font-size: 1.4rem; margin-top: 0.35rem; margin-bottom: 1rem;">Ketentuan Penggunaan Platform</h2>
+                    <p style="margin-bottom: 1rem;">
+                        Setiap pengguna wajib mendaftarkan akun sesuai peran sebenarnya: <strong>Developer</strong> sebagai pemilik proyek perangkat lunak, <strong>Expert</strong> sebagai peninjau kode independen, atau <strong>Perusahaan</strong> sebagai pihak perekrut talenta.
                     </p>
-                    <div class="mt-6 space-y-4 text-sm text-slate-700 leading-relaxed">
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">1. Mekanisme Escrow &amp; Komisi</h2>
-                            <p class="mt-1">Dana bounty yang ditentukan Developer dikunci di sistem escrow saat proyek dipublikasikan. Dana baru dicairkan ke saldo Expert setelah Developer memvalidasi hasil review, dengan pemotongan komisi platform sebesar 2,5%.</p>
-                        </div>
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">2. Penyelesaian Sengketa</h2>
-                            <p class="mt-1">Apabila terjadi perbedaan pendapat antara Developer dan Expert terkait kesesuaian hasil review, salah satu pihak dapat mengajukan sengketa agar Admin meninjau dan menentukan pencairan atau pengembalian dana.</p>
-                        </div>
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">3. Visibilitas Premium &amp; Langganan Perusahaan</h2>
-                            <p class="mt-1">Paket Visibilitas Premium menyematkan proyek pada posisi teratas Showcase selama durasi aktif. Langganan bulanan Perusahaan memberikan akses penuh ke portofolio serta kontak talenta selama 30 hari.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="legalPrivacy" class="hidden">
-                    <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Kebijakan Privasi Revio</h1>
-                    <p class="mt-4 text-sm text-slate-600 leading-relaxed">
-                        Revio menjaga kerahasiaan data akun, tautan repository proyek, dan informasi kontak talenta sesuai peran serta persetujuan pengguna.
+                    <p style="margin: 0;">
+                        Expert dilarang menyalin, mendistribusikan ulang, atau mempublikasikan potongan kode sumber milik Developer di luar laporan audit yang telah disetujui pada portofolio publik.
                     </p>
-                    <div class="mt-6 space-y-4 text-sm text-slate-700 leading-relaxed">
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">1. Akses Tautan Repository &amp; Sandbox</h2>
-                            <p class="mt-1">Tautan repository dan cloud sandbox proyek hanya dibuka kepada Expert yang klaimnya telah disetujui secara eksplisit oleh Developer pemilik proyek.</p>
-                        </div>
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">2. Kurasi Portofolio Expert</h2>
-                            <p class="mt-1">Expert memiliki kendali penuh untuk mengatur visibilitas portofolio publik serta menyembunyikan riwayat review tertentu melalui pengaturan portofolio.</p>
-                        </div>
-                        <div>
-                            <h2 class="font-heading font-bold text-base text-[#0F172A]">3. Perlindungan Kontak Rekrutmen</h2>
-                            <p class="mt-1">Informasi kontak email, telepon, dan lampiran CV PDF hanya dapat diakses oleh Perusahaan dengan status langganan aktif yang telah terverifikasi.</p>
-                        </div>
-                    </div>
-                </div>
+                </article>
 
-                <div class="pt-4 border-t border-slate-200">
-                    <a href="index.html" class="text-sm font-semibold text-[#2563EB] hover:underline">Kembali ke Beranda Marketplace</a>
-                </div>
+                <article id="privasi" class="rv-legal-article">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; font-weight: 700; color: #059669;">BAGIAN 02</span>
+                    <h2 class="rv-card-title" style="font-size: 1.4rem; margin-top: 0.35rem; margin-bottom: 1rem;">Privasi Data &amp; Isolasi Kredensial Repositori</h2>
+                    <p style="margin-bottom: 1rem;">
+                        Tautan repositori dan lingkungan <em>cloud sandbox</em> disimpan dalam koleksi terproteksi (<code>project_secrets</code>) yang dipisahkan dari metadata proyek publik. Akses baca hanya diberikan kepada akun Expert yang klaimnya telah disetujui secara eksplisit oleh Developer pemilik proyek.
+                    </p>
+                    <p style="margin: 0;">
+                        Expert memiliki kendali penuh atas visibilitas portofolio publiknya serta dapat menyembunyikan studi kasus review tertentu atau menghapus lampiran berkas CV PDF kapan saja melalui Workspace Expert.
+                    </p>
+                </article>
+
+                <article id="escrow" class="rv-legal-article">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; font-weight: 700; color: #D97706;">BAGIAN 03</span>
+                    <h2 class="rv-card-title" style="font-size: 1.4rem; margin-top: 0.35rem; margin-bottom: 1rem;">Mekanisme Escrow, Komisi 2,5%, &amp; Mediasi Sengketa</h2>
+                    <ul style="padding-left: 1.35rem; display: flex; flex-direction: column; gap: 0.85rem; margin: 0;">
+                        <li><strong>Penguncian Dana:</strong> Dana bounty dikunci penuh saat proyek diterbitkan sehingga Expert memiliki kepastian pembayaran sebelum memulai audit.</li>
+                        <li><strong>Potongan Layanan Flat:</strong> Revio mengenakan komisi operasional sebesar <strong>2,5%</strong> saat laporan audit divalidasi; sisa <strong>97,5%</strong> dikreditkan langsung ke saldo Expert.</li>
+                        <li><strong>Batas Waktu Validasi 15 Hari:</strong> Apabila Developer tidak melakukan validasi, permintaan revisi, atau pengajuan sengketa dalam 15 hari sejak laporan dikirim, sistem melepaskan dana secara otomatis kepada Expert.</li>
+                        <li><strong>Resolusi Sengketa Admin:</strong> Jika terjadi ketidaksepakatan antara Developer dan Expert, Admin Revio meninjau bukti laporan audit dan menetapkan pencairan penuh kepada Expert atau pengembalian dana (<em>refund</em>) kepada Developer.</li>
+                    </ul>
+                </article>
             </div>
         </div>
     </main>
 
-    <div id="siteFooter"></div>
+    <div id="publicFooterHost"></div>
 
     <script type="module">
         import { watchAuthProfile } from "./js/firebase.js";
-        import { renderMarketplaceChrome } from "./js/ui.js";
+        import { renderPublicNavbar, renderPublicFooter } from "./js/ui.js";
 
-        const page = new URLSearchParams(window.location.search).get("page") === "privacy" ? "privacy" : "terms";
-        document.getElementById("legalTerms").classList.toggle("hidden", page === "privacy");
-        document.getElementById("legalPrivacy").classList.toggle("hidden", page !== "privacy");
-        document.title = page === "privacy" ? "Kebijakan Privasi · Revio" : "Syarat & Ketentuan · Revio";
+        renderPublicNavbar({ activePath: "legal.html", userProfile: null });
+        renderPublicFooter();
 
-        renderMarketplaceChrome();
-        watchAuthProfile((_fbUser, profile) => {
-            renderMarketplaceChrome({ userProfile: profile });
+        watchAuthProfile((_u, profile) => {
+            renderPublicNavbar({ activePath: "legal.html", userProfile: profile });
         });
     </script>
 </body>

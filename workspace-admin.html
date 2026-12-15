@@ -1,426 +1,705 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workspace Admin &middot; Revio</title>
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Konsol Admin &amp; Tata Kelola Platform &middot; Revio</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen">
     <div id="firebaseSetupBanner"></div>
 
-    <div class="min-h-screen flex">
-        <aside id="workspaceSidebar" class="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-slate-200 sticky top-0 h-screen noprint"></aside>
+    <div class="rv-ws-shell">
+        <aside id="workspaceSidebar" class="rv-ws-sidebar noprint"></aside>
 
         <div class="flex-1 min-w-0 flex flex-col">
             <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint"></header>
             <main id="workspaceBody" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-                <div class="bg-white border border-slate-200 rounded-xl p-6 text-sm text-slate-500">Memuat ruang kerja Admin…</div>
+                <div class="rv-light-card text-sm text-slate-500">Memuat konsol tata kelola Admin…</div>
             </main>
         </div>
     </div>
 
     <div id="workspaceDrawerHost"></div>
-    <div id="workspaceNotificationsHost"></div>
 
-    <!-- Modal Investigasi Sengketa Escrow -->
-    <div id="modalDispute" class="hidden fixed inset-0 z-50 bg-slate-900/50 p-4 items-center justify-center noprint" onclick="if(event.target===this)closeModal('modalDispute')">
-        <div class="bg-white border border-slate-200 rounded-xl shadow-lg w-full max-w-lg p-6 space-y-4">
-            <div class="flex items-start justify-between border-b border-slate-200 pb-3">
-                <div>
-                    <h3 class="font-heading font-bold text-lg text-[#0F172A]">Investigasi Sengketa Escrow</h3>
-                    <p id="disputeModalSub" class="mt-0.5 text-xs text-slate-600"></p>
-                </div>
-                <button type="button" onclick="closeModal('modalDispute')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
+    <!-- Modal Bukti Sengketa & Resolusi Audit Admin (UC-16 / SM-02) -->
+    <div id="modalDisputeEvidence" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalDisputeEvidence')">
+        <div class="rv-modal-card max-w-3xl space-y-4">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;" class="border-b border-slate-200 pb-3">
+                <h3 id="disputeModalTitle" class="font-heading font-extrabold text-lg text-[#0F172A]">Bukti Audit &amp; Resolusi Sengketa</h3>
+                <button type="button" onclick="closeModal('modalDisputeEvidence')" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500">&times;</button>
             </div>
-            <form id="disputeForm" class="space-y-4">
-                <div>
-                    <label for="disputeDecision" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Keputusan Penyelesaian (SM-02)</label>
-                    <select id="disputeDecision" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
-                        <option value="Release">Cairkan ke Expert (potong komisi 2,5%)</option>
-                        <option value="Refund">Kembalikan dana penuh ke Developer</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="disputeNote" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Catatan Investigasi</label>
-                    <textarea id="disputeNote" rows="3" placeholder="Dasar keputusan penyelesaian sengketa…" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
-                </div>
-                <div class="flex gap-2.5 pt-2">
-                    <button type="submit" id="disputeSubmitBtn" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2.5 text-sm font-semibold hover:bg-slate-800">Simpan Keputusan</button>
-                    <button type="button" onclick="closeModal('modalDispute')" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Batal</button>
-                </div>
-            </form>
+            <div id="disputeModalBody" class="space-y-4"></div>
         </div>
     </div>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
         import {
-            fetchAdminEscrowData,
-            adminResolveDispute,
-            fetchAllUsers,
-            adminUpdateUserStatus
-        } from "./js/services.js";
+            collection,
+            doc,
+            getDocs,
+            updateDoc,
+            query,
+            where,
+            increment,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import {
+            db,
+            watchAuthProfile,
+            isFirebaseConfigured,
+            recordTransaction,
+            sendNotification,
+            mapFirebaseError
+        } from "./js/firebase.js";
         import {
             renderWorkspaceChrome,
             statusChipHtml,
+            pipelineHtml,
             consumeFlashToast,
             setFlashToast,
             showToast,
             openModal,
             closeModal
         } from "./js/ui.js";
-        import { ROLES, escapeHtml, formatRupiah, formatDate, dashboardHrefForRole } from "./js/domain.js";
+        import {
+            escapeHtml,
+            formatRupiah,
+            formatDate,
+            netBountyAmount,
+            platformFeeAmount,
+            toMillis,
+            depthScore,
+            dashboardHrefForRole
+        } from "./js/domain.js";
 
         const NAV_ITEMS = [
-            { id: "escrow", label: "Mekanisme Escrow" },
-            { id: "users", label: "Pengelolaan Pengguna" }
+            { id: "disputes", label: "Mediasi Sengketa" },
+            { id: "escrow", label: "Monitor Escrow & SLA" },
+            { id: "finance", label: "Keuangan & Komisi 2,5%" },
+            { id: "users", label: "Manajemen Pengguna" }
         ];
 
-        const initialSection = new URLSearchParams(window.location.search).get("section");
         let currentProfile = null;
-        let activeSection = ["escrow", "users"].includes(initialSection) ? initialSection : "escrow";
-        let bountyFilter = "Semua";
-        let userRoleFilter = "Semua";
-        let userSearch = "";
-        let escrowData = { projects: [], transactions: [] };
+        let activeSection = "disputes";
+        let allProjects = [];
         let allUsers = [];
-        let activeDisputeProject = null;
+        let allTransactions = [];
+        let userRoleFilter = "all";
+        let userStatusFilter = "all";
+        let userSearchQuery = "";
 
         consumeFlashToast();
 
-        if (!isFirebaseConfigured()) {
-            document.getElementById("firebaseSetupBanner").innerHTML = `
-                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
-                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
-                </div>
-            `;
+        async function loadAdminData() {
+            const [projSnap, usersSnap, txSnap] = await Promise.all([
+                getDocs(collection(db, "projects")),
+                getDocs(collection(db, "users")),
+                getDocs(collection(db, "transactions"))
+            ]);
+            allProjects = projSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => toMillis(b.created_at) - toMillis(a.created_at));
+            allUsers = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            allTransactions = txSnap.docs
+                .map((d) => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => toMillis(b.created_at) - toMillis(a.created_at));
         }
 
         async function reloadAll(nextSection = activeSection) {
             activeSection = nextSection;
+            await loadAdminData();
+
+            const disputeCount = allProjects.filter((p) => p.bounty_status === "Disputed").length;
+            const navWithBadges = NAV_ITEMS.map((item) =>
+                item.id === "disputes" && disputeCount > 0 ? { ...item, badge: disputeCount } : item
+            );
+
             await renderWorkspaceChrome({
                 userProfile: currentProfile,
-                navItems: NAV_ITEMS,
+                navItems: navWithBadges,
                 activeSection,
                 onSelectSection: (s) => reloadAll(s)
             });
-            await renderCurrentSection();
+
+            renderCurrentSection();
         }
 
-        async function renderCurrentSection() {
+        function renderCurrentSection() {
             const body = document.getElementById("workspaceBody");
 
+            const disputedProjects = allProjects.filter((p) => p.bounty_status === "Disputed");
+            const activeEscrowTotal = allProjects
+                .filter((p) => p.bounty_status === "Locked" || p.bounty_status === "Escrow" || p.bounty_status === "Disputed")
+                .reduce((sum, p) => sum + Number(p.bounty_amount || 0), 0);
+            const releasedProjects = allProjects.filter((p) => p.bounty_status === "Released");
+            const totalCommissionEarned = releasedProjects.reduce(
+                (sum, p) => sum + platformFeeAmount(p.bounty_amount),
+                0
+            );
+
+            const kpiHeaderHtml = `
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="rv-light-card p-4">
+                        <p class="text-xs text-slate-500">Sengketa Aktif</p>
+                        <p class="mt-1 font-heading font-extrabold text-xl text-rose-700 tabular-nums">${disputedProjects.length}</p>
+                    </div>
+                    <div class="rv-light-card p-4">
+                        <p class="text-xs text-slate-500">Dana Escrow Terkunci</p>
+                        <p class="mt-1 font-heading font-extrabold text-xl text-[#0F172A] tabular-nums">${formatRupiah(activeEscrowTotal)}</p>
+                    </div>
+                    <div class="rv-light-card p-4">
+                        <p class="text-xs text-slate-500">Komisi Platform (2,5%)</p>
+                        <p class="mt-1 font-heading font-extrabold text-xl text-[#047857] tabular-nums">${formatRupiah(totalCommissionEarned)}</p>
+                    </div>
+                    <div class="rv-light-card p-4">
+                        <p class="text-xs text-slate-500">Total Akun Terdaftar</p>
+                        <p class="mt-1 font-heading font-extrabold text-xl text-[#2563EB] tabular-nums">${allUsers.length}</p>
+                    </div>
+                </div>
+            `;
+
+            // 1. Mediasi Sengketa (UC-16 / SM-02)
+            if (activeSection === "disputes") {
+                body.innerHTML = `
+                    <div class="space-y-6" data-enter>
+                        <div>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Mediasi Sengketa Escrow</h1>
+                            <p class="mt-1 text-sm text-slate-600">Evaluasi bukti laporan audit, tulis catatan keputusan resmi, dan tetapkan pencairan 97,5% atau pengembalian penuh.</p>
+                        </div>
+
+                        ${kpiHeaderHtml}
+
+                        ${
+                            disputedProjects.length
+                                ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    ${disputedProjects
+                                        .map(
+                                            (p) => `
+                                        <article class="rv-light-card border-rose-200 flex flex-col justify-between space-y-4">
+                                            <div class="space-y-3">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    ${statusChipHtml("Sengketa Aktif", "rose")}
+                                                    ${statusChipHtml(p.skill_category, "info")}
+                                                </div>
+                                                <div>
+                                                    <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(p.title)}</h2>
+                                                    <p class="text-xs text-slate-600 mt-1">
+                                                        Developer: <strong>${escapeHtml(p.developer_name)}</strong> &middot; Expert: <strong>${escapeHtml(p.approved_expert_name || "-")}</strong>
+                                                    </p>
+                                                </div>
+                                                <div class="rounded-xl bg-[#FFF1F2] border border-rose-200 p-3 text-xs text-rose-700">
+                                                    <strong>Alasan Sengketa (${escapeHtml(p.disputed_by || "Pengguna")}):</strong>
+                                                    <span class="block mt-1">${escapeHtml(p.dispute_reason || "Meminta peninjauan kelengkapan laporan audit.")}</span>
+                                                </div>
+                                                <div class="flex justify-between text-xs pt-1">
+                                                    <span class="text-slate-500">Nilai Escrow</span>
+                                                    <strong class="font-mono tabular-nums text-[#0F172A]">${formatRupiah(p.bounty_amount)}</strong>
+                                                </div>
+                                            </div>
+                                            <button type="button" data-open-dispute="${p.id}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Periksa Bukti &amp; Putuskan</button>
+                                        </article>
+                                    `
+                                        )
+                                        .join("")}
+                                  </div>`
+                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-2">
+                                    <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Tidak ada sengketa aktif saat ini</h2>
+                                    <p class="text-sm text-slate-600">Seluruh transaksi escrow berjalan sesuai tenggat validasi.</p>
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                document.querySelectorAll("[data-open-dispute]").forEach((btn) => {
+                    btn.addEventListener("click", () => openDisputeModal(btn.getAttribute("data-open-dispute")));
+                });
+                return;
+            }
+
+            // 2. Monitor Escrow & SLA 15 Hari
             if (activeSection === "escrow") {
-                escrowData = await fetchAdminEscrowData();
-                const projects = escrowData.projects;
-                const transactions = escrowData.transactions;
+                body.innerHTML = `
+                    <div class="space-y-6" data-enter>
+                        <div>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Monitor Escrow &amp; SLA 15 Hari</h1>
+                            <p class="mt-1 text-sm text-slate-600">Pantau status penguncian dana, potongan komisi 2,5%, dan jalankan auto-release SLA.</p>
+                        </div>
 
-                const heldTotal = projects
-                    .filter((p) => ["Locked", "Disputed"].includes(p.bounty_status))
-                    .reduce((acc, p) => acc + Number(p.bounty_amount || 0), 0);
-                const releasedTotal = projects
-                    .filter((p) => p.bounty_status === "Released")
-                    .reduce((acc, p) => acc + Number(p.bounty_amount || 0), 0);
-                const disputedCount = projects.filter((p) => p.bounty_status === "Disputed").length;
-                const totalCommission = projects.reduce((acc, p) => acc + Number(p.commission_amount || 0), 0);
+                        ${kpiHeaderHtml}
 
-                const filteredProjects = bountyFilter === "Semua" ? projects : projects.filter((p) => p.bounty_status === bountyFilter);
+                        <div class="space-y-4">
+                            ${allProjects
+                                .map((p) => {
+                                    const fee = platformFeeAmount(p.bounty_amount);
+                                    return `
+                                    <article class="rv-light-card flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                        <div class="space-y-2 flex-1">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <strong class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(p.title)}</strong>
+                                                ${statusChipHtml(p.bounty_status)}
+                                                ${statusChipHtml(p.skill_category, "info")}
+                                            </div>
+                                            <p class="text-xs text-slate-600">
+                                                Developer: <strong>${escapeHtml(p.developer_name)}</strong> &middot; Expert: <strong>${escapeHtml(p.approved_expert_name || "Belum dipilih")}</strong> &middot; ${escapeHtml(formatDate(p.created_at))}
+                                            </p>
+                                            ${
+                                                p.resolution_note
+                                                    ? `<p class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+                                                        <strong>Catatan Putusan Admin (${escapeHtml(p.dispute_resolution || "")}):</strong> ${escapeHtml(p.resolution_note)}
+                                                       </p>`
+                                                    : ""
+                                            }
+                                            <div class="max-w-md pt-1">${pipelineHtml(p)}</div>
+                                        </div>
+
+                                        <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-2 shrink-0">
+                                            <div class="lg:text-right">
+                                                <p class="font-heading font-extrabold text-base text-[#0F172A] tabular-nums">${formatRupiah(p.bounty_amount)}</p>
+                                                <p class="font-mono text-xs text-slate-500 tabular-nums">Komisi 2,5%: ${formatRupiah(fee)}</p>
+                                            </div>
+                                            ${
+                                                p.project_status === "Pending Validation" && p.bounty_status !== "Disputed"
+                                                    ? `<button type="button" data-admin-autorelease="${p.id}" class="rv-btn rv-btn-cobalt rv-btn-sm">Auto-Release SLA</button>`
+                                                    : ""
+                                            }
+                                        </div>
+                                    </article>
+                                `;
+                                })
+                                .join("")}
+                        </div>
+                    </div>
+                `;
+
+                document.querySelectorAll("[data-admin-autorelease]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const pid = btn.getAttribute("data-admin-autorelease");
+                        const p = allProjects.find((x) => x.id === pid);
+                        if (!p || !confirm(`Jalankan auto-release SLA untuk proyek "${p.title}"?`)) return;
+
+                        const net = netBountyAmount(p.bounty_amount);
+                        await updateDoc(doc(db, "projects", p.id), {
+                            project_status: "Completed",
+                            bounty_status: "Released",
+                            completed_at: serverTimestamp()
+                        });
+                        if (p.approved_expert_id) {
+                            await updateDoc(doc(db, "users", p.approved_expert_id), {
+                                balance: increment(net),
+                                reputation_score: increment(10)
+                            });
+                            await recordTransaction({
+                                userId: p.approved_expert_id,
+                                userName: p.approved_expert_name || "Expert Revio",
+                                transactionType: "Pencairan Bounty",
+                                amount: net,
+                                paymentMethod: "Auto-Release SLA 15 Hari",
+                                transactionStatus: "Success",
+                                projectId: p.id,
+                                projectTitle: p.title
+                            });
+                            await sendNotification({
+                                userId: p.approved_expert_id,
+                                title: "Auto-Release SLA Berhasil",
+                                message: `Bounty proyek "${p.title}" sebesar ${formatRupiah(net)} telah otomatis dilepaskan ke saldo Anda.`
+                            });
+                        }
+                        showToast(`Auto-release selesai. Dana ${formatRupiah(net)} diteruskan ke Expert.`);
+                        await reloadAll("escrow");
+                    });
+                });
+                return;
+            }
+
+            // 3. Keuangan, Komisi 2,5%, & Log Transaksi (FR-07 / FR-14)
+            if (activeSection === "finance") {
+                const refundedTotal = allProjects
+                    .filter((p) => p.bounty_status === "Refunded")
+                    .reduce((s, p) => s + Number(p.bounty_amount || 0), 0);
+                const releasedNetTotal = releasedProjects.reduce(
+                    (s, p) => s + netBountyAmount(p.bounty_amount),
+                    0
+                );
 
                 body.innerHTML = `
-                    <div class="space-y-6">
+                    <div class="space-y-6" data-enter>
                         <div>
-                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Pengawasan Mekanisme Escrow</h1>
-                            <p class="mt-1 text-sm text-slate-600">Pantau dana tertahan, pencairan bounty, komisi platform 2,5%, dan selesaikan sengketa aktif (UC-16, FR-14).</p>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Keuangan Platform &amp; Log Transaksi</h1>
+                            <p class="mt-1 text-sm text-slate-600">Rekapitulasi komisi 2,5%, dana escrow aktif, dana dikembalikan, dan seluruh catatan pembayaran.</p>
                         </div>
 
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Dana Ditahan (Locked/Disputed)</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#0F172A] tabular-nums">${formatRupiah(heldTotal)}</p>
+                            <div class="rv-light-card p-4">
+                                <p class="text-xs text-slate-500">Pendapatan Komisi 2,5%</p>
+                                <p class="mt-1 font-heading font-extrabold text-xl text-[#047857] tabular-nums">${formatRupiah(totalCommissionEarned)}</p>
                             </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Sudah Dicairkan</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#047857] tabular-nums">${formatRupiah(releasedTotal)}</p>
+                            <div class="rv-light-card p-4">
+                                <p class="text-xs text-slate-500">Bounty Cair ke Expert</p>
+                                <p class="mt-1 font-heading font-extrabold text-xl text-[#0F172A] tabular-nums">${formatRupiah(releasedNetTotal)}</p>
                             </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Komisi Platform (2,5%)</p>
-                                <p class="mt-1 font-heading font-bold text-xl text-[#B45309] tabular-nums">${formatRupiah(totalCommission)}</p>
+                            <div class="rv-light-card p-4">
+                                <p class="text-xs text-slate-500">Escrow Ditahan (Locked)</p>
+                                <p class="mt-1 font-heading font-extrabold text-xl text-[#B45309] tabular-nums">${formatRupiah(activeEscrowTotal)}</p>
                             </div>
-                            <div class="bg-white border border-slate-200 rounded-xl p-4">
-                                <p class="text-xs text-slate-500">Sengketa Aktif</p>
-                                <p class="mt-1 font-heading font-bold text-xl ${disputedCount > 0 ? "text-rose-600" : "text-[#0F172A]"} tabular-nums">${disputedCount}</p>
+                            <div class="rv-light-card p-4">
+                                <p class="text-xs text-slate-500">Dana Dikembalikan (Refund)</p>
+                                <p class="mt-1 font-heading font-extrabold text-xl text-[#1D4ED8] tabular-nums">${formatRupiah(refundedTotal)}</p>
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
-                            ${["Semua", "Locked", "Released", "Disputed", "Refunded"]
-                                .map(
-                                    (bs) => `<button type="button" data-bounty-filter="${bs}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border ${bountyFilter === bs ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${bs}</button>`
-                                )
-                                .join("")}
-                        </div>
-
-                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse text-sm">
-                                    <thead class="bg-[#F8FAFC] border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                        <tr>
-                                            <th class="py-3 px-4">Proyek</th>
-                                            <th class="py-3 px-4">Status Dana</th>
-                                            <th class="py-3 px-4">Bounty</th>
-                                            <th class="py-3 px-4">Developer</th>
-                                            <th class="py-3 px-4">Expert</th>
-                                            <th class="py-3 px-4">Komisi (2,5%)</th>
-                                            <th class="py-3 px-4">Aksi / Keputusan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-200">
-                                        ${
-                                            filteredProjects.length
-                                                ? filteredProjects
-                                                      .map(
-                                                          (p) => `
-                                                <tr class="hover:bg-slate-50/70">
-                                                    <td class="py-3.5 px-4">
-                                                        <p class="font-semibold text-[#0F172A]">${escapeHtml(p.title)}</p>
-                                                        <p class="text-xs text-slate-500">${escapeHtml(p.project_status)}</p>
-                                                    </td>
-                                                    <td class="py-3.5 px-4">${statusChipHtml(p.bounty_status)}</td>
-                                                    <td class="py-3.5 px-4 font-semibold text-[#0F172A] tabular-nums">${formatRupiah(p.bounty_amount)}</td>
-                                                    <td class="py-3.5 px-4 text-slate-700">${escapeHtml(p.developer_name || "-")}</td>
-                                                    <td class="py-3.5 px-4 text-slate-700">${escapeHtml(p.expert_name || "-")}</td>
-                                                    <td class="py-3.5 px-4 text-slate-600 tabular-nums">${Number(p.commission_amount || 0) > 0 ? formatRupiah(p.commission_amount) : "-"}</td>
-                                                    <td class="py-3.5 px-4">
-                                                        ${
-                                                            p.bounty_status === "Disputed"
-                                                                ? `<button type="button" data-resolve-dispute="${p.id}" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Investigasi Sengketa</button>`
-                                                                : p.resolution_decision
-                                                                ? `<span class="text-xs text-slate-600">${escapeHtml(p.resolution_decision)} &middot; ${escapeHtml(p.resolution_note || "")}</span>`
-                                                                : `<span class="text-xs text-slate-400">-</span>`
-                                                        }
-                                                    </td>
+                        <div class="rv-light-card overflow-x-auto space-y-3">
+                            <h2 class="font-heading font-extrabold text-base text-[#0F172A]">Log Seluruh Transaksi Sistem (${allTransactions.length})</h2>
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-slate-500">
+                                        <th class="py-3 pr-3">Tanggal</th>
+                                        <th class="py-3 pr-3">Pengguna</th>
+                                        <th class="py-3 pr-3">Jenis Transaksi</th>
+                                        <th class="py-3 pr-3">Detail / Proyek</th>
+                                        <th class="py-3 pr-3">Metode</th>
+                                        <th class="py-3 pr-3">Nominal</th>
+                                        <th class="py-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${
+                                        allTransactions.length
+                                            ? allTransactions
+                                                  .map(
+                                                      (tx) => `
+                                                <tr>
+                                                    <td class="py-3 pr-3 text-slate-500">${escapeHtml(formatDate(tx.created_at))}</td>
+                                                    <td class="py-3 pr-3 font-semibold text-[#0F172A]">${escapeHtml(tx.user_name || tx.user_id)}</td>
+                                                    <td class="py-3 pr-3 font-bold">${escapeHtml(tx.transaction_type)}</td>
+                                                    <td class="py-3 pr-3 text-slate-600">${escapeHtml(tx.project_title || tx.note || "-")}</td>
+                                                    <td class="py-3 pr-3 text-slate-600">${escapeHtml(tx.payment_method || "-")}</td>
+                                                    <td class="py-3 pr-3 font-mono font-bold tabular-nums">${formatRupiah(tx.amount)}</td>
+                                                    <td class="py-3">${statusChipHtml(tx.transaction_status || "Success")}</td>
                                                 </tr>
                                             `
-                                                      )
-                                                      .join("")
-                                                : `<tr><td colspan="7" class="py-8 px-4 text-center text-sm text-slate-500">Tidak ada data escrow pada filter ini.</td></tr>`
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <div class="space-y-3 pt-2">
-                            <h2 class="font-heading font-bold text-lg text-[#0F172A]">Log Transaksi Platform</h2>
-                            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                                <div class="overflow-x-auto">
-                                    <table class="w-full text-left border-collapse text-sm">
-                                        <thead class="bg-[#F8FAFC] border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                            <tr>
-                                                <th class="py-3 px-4">Tanggal</th>
-                                                <th class="py-3 px-4">Pengguna</th>
-                                                <th class="py-3 px-4">Jenis Transaksi</th>
-                                                <th class="py-3 px-4">Metode</th>
-                                                <th class="py-3 px-4">Nominal</th>
-                                                <th class="py-3 px-4">Status</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="divide-y divide-slate-200">
-                                            ${
-                                                transactions.length
-                                                    ? transactions
-                                                          .map(
-                                                              (tx) => `
-                                                    <tr class="hover:bg-slate-50/70">
-                                                        <td class="py-3 px-4 text-xs text-slate-600 tabular-nums">${escapeHtml(formatDate(tx.created_at, true))}</td>
-                                                        <td class="py-3 px-4 font-medium text-[#0F172A]">${escapeHtml(tx.user_name || "-")}</td>
-                                                        <td class="py-3 px-4 text-slate-700">${escapeHtml(tx.transaction_type)}</td>
-                                                        <td class="py-3 px-4 text-slate-600">${escapeHtml(tx.payment_method || "-")}</td>
-                                                        <td class="py-3 px-4 font-semibold text-[#0F172A] tabular-nums">${formatRupiah(tx.amount)}</td>
-                                                        <td class="py-3 px-4">${statusChipHtml(tx.transaction_status)}</td>
-                                                    </tr>
-                                                `
-                                                          )
-                                                          .join("")
-                                                    : `<tr><td colspan="6" class="py-8 px-4 text-center text-sm text-slate-500">Belum ada transaksi tercatat.</td></tr>`
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                                                  )
+                                                  .join("")
+                                            : `<tr><td colspan="7" class="py-8 text-center text-slate-500">Belum ada transaksi tercatat di sistem.</td></tr>`
+                                    }
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 `;
-
-                document.querySelectorAll("[data-bounty-filter]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        bountyFilter = btn.getAttribute("data-bounty-filter");
-                        renderCurrentSection();
-                    });
-                });
-                document.querySelectorAll("[data-resolve-dispute]").forEach((btn) => {
-                    btn.addEventListener("click", () => openDisputeModal(btn.getAttribute("data-resolve-dispute")));
-                });
                 return;
             }
 
-            if (activeSection === "users") {
-                allUsers = await fetchAllUsers();
-                const qLower = userSearch.trim().toLowerCase();
-                let list = allUsers;
-                if (userRoleFilter !== "Semua") {
-                    list = list.filter((u) => u.role === userRoleFilter);
-                }
-                if (qLower) {
-                    list = list.filter(
-                        (u) =>
-                            String(u.name || "").toLowerCase().includes(qLower) ||
-                            String(u.email || "").toLowerCase().includes(qLower)
-                    );
-                }
+            // 4. Manajemen Status Akun Pengguna (UC-17 / SM-06)
+            const q = userSearchQuery.trim().toLowerCase();
+            let filteredUsers = [...allUsers];
+            if (userRoleFilter !== "all") {
+                filteredUsers = filteredUsers.filter((u) => u.role === userRoleFilter);
+            }
+            if (userStatusFilter !== "all") {
+                filteredUsers = filteredUsers.filter((u) => (u.account_status || "Active") === userStatusFilter);
+            }
+            if (q) {
+                filteredUsers = filteredUsers.filter(
+                    (u) =>
+                        String(u.name || "").toLowerCase().includes(q) ||
+                        String(u.email || "").toLowerCase().includes(q) ||
+                        String(u.company_name || "").toLowerCase().includes(q)
+                );
+            }
 
-                body.innerHTML = `
-                    <div class="space-y-6">
-                        <div>
-                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Pengelolaan Pengguna</h1>
-                            <p class="mt-1 text-sm text-slate-600">Cari akun, aktifkan, nonaktifkan, atau hapus akun pengguna sesuai siklus status SM-06 (UC-17).</p>
-                        </div>
+            body.innerHTML = `
+                <div class="space-y-6" data-enter>
+                    <div>
+                        <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Manajemen Akun &amp; Status Pengguna</h1>
+                        <p class="mt-1 text-sm text-slate-600">Cari pengguna berdasarkan nama atau email, serta kelola status akun (Active, Inactive, Deleted).</p>
+                    </div>
 
-                        <form id="userFilterForm" class="flex flex-col sm:flex-row gap-3">
-                            <input id="uSearch" value="${escapeHtml(userSearch)}" placeholder="Cari nama atau email pengguna…" class="flex-1 max-w-md rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
-                            <select id="uRole" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:border-[#2563EB] focus:outline-none">
-                                <option value="Semua">Semua Peran</option>
-                                ${ROLES.map((r) => `<option value="${r}" ${userRoleFilter === r ? "selected" : ""}>${r}</option>`).join("")}
-                            </select>
-                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Cari</button>
-                        </form>
+                    <form id="adminUserSearchForm" class="flex flex-col sm:flex-row gap-3">
+                        <input id="adminUserSearchInput" value="${escapeHtml(userSearchQuery)}" placeholder="Cari nama lengkap, email, atau nama perusahaan…" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                        <select id="adminUserStatusSelect" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm">
+                            <option value="all" ${userStatusFilter === "all" ? "selected" : ""}>Semua Status</option>
+                            <option value="Active" ${userStatusFilter === "Active" ? "selected" : ""}>Active</option>
+                            <option value="Inactive" ${userStatusFilter === "Inactive" ? "selected" : ""}>Inactive</option>
+                            <option value="Deleted" ${userStatusFilter === "Deleted" ? "selected" : ""}>Deleted</option>
+                        </select>
+                        <button type="submit" class="rv-btn rv-btn-obsidian rv-btn-sm">Cari Akun</button>
+                    </form>
 
-                        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse text-sm">
-                                    <thead class="bg-[#F8FAFC] border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                        <tr>
-                                            <th class="py-3 px-4">Nama</th>
-                                            <th class="py-3 px-4">Email</th>
-                                            <th class="py-3 px-4">Peran</th>
-                                            <th class="py-3 px-4">Status Akun</th>
-                                            <th class="py-3 px-4">Tindakan (SM-06)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-200">
+                    <div class="flex flex-wrap gap-2">
+                        ${["all", "Developer", "Expert", "Company", "Admin"]
+                            .map(
+                                (r) => `
+                            <button type="button" data-adm-role="${r}" class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${userRoleFilter === r ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${r === "all" ? "Semua Peran" : r}</button>
+                        `
+                            )
+                            .join("")}
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        ${filteredUsers
+                            .map((u) => {
+                                const accStatus = u.account_status || "Active";
+                                const isSelfAdmin = u.id === currentProfile.id;
+                                return `
+                            <article class="rv-light-card p-5 flex flex-col justify-between space-y-3">
+                                <div class="space-y-2">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <h2 class="font-heading font-extrabold text-sm text-[#0F172A] truncate">${escapeHtml(u.name || "Pengguna")}</h2>
+                                            <p class="text-xs text-slate-500 truncate">${escapeHtml(u.email || "-")}</p>
+                                        </div>
+                                        <div class="flex flex-col items-end gap-1 shrink-0">
+                                            ${statusChipHtml(u.role || "User", u.role === "Expert" ? "emerald" : u.role === "Admin" ? "amber" : "info")}
+                                            ${statusChipHtml(accStatus)}
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+                                        <div class="flex justify-between">
+                                            <span>Saldo Dompet:</span>
+                                            <strong class="font-mono tabular-nums">${formatRupiah(u.balance)}</strong>
+                                        </div>
                                         ${
-                                            list.length
-                                                ? list
-                                                      .map((u) => {
-                                                          const locked = u.role === "Admin" || u.account_status === "Deleted";
-                                                          return `
-                                                    <tr class="hover:bg-slate-50/70">
-                                                        <td class="py-3.5 px-4 font-semibold text-[#0F172A]">${escapeHtml(u.name)}</td>
-                                                        <td class="py-3.5 px-4 text-slate-600">${escapeHtml(u.email)}</td>
-                                                        <td class="py-3.5 px-4">${statusChipHtml(u.role, "info")}</td>
-                                                        <td class="py-3.5 px-4">${statusChipHtml(u.account_status)}</td>
-                                                        <td class="py-3.5 px-4">
-                                                            ${
-                                                                !locked
-                                                                    ? `<div class="flex flex-wrap items-center gap-2">
-                                                                        ${
-                                                                            u.account_status === "Active"
-                                                                                ? `<button type="button" data-user-status="${u.id}:Inactive" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:border-[#0F172A]">Nonaktifkan</button>`
-                                                                                : `<button type="button" data-user-status="${u.id}:Active" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-[#ECFDF5] text-xs font-semibold text-[#047857]">Aktifkan</button>`
-                                                                        }
-                                                                        <button type="button" data-user-status="${u.id}:Deleted" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Hapus</button>
-                                                                      </div>`
-                                                                    : `<span class="text-xs text-slate-400">-</span>`
-                                                            }
-                                                        </td>
-                                                    </tr>
-                                                `;
-                                                      })
-                                                      .join("")
-                                                : `<tr><td colspan="5" class="py-8 px-4 text-center text-sm text-slate-500">Data pengguna tidak ditemukan.</td></tr>`
+                                            u.role === "Expert"
+                                                ? `<div class="flex justify-between"><span>Skor Reputasi:</span><strong class="font-mono text-[#B45309]">${Number(u.reputation_score || 0)}</strong></div>`
+                                                : u.role === "Company"
+                                                ? `<div class="flex justify-between"><span>Langganan:</span><strong>${u.subscription_expiry ? formatDate(u.subscription_expiry) : "Belum Aktif"}</strong></div>`
+                                                : ""
                                         }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                                    </div>
+                                </div>
 
-                document.getElementById("userFilterForm").addEventListener("submit", (e) => {
-                    e.preventDefault();
-                    userSearch = document.getElementById("uSearch").value;
-                    userRoleFilter = document.getElementById("uRole").value;
+                                ${
+                                    !isSelfAdmin && accStatus !== "Deleted"
+                                        ? `<div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+                                            ${
+                                                accStatus === "Active"
+                                                    ? `<button type="button" data-set-status="${u.id}:Inactive" class="rv-btn rv-btn-light rv-btn-sm flex-1">Nonaktifkan</button>`
+                                                    : `<button type="button" data-set-status="${u.id}:Active" class="rv-btn rv-btn-cobalt rv-btn-sm flex-1">Aktifkan Kembali</button>`
+                                            }
+                                            <button type="button" data-set-status="${u.id}:Deleted" class="px-3 py-1.5 rounded-full border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
+                                           </div>`
+                                        : `<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">${isSelfAdmin ? "Akun Admin Aktif Saat Ini" : "Akun telah dihapus permanen (SM-06)"}</p>`
+                                }
+                            </article>
+                        `;
+                            })
+                            .join("")}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById("adminUserSearchForm").addEventListener("submit", (e) => {
+                e.preventDefault();
+                userSearchQuery = document.getElementById("adminUserSearchInput").value;
+                userStatusFilter = document.getElementById("adminUserStatusSelect").value;
+                renderCurrentSection();
+            });
+
+            document.querySelectorAll("[data-adm-role]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    userRoleFilter = btn.getAttribute("data-adm-role");
                     renderCurrentSection();
                 });
-                document.getElementById("uRole").addEventListener("change", () => {
-                    userRoleFilter = document.getElementById("uRole").value;
-                    renderCurrentSection();
+            });
+
+            document.querySelectorAll("[data-set-status]").forEach((btn) => {
+                btn.addEventListener("click", async () => {
+                    const [uid, nextStatus] = btn.getAttribute("data-set-status").split(":");
+                    const target = allUsers.find((x) => x.id === uid);
+                    if (!target) return;
+
+                    const msg =
+                        nextStatus === "Deleted"
+                            ? `Hapus akun "${target.name}" (${target.email})? Sesuai State Machine SM-06, akun Deleted tidak dapat dipulihkan.`
+                            : `Ubah status akun "${target.name}" menjadi ${nextStatus}?`;
+                    if (!confirm(msg)) return;
+
+                    try {
+                        await updateDoc(doc(db, "users", uid), {
+                            account_status: nextStatus,
+                            status_updated_by: currentProfile.id,
+                            status_updated_at: serverTimestamp()
+                        });
+                        showToast(`Status akun ${target.name} berhasil diubah menjadi ${nextStatus}.`);
+                        await reloadAll("users");
+                    } catch (err) {
+                        showToast(mapFirebaseError(err), "err");
+                    }
                 });
-                document.querySelectorAll("[data-user-status]").forEach((btn) => {
-                    btn.addEventListener("click", async () => {
-                        const [uid, nextStatus] = btn.getAttribute("data-user-status").split(":");
-                        const target = allUsers.find((u) => u.id === uid);
-                        if (nextStatus === "Deleted" && !confirm(`Yakin menghapus akun ${target.name}?`)) return;
-                        try {
-                            await adminUpdateUserStatus(target, nextStatus);
-                            showToast(`Status akun ${target.name} diubah ke ${nextStatus}.`);
-                            await reloadAll("users");
-                        } catch (err) {
-                            showToast(err.message, "err");
-                        }
-                    });
-                });
-            }
+            });
         }
 
-        function openDisputeModal(projectId) {
-            const p = escrowData.projects.find((x) => x.id === projectId);
+        async function openDisputeModal(projectId) {
+            const p = allProjects.find((x) => x.id === projectId);
             if (!p) return;
-            activeDisputeProject = p;
-            document.getElementById("disputeModalSub").textContent = `Proyek: ${p.title} (${formatRupiah(p.bounty_amount)})`;
-            document.getElementById("disputeNote").value = "";
-            openModal("modalDispute");
+
+            document.getElementById("disputeModalTitle").textContent = `Mediasi Sengketa: ${p.title}`;
+            const body = document.getElementById("disputeModalBody");
+            body.innerHTML = `<p class="text-xs text-slate-500">Memuat bukti laporan audit…</p>`;
+            openModal("modalDisputeEvidence");
+
+            const revSnap = await getDocs(query(collection(db, "review_results"), where("project_id", "==", p.id)));
+            const rev = revSnap.empty ? null : { id: revSnap.docs[0].id, ...revSnap.docs[0].data() };
+            const net = netBountyAmount(p.bounty_amount);
+
+            body.innerHTML = `
+                <div class="rounded-xl border border-rose-200 bg-[#FFF1F2] p-4 text-xs text-rose-700 space-y-1">
+                    <p><strong>Pelapor Sengketa:</strong> ${escapeHtml(p.disputed_by || "Pengguna")}</p>
+                    <p><strong>Keterangan:</strong> ${escapeHtml(p.dispute_reason || "-")}</p>
+                </div>
+
+                ${
+                    rev
+                        ? `<div class="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                            <div class="flex items-center justify-between">
+                                <strong class="text-xs text-[#0F172A]">Laporan Audit Terlampir</strong>
+                                ${statusChipHtml(`Depth Score ${depthScore(rev)}/100`, "emerald")}
+                            </div>
+                            ${rev.annotation ? `<div class="rv-diff-box whitespace-pre-line">${escapeHtml(rev.annotation)}</div>` : ""}
+                            <p class="text-xs text-slate-700 whitespace-pre-line">${escapeHtml(rev.comment || "-")}</p>
+                            ${rev.problem_identification ? `<p class="text-xs text-slate-700 whitespace-pre-line"><strong>Bug:</strong> ${escapeHtml(rev.problem_identification)}</p>` : ""}
+                          </div>`
+                        : `<p class="text-xs text-slate-500">Belum ada dokumen laporan audit yang dikirimkan oleh Expert.</p>`
+                }
+
+                <div class="space-y-2">
+                    <label for="adminResolutionNote" class="block text-xs font-bold text-[#0F172A]">Catatan Keputusan Audit (Wajib diisi untuk arsip UC-16)</label>
+                    <textarea id="adminResolutionNote" rows="3" required placeholder="Tuliskan dasar pertimbangan teknis mengapa dana dicairkan kepada Expert atau dikembalikan kepada Developer..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button type="button" id="resolveForExpertBtn" class="rv-btn rv-btn-obsidian rv-btn-sm">Menangkan Expert (Cairkan ${formatRupiah(net)})</button>
+                    <button type="button" id="resolveForDevBtn" class="rv-btn rv-btn-light rv-btn-sm">Menangkan Developer (Refund ${formatRupiah(p.bounty_amount)})</button>
+                </div>
+            `;
+
+            document.getElementById("resolveForExpertBtn").addEventListener("click", async () => {
+                const note = document.getElementById("adminResolutionNote").value.trim();
+                if (!note) {
+                    showToast("Isi catatan keputusan audit terlebih dahulu.", "err");
+                    return;
+                }
+                if (!confirm("Tetapkan keputusan untuk Expert dan cairkan 97,5% dana escrow?")) return;
+
+                await updateDoc(doc(db, "projects", p.id), {
+                    project_status: "Completed",
+                    bounty_status: "Released",
+                    dispute_resolved_by: currentProfile.id,
+                    dispute_resolution: "Released to Expert",
+                    resolution_note: note,
+                    resolved_at: serverTimestamp(),
+                    completed_at: serverTimestamp()
+                });
+                if (rev) {
+                    await updateDoc(doc(db, "review_results", rev.id), {
+                        review_status: "Validated",
+                        validated_at: serverTimestamp()
+                    });
+                }
+                if (p.approved_expert_id) {
+                    await updateDoc(doc(db, "users", p.approved_expert_id), {
+                        balance: increment(net),
+                        reputation_score: increment(10)
+                    });
+                    await recordTransaction({
+                        userId: p.approved_expert_id,
+                        userName: p.approved_expert_name || "Expert Revio",
+                        transactionType: "Pencairan Bounty",
+                        amount: net,
+                        paymentMethod: "Resolusi Sengketa Admin",
+                        transactionStatus: "Success",
+                        projectId: p.id,
+                        projectTitle: p.title,
+                        note
+                    });
+                    await sendNotification({
+                        userId: p.approved_expert_id,
+                        title: "Sengketa Dimenangkan untuk Expert",
+                        message: `Admin mencairkan ${formatRupiah(net)} untuk proyek "${p.title}". Catatan: ${note}`
+                    });
+                }
+                await sendNotification({
+                    userId: p.developer_id,
+                    title: "Keputusan Sengketa Admin",
+                    message: `Sengketa proyek "${p.title}" diputuskan untuk Expert. Catatan Admin: ${note}`
+                });
+
+                closeModal("modalDisputeEvidence");
+                showToast(`Sengketa diputuskan untuk Expert. Dana ${formatRupiah(net)} dicairkan.`);
+                await reloadAll("disputes");
+            });
+
+            document.getElementById("resolveForDevBtn").addEventListener("click", async () => {
+                const note = document.getElementById("adminResolutionNote").value.trim();
+                if (!note) {
+                    showToast("Isi catatan keputusan audit terlebih dahulu.", "err");
+                    return;
+                }
+                if (!confirm("Tetapkan pengembalian dana penuh (refund) kepada Developer?")) return;
+
+                const refundAmount = Number(p.bounty_amount || 0);
+                await updateDoc(doc(db, "projects", p.id), {
+                    project_status: "Cancelled",
+                    bounty_status: "Refunded",
+                    dispute_resolved_by: currentProfile.id,
+                    dispute_resolution: "Refunded to Developer",
+                    resolution_note: note,
+                    resolved_at: serverTimestamp(),
+                    completed_at: serverTimestamp()
+                });
+                if (rev) {
+                    await updateDoc(doc(db, "review_results", rev.id), {
+                        review_status: "Rejected"
+                    });
+                }
+                await updateDoc(doc(db, "users", p.developer_id), {
+                    balance: increment(refundAmount)
+                });
+                await recordTransaction({
+                    userId: p.developer_id,
+                    userName: p.developer_name || "Developer Revio",
+                    transactionType: "Refund Bounty",
+                    amount: refundAmount,
+                    paymentMethod: "Resolusi Sengketa Admin",
+                    transactionStatus: "Refunded",
+                    projectId: p.id,
+                    projectTitle: p.title,
+                    note
+                });
+                await sendNotification({
+                    userId: p.developer_id,
+                    title: "Sengketa Dimenangkan — Dana Dikembalikan",
+                    message: `Admin mengembalikan dana ${formatRupiah(refundAmount)} untuk proyek "${p.title}" ke saldo Anda. Catatan: ${note}`
+                });
+                if (p.approved_expert_id) {
+                    await sendNotification({
+                        userId: p.approved_expert_id,
+                        title: "Keputusan Sengketa Admin",
+                        message: `Sengketa proyek "${p.title}" diputuskan untuk Developer (Refund). Catatan Admin: ${note}`
+                    });
+                }
+
+                closeModal("modalDisputeEvidence");
+                showToast(`Sengketa diputuskan untuk Developer. Dana ${formatRupiah(refundAmount)} dikembalikan.`);
+                await reloadAll("disputes");
+            });
         }
 
-        document.getElementById("disputeForm").addEventListener("submit", async (e) => {
-            e.preventDefault();
-            if (!activeDisputeProject) return;
-            const btn = document.getElementById("disputeSubmitBtn");
-            btn.disabled = true;
-            btn.textContent = "Memproses…";
-            try {
-                const decision = document.getElementById("disputeDecision").value;
-                const note = document.getElementById("disputeNote").value;
-                await adminResolveDispute(activeDisputeProject, currentProfile, decision, note);
-                closeModal("modalDispute");
-                showToast(`Keputusan ${decision} berhasil dieksekusi.`);
-                await reloadAll("escrow");
-            } catch (err) {
-                showToast(err.message, "err");
-            } finally {
-                btn.disabled = false;
-                btn.textContent = "Simpan Keputusan";
-            }
-        });
-
-        watchAuthProfile(async (_fbUser, profile) => {
+        watchAuthProfile(async (_fbUser, profile, err) => {
             if (!isFirebaseConfigured()) {
-                document.getElementById("workspaceBody").innerHTML = `
-                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                        <h2 class="font-heading font-bold text-lg text-[#0F172A]">Firebase Belum Dikonfigurasi</h2>
-                        <p class="mt-1 text-sm text-slate-600">Isi kredensial Web App di <code>js/firebase-config.js</code> untuk membuka workspace.</p>
-                        <a href="index.html" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold">Kembali ke Beranda</a>
-                    </div>
-                `;
+                document.getElementById("workspaceBody").innerHTML = `<div class="rv-light-card text-sm text-slate-600">Konfigurasikan <code>js/firebase-config.js</code> terlebih dahulu.</div>`;
                 return;
             }
-            if (!profile) {
-                setFlashToast("Silakan masuk terlebih dahulu sebagai Admin.", "err");
+            if (err || !profile) {
+                setFlashToast(err ? mapFirebaseError(err) : "Silakan masuk sebagai Admin Revio.", "err");
                 window.location.href = "login.html";
                 return;
             }

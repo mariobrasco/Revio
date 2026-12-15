@@ -1,174 +1,287 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
     <title>Masuk &middot; Revio</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen font-sans">
-    <div id="firebaseSetupBanner"></div>
+<body class="rv-dark-auth-page">
+    <a href="#loginForm" class="rv-skip-link">Langsung ke formulir masuk</a>
 
-    <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
-        <!-- Left Brand Panel (Solid Deep Slate Navy) -->
-        <section class="lg:col-span-5 bg-[#0F172A] text-white p-8 sm:p-12 lg:p-14 flex flex-col justify-between">
+    <header style="display:flex;align-items:center;justify-content:space-between;max-width:1040px;width:100%;margin:0 auto;">
+        <a href="index.html" class="rv-brand-mark" style="color:#FFFFFF;">
+            <img src="favicon.svg" alt="Logo Revio" class="rv-brand-logo">
+            <span>revio</span>
+        </a>
+        <a href="browse.html" style="font-size:13px;font-weight:600;color:#A1A1AA;" class="hover:text-white">Jelajahi Proyek</a>
+    </header>
+
+    <main style="width:100%;max-width:500px;margin:28px auto;" data-enter>
+        <!-- Kartu Sesi Aktif -->
+        <div id="activeSessionBanner" class="hidden" style="margin-bottom:20px;padding:16px;border-radius:16px;background:#161618;border:1px solid #2563EB;">
+            <p style="font-size:12px;color:#93C5FD;font-weight:700;margin:0 0 4px;">SESI AKTIF TERDETEKSI</p>
+            <p id="activeSessionText" style="font-size:13px;color:#FFFFFF;margin:0 0 12px;"></p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <a id="activeSessionGoBtn" href="index.html" class="rv-btn rv-btn-cobalt rv-btn-sm">Buka Workspace</a>
+                <button type="button" id="activeSessionLogoutBtn" class="rv-btn rv-btn-ghost-dark rv-btn-sm">Keluar &amp; Ganti Akun</button>
+            </div>
+        </div>
+
+        <div style="text-align:center;" class="space-y-3 rv-stagger-1">
+            <h1 class="font-heading font-extrabold text-white" style="font-size:clamp(1.9rem,4vw,2.5rem);line-height:1.08;letter-spacing:-0.035em;">
+                Masuk ke ruang kerja Revio
+            </h1>
+            <p style="font-size:14px;color:#A1A1AA;line-height:1.6;">
+                Lanjutkan audit kode, kelola dana escrow, atau uji alur kerja Developer, Expert, dan Perusahaan.
+            </p>
+        </div>
+
+        <form id="loginForm" class="space-y-4 rv-stagger-2" style="margin-top:24px;" novalidate>
+            <div id="loginErrorBox" class="hidden" style="border-radius:12px;background:rgba(190,18,60,0.16);border:1px solid #BE123C;color:#FDA4AF;padding:12px 14px;font-size:13px;line-height:1.5;"></div>
+
             <div>
-                <a href="index.html" id="brandLogoHost" class="inline-flex items-center"></a>
-
-                <h1 class="mt-10 font-heading font-extrabold text-3xl sm:text-4xl leading-tight tracking-tight">
-                    Audit kode asinkron dengan dana escrow terlindung.
-                </h1>
-                <p class="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-md">
-                    Developer mengunci bounty saat mengunggah proyek, Expert mengirimkan temuan terstruktur, dan dana cair otomatis setelah hasil review divalidasi.
-                </p>
+                <label for="loginEmail" style="display:block;font-size:12.5px;font-weight:700;color:#E4E4E7;margin-bottom:6px;">Alamat Email</label>
+                <input id="loginEmail" type="email" autocomplete="email" required placeholder="nama@domain.com" class="rv-dark-input">
             </div>
 
-            <div class="mt-10 pt-8 border-t border-slate-800 space-y-4">
-                <div class="grid grid-cols-3 gap-3 text-xs">
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">1. Input</span>
-                        <span class="mt-1 block font-semibold text-white">Kunci Bounty</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">2. Review</span>
-                        <span class="mt-1 block font-semibold text-white">Audit Expert</span>
-                    </div>
-                    <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                        <span class="block text-slate-400">3. Output</span>
-                        <span class="mt-1 block font-semibold text-white">Cair &amp; Reputasi</span>
-                    </div>
-                </div>
-                <p class="text-xs text-slate-400">
-                    Komisi platform transparan 2,5% &middot; <a href="index.html" class="text-white underline underline-offset-4 hover:text-slate-200">Kembali ke Marketplace</a>
-                </p>
+            <div>
+                <label for="loginPassword" style="display:block;font-size:12.5px;font-weight:700;color:#E4E4E7;margin-bottom:6px;">Kata Sandi</label>
+                <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi" class="rv-dark-input">
             </div>
-        </section>
 
-        <!-- Right Form Panel -->
-        <section class="lg:col-span-7 flex items-center justify-center p-6 sm:p-12 bg-[#F8FAFC]">
-            <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-                <div class="grid grid-cols-2 border-b border-slate-200 mb-6">
-                    <a href="login.html" class="pb-3 text-center text-sm font-semibold border-b-2 transition-colors border-[#0F172A] text-[#0F172A]">Masuk</a>
-                    <a href="register.html" class="pb-3 text-center text-sm font-semibold border-b-2 transition-colors border-transparent text-slate-500 hover:text-[#0F172A]">Daftar Akun</a>
-                </div>
+            <button type="submit" id="loginSubmitBtn" class="rv-btn rv-btn-cobalt w-full" style="margin-top:6px;">
+                Masuk ke Workspace
+            </button>
+        </form>
 
-                <div id="loginErrorBox" class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700"></div>
-
-                <form id="loginForm" class="space-y-4">
-                    <div>
-                        <label for="email" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Email</label>
-                        <input id="email" name="email" type="email" placeholder="nama@email.com" required autofocus class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                    </div>
-
-                    <div>
-                        <label for="password" class="block text-xs font-semibold text-[#0F172A] mb-1.5">Password</label>
-                        <input id="password" name="password" type="password" placeholder="Masukkan password" required class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-[#2563EB]">
-                    </div>
-
-                    <button type="submit" id="loginSubmitBtn" class="w-full rounded-lg bg-[#0F172A] text-white py-2.5 px-4 text-sm font-semibold hover:bg-slate-800 transition-colors">
-                        Masuk
-                    </button>
-                </form>
-
-                <div class="mt-6 pt-5 border-t border-slate-200">
-                    <p class="text-xs text-slate-500 mb-3">Akses cepat akun demo (password: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-[#0F172A]">123456</code>):</p>
-                    <div id="demoButtonsGrid" class="flex flex-wrap gap-2"></div>
-                </div>
+        <!-- Panel 1-Klik Uji Coba 3 Role (Developer, Expert, Perusahaan) -->
+        <div class="rv-stagger-3" style="margin-top:22px;padding:18px;border-radius:16px;background:#161618;border:1px solid #27272A;">
+            <p style="font-size:12px;font-weight:700;color:#E4E4E7;margin:0 0 4px;">Akses Cepat Pengujian Peran (Auto-Provision)</p>
+            <p style="font-size:11.5px;color:#A1A1AA;margin:0 0 12px;">Otomatis keluar dari sesi lama dan masuk ke workspace peran pilihan:</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">
+                <button type="button" id="demoDevBtn" class="rv-btn rv-btn-light rv-btn-sm">Uji Developer</button>
+                <button type="button" id="demoExpertBtn" class="rv-btn rv-btn-ghost-dark rv-btn-sm">Uji Expert</button>
+                <button type="button" id="demoCompanyBtn" class="rv-btn rv-btn-ghost-dark rv-btn-sm">Uji Perusahaan</button>
             </div>
-        </section>
-    </div>
+        </div>
+
+        <div class="rv-stagger-4" style="margin-top:20px;text-align:center;font-size:13.5px;color:#A1A1AA;">
+            Belum memiliki akun Revio?
+            <a href="register.html" style="color:#FFFFFF;font-weight:700;text-decoration:underline;margin-left:4px;">Daftar manual</a>
+        </div>
+    </main>
+
+    <footer style="text-align:center;font-size:12px;color:#71717A;max-width:480px;margin:0 auto;">
+        Dengan masuk, Anda menyetujui <a href="legal.html#ketentuan" style="color:#D4D4D8;text-decoration:underline;">Ketentuan Layanan</a> Revio.
+    </footer>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { DEMO_ACCOUNTS, demoLoginOrProvision, loginUser } from "./js/services.js";
-        import { revioLogoHtml, consumeFlashToast, setFlashToast, showToast } from "./js/ui.js";
-        import { dashboardHrefForRole, escapeHtml } from "./js/domain.js";
+        import {
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+        import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import {
+            auth,
+            db,
+            watchAuthProfile,
+            ensureUserProfile,
+            isFirebaseConfigured,
+            mapFirebaseError
+        } from "./js/firebase.js";
+        import { dashboardHrefForRole } from "./js/domain.js";
+        import { consumeFlashToast, setFlashToast, showToast } from "./js/ui.js";
 
-        document.getElementById("brandLogoHost").innerHTML = revioLogoHtml("light", "md");
         consumeFlashToast();
 
-        if (!isFirebaseConfigured()) {
-            document.getElementById("firebaseSetupBanner").innerHTML = `
-                <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center">
-                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda terlebih dahulu.
-                </div>
-            `;
-        }
+        let isManualAuthInProgress = false;
+        const sessionBanner = document.getElementById("activeSessionBanner");
 
-        const demoGrid = document.getElementById("demoButtonsGrid");
-        demoGrid.innerHTML = DEMO_ACCOUNTS.map((acc) => {
-            const firstName = acc.name.split(" ")[0];
-            return `
-                <button type="button" data-demo-key="${acc.key}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0F172A] hover:bg-slate-50 transition-colors">
-                    ${escapeHtml(acc.role)} (${escapeHtml(firstName)})
-                </button>
-            `;
-        }).join("");
-
-        let isManualAuthFlow = false;
-        watchAuthProfile((_fbUser, profile) => {
-            if (profile && !isManualAuthFlow) {
-                window.location.href = dashboardHrefForRole(profile.role);
+        watchAuthProfile((fbUser, profile, err) => {
+            if (isManualAuthInProgress) return;
+            if (err) {
+                showLoginError(mapFirebaseError(err));
+                return;
+            }
+            if (fbUser && profile) {
+                sessionBanner.classList.remove("hidden");
+                document.getElementById("activeSessionText").textContent =
+                    `Anda sedang masuk sebagai ${profile.name} (${profile.role}).`;
+                document.getElementById("activeSessionGoBtn").href = dashboardHrefForRole(profile.role);
+            } else {
+                sessionBanner.classList.add("hidden");
             }
         });
 
-        function showErr(msg) {
-            const box = document.getElementById("loginErrorBox");
-            box.textContent = msg;
-            box.classList.remove("hidden");
+        document.getElementById("activeSessionLogoutBtn").addEventListener("click", async () => {
+            await signOut(auth);
+            sessionBanner.classList.add("hidden");
+            showToast("Sesi akun sebelumnya berhasil dikeluarkan.");
+        });
+
+        const form = document.getElementById("loginForm");
+        const errBox = document.getElementById("loginErrorBox");
+        const submitBtn = document.getElementById("loginSubmitBtn");
+
+        function showLoginError(msg) {
+            errBox.textContent = msg;
+            errBox.classList.remove("hidden");
         }
 
-        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        form.addEventListener("submit", async (e) => {
             e.preventDefault();
-            document.getElementById("loginErrorBox").classList.add("hidden");
-            const btn = document.getElementById("loginSubmitBtn");
-            btn.disabled = true;
-            btn.textContent = "Memverifikasi Akun…";
-            isManualAuthFlow = true;
+            errBox.classList.add("hidden");
+
+            if (!isFirebaseConfigured()) {
+                showLoginError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
+                return;
+            }
+
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+
+            if (!email || !password) {
+                showLoginError("Isi alamat email dan kata sandi Anda.");
+                return;
+            }
+
+            isManualAuthInProgress = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Memverifikasi akun…";
 
             try {
-                const profile = await loginUser(document.getElementById("email").value, document.getElementById("password").value);
-                setFlashToast(`Selamat datang kembali, ${profile.name}.`);
+                if (auth.currentUser) await signOut(auth);
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+                const profile = await ensureUserProfile(cred.user, "Developer");
+                setFlashToast(`Selamat datang kembali, ${profile.name}!`);
                 window.location.href = dashboardHrefForRole(profile.role);
             } catch (err) {
-                isManualAuthFlow = false;
-                showErr(err.message || "Gagal masuk. Periksa kembali email dan password Anda.");
-                btn.disabled = false;
-                btn.textContent = "Masuk";
+                isManualAuthInProgress = false;
+                showLoginError(mapFirebaseError(err));
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Masuk ke Workspace";
             }
         });
 
-        document.querySelectorAll("[data-demo-key]").forEach((btn) => {
-            btn.addEventListener("click", async () => {
-                document.getElementById("loginErrorBox").classList.add("hidden");
-                const key = btn.getAttribute("data-demo-key");
-                const allBtns = document.querySelectorAll("[data-demo-key]");
-                allBtns.forEach((b) => (b.disabled = true));
-                const origText = btn.textContent;
-                btn.textContent = "Menyiapkan…";
-                isManualAuthFlow = true;
+        async function launchDemoRole(role) {
+            errBox.classList.add("hidden");
+            if (!isFirebaseConfigured()) {
+                showLoginError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
+                return;
+            }
 
-                try {
-                    const profile = await demoLoginOrProvision(key);
-                    setFlashToast(`Masuk sebagai ${profile.name} (${profile.role}).`);
-                    window.location.href = dashboardHrefForRole(profile.role);
-                } catch (err) {
-                    isManualAuthFlow = false;
-                    let msg = err.message || "Gagal menyiapkan akun demo.";
-                    if (msg.toLowerCase().includes("permission") || msg.toLowerCase().includes("insufficient")) {
-                        msg = "Izin Firestore ditolak. Pastikan Anda sudah membuat Firestore Database dan mem-publish isi file firestore.rules di Firebase Console -> Firestore Database -> Rules.";
+            const configs = {
+                Developer: {
+                    email: "developer.demo@revio.id",
+                    btnId: "demoDevBtn",
+                    idleLabel: "Uji Developer",
+                    profile: {
+                        name: "Nadia Kusuma (Developer Demo)",
+                        role: "Developer",
+                        skills: [],
+                        company_name: "",
+                        balance: 0,
+                        reputation_score: 0
                     }
-                    showErr(msg);
-                    showToast(msg, "err");
-                    btn.textContent = origText;
-                    allBtns.forEach((b) => (b.disabled = false));
+                },
+                Expert: {
+                    email: "expert.demo@revio.id",
+                    btnId: "demoExpertBtn",
+                    idleLabel: "Uji Expert",
+                    profile: {
+                        name: "Raka Pratama (Expert Demo)",
+                        role: "Expert",
+                        skills: ["Frontend", "Backend", "Security"],
+                        company_name: "",
+                        portfolio_headline: "Senior Full-Stack & Security Reviewer",
+                        portfolio_bio: "Berpengalaman mengaudit arsitektur aplikasi web, keamanan Firestore, dan performa API.",
+                        balance: 1462500,
+                        reputation_score: 180
+                    }
+                },
+                Company: {
+                    email: "company.demo@revio.id",
+                    btnId: "demoCompanyBtn",
+                    idleLabel: "Uji Perusahaan",
+                    profile: {
+                        name: "PT Teknologi Nusantara (Company Demo)",
+                        role: "Company",
+                        skills: [],
+                        company_name: "PT Teknologi Nusantara",
+                        balance: 0,
+                        reputation_score: 0
+                    }
                 }
+            };
+
+            const cfg = configs[role];
+            if (!cfg) return;
+
+            const allBtnIds = ["demoDevBtn", "demoExpertBtn", "demoCompanyBtn"];
+            allBtnIds.forEach((id) => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = true;
             });
-        });
+            document.getElementById(cfg.btnId).textContent = "Menyiapkan…";
+
+            isManualAuthInProgress = true;
+
+            try {
+                if (auth.currentUser) await signOut(auth);
+
+                const password = "RevioDemo2026!";
+                let cred;
+                try {
+                    cred = await signInWithEmailAndPassword(auth, cfg.email, password);
+                } catch (signInErr) {
+                    if (
+                        signInErr.code === "auth/user-not-found" ||
+                        signInErr.code === "auth/invalid-credential"
+                    ) {
+                        cred = await createUserWithEmailAndPassword(auth, cfg.email, password);
+                    } else {
+                        throw signInErr;
+                    }
+                }
+
+                await setDoc(
+                    doc(db, "users", cred.user.uid),
+                    {
+                        ...cfg.profile,
+                        email: cfg.email,
+                        portfolio_public: true,
+                        hidden_review_ids: [],
+                        updated_at: serverTimestamp()
+                    },
+                    { merge: true }
+                );
+
+                setFlashToast(`Masuk sebagai ${cfg.profile.name}.`);
+                window.location.href = dashboardHrefForRole(role);
+            } catch (err) {
+                isManualAuthInProgress = false;
+                showLoginError(mapFirebaseError(err));
+                Object.values(configs).forEach((item) => {
+                    const b = document.getElementById(item.btnId);
+                    if (b) {
+                        b.disabled = false;
+                        b.textContent = item.idleLabel;
+                    }
+                });
+            }
+        }
+
+        document.getElementById("demoDevBtn").addEventListener("click", () => launchDemoRole("Developer"));
+        document.getElementById("demoExpertBtn").addEventListener("click", () => launchDemoRole("Expert"));
+        document.getElementById("demoCompanyBtn").addEventListener("click", () => launchDemoRole("Company"));
     </script>
 </body>
 </html>

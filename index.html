@@ -1,484 +1,376 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Revio &middot; Marketplace Code Review Asinkron &amp; Escrow Bounty</title>
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Revio &middot; Infrastruktur Code Review &amp; Talenta Teknis Terverifikasi</title>
+    <meta name="description" content="Platform code review asinkron berbasis escrow dan portofolio talenta teknis terverifikasi untuk Developer, Expert, dan Perusahaan.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen flex flex-col font-sans">
-    <div id="firebaseSetupBanner"></div>
-    <div id="siteHeader"></div>
+<body>
+    <a href="#mainContent" class="rv-skip-link">Langsung ke konten utama</a>
 
-    <main class="flex-1">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-14">
+    <!-- Floating Pill Navbar (#paid-inspired) -->
+    <div id="publicNavbarHost"></div>
 
-            <!-- 1. Asymmetric Hero Banner -->
-            <section class="rounded-2xl bg-[#F1F5F9] border border-slate-200 p-6 sm:p-10 lg:p-12">
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-                    <div class="lg:col-span-7 space-y-5">
-                        <h1 class="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0F172A] tracking-tight leading-[1.15]">
-                            Audit kode oleh Expert terverifikasi dengan dana escrow terlindung.
-                        </h1>
-                        <p class="text-base text-slate-600 leading-relaxed max-w-xl">
-                            Unggah tautan repository dan cloud sandbox Anda, kunci nominal bounty di rekening bersama Revio, dan cairkan dana hanya setelah hasil ulasan kode memenuhi standar validasi.
-                        </p>
+    <main id="mainContent">
+        <!-- SCREEN 1: Warm Alabaster Editorial Hero + Fanned Live Product Stage -->
+        <section class="rv-hero-editorial" data-enter>
+            <div class="rv-wrap">
+                <h1 class="rv-display-h1 rv-stagger-1">
+                    Infrastruktur code review untuk tim rekayasa modern
+                </h1>
+                <p class="rv-lead rv-stagger-2">
+                    Unggah repositori dengan jaminan dana escrow penuh, terima audit baris kode dari Expert terkurasi, dan bangun rekam jejak teknis yang dapat diverifikasi perusahaan.
+                </p>
+                <div class="rv-stagger-3" style="margin-top:32px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
+                    <a href="register.html" class="rv-btn rv-btn-obsidian">Mulai Proyek Review</a>
+                    <a href="browse.html" class="rv-btn rv-btn-light">Jelajahi Showcase Proyek</a>
+                </div>
 
-                        <div id="heroActions" class="flex flex-wrap items-center gap-4 pt-1">
-                            <a href="browse.html" class="px-6 py-3 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">
-                                Eksplorasi Marketplace
-                            </a>
-                            <a href="#cara-kerja-escrow" class="text-sm font-semibold text-[#2563EB] hover:underline underline-offset-4">
-                                Pelajari cara kerja escrow
-                            </a>
-                        </div>
-
-                        <div class="pt-4 border-t border-slate-200/80 grid grid-cols-3 gap-4 max-w-lg">
-                            <div>
-                                <p id="statOpenBounties" class="font-heading font-bold text-xl text-[#0F172A] tabular-nums">0</p>
-                                <p class="text-xs text-slate-600">Bounty Terbuka</p>
+                <!-- Fanned 3-Card Live Product UI Stage -->
+                <div class="rv-fan-stage rv-stagger-4" aria-label="Pratinjau antarmuka produk Revio">
+                    <!-- Left Fanned Card: Escrow Protection -->
+                    <article class="rv-stage-card rv-stage-card--left">
+                        <div class="space-y-4">
+                            <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <span class="font-mono text-xs font-bold text-[#047857]">ESCROW TERKUNCI</span>
+                                <span class="font-mono text-xs text-slate-500">SLA 15 HARI</span>
                             </div>
-                            <div>
-                                <p id="statActiveExperts" class="font-heading font-bold text-xl text-[#0F172A] tabular-nums">0</p>
-                                <p class="text-xs text-slate-600">Expert Aktif</p>
+                            <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Pembayaran aman sebelum audit dimulai</h2>
+                            <div style="border-radius:14px;background:var(--rv-alabaster);border:1px solid var(--rv-stone-border);padding:16px;" class="space-y-2 text-xs">
+                                <div style="display:flex;justify-content:space-between;">
+                                    <span class="text-slate-600">Bounty Proyek</span>
+                                    <strong class="font-mono tabular-nums text-[#0F172A]">Rp 1.500.000</strong>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;">
+                                    <span class="text-slate-600">Komisi Platform (2,5%)</span>
+                                    <span class="font-mono tabular-nums text-slate-600">- Rp 37.500</span>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--rv-stone-border);">
+                                    <span class="font-bold text-[#0F172A]">Diterima Expert</span>
+                                    <strong class="font-mono tabular-nums text-[#047857]">Rp 1.462.500</strong>
+                                </div>
                             </div>
-                            <div>
-                                <p id="statLockedEscrow" class="font-heading font-bold text-xl text-[#0F172A] tabular-nums">Rp 0</p>
-                                <p class="text-xs text-slate-600">Escrow Terkunci</p>
+                        </div>
+                        <p class="mt-4 text-xs text-slate-500">Dana cair otomatis saat Developer memvalidasi laporan atau setelah batas 15 hari tanpa sengketa.</p>
+                    </article>
+
+                    <!-- Center Elevated Card: Live Code Diff & Annotation -->
+                    <article class="rv-stage-card rv-stage-card--center rv-stage-card--dark">
+                        <div class="space-y-4">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                <span class="font-mono text-xs" style="color:#93C5FD;">auth/session.js:42</span>
+                                <span style="padding:3px 10px;border-radius:9999px;background:rgba(16,185,129,0.16);color:#6EE7B7;font-size:11px;font-weight:700;">Depth Score 94/100</span>
+                            </div>
+                            <h2 class="font-heading font-extrabold text-xl text-white">Anotasi kode terstruktur hingga level baris</h2>
+                            <div class="rv-diff-box">
+                                <span style="color:#71717A;">// Temuan: Token tidak divalidasi sebelum query</span>
+                                <span class="rv-diff-line-del">- const user = await db.find(req.query.uid);</span>
+                                <span class="rv-diff-line-add">+ const uid = verifyAuthToken(req.headers.authorization);</span>
+                                <span class="rv-diff-line-add">+ const user = await db.find(uid);</span>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Right: Featured Active Bounty or Fallback Escrow Card -->
-                    <div id="heroFeaturedSlot" class="lg:col-span-5">
-                        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#047857] border border-emerald-200">
-                                Escrow Protection
-                            </span>
-                            <h2 class="font-heading font-bold text-lg text-[#0F172A]">Memuat permintaan audit aktif…</h2>
-                            <p class="text-sm text-slate-600">
-                                Developer dapat mengunggah proyek beserta tautan repository dan cloud sandbox untuk diaudit oleh Expert.
-                            </p>
-                            <a href="register.html" class="inline-block border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white rounded-lg py-2 px-4 text-sm font-semibold transition-colors">
-                                Mulai Unggah Proyek
-                            </a>
+                        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #27272A;display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+                            <span style="color:#A1A1AA;">Status Validasi</span>
+                            <span style="color:#6EE7B7;font-weight:700;">Disetujui Developer</span>
                         </div>
-                    </div>
-                </div>
-            </section>
+                    </article>
 
-            <!-- 2. Quick Category Tiles -->
-            <section aria-labelledby="kategori-heading">
-                <div class="flex items-center justify-between gap-4 mb-4">
-                    <h2 id="kategori-heading" class="font-heading font-bold text-xl text-[#0F172A]">Jelajahi berdasarkan keahlian</h2>
-                    <a href="browse.html" class="text-sm font-semibold text-[#2563EB] hover:underline underline-offset-4">Lihat semua</a>
-                </div>
-                <div id="categoryTilesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-4"></div>
-            </section>
-
-            <!-- 3. Marketplace Shelf 1: Expert Terverifikasi Siap Audit -->
-            <section aria-labelledby="experts-shelf-heading">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
-                    <div>
-                        <h2 id="experts-shelf-heading" class="font-heading font-bold text-2xl text-[#0F172A]">Expert terverifikasi siap audit</h2>
-                        <p class="mt-1 text-sm text-slate-600">Reviewer aktif berdasarkan skor reputasi tervalidasi dan rekam jejak audit kode.</p>
-                    </div>
-                    <a href="browse.html?type=experts" class="text-sm font-semibold text-[#2563EB] hover:underline underline-offset-4 shrink-0">
-                        Lihat semua Expert
-                    </a>
-                </div>
-                <div id="expertsShelf" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div class="col-span-full rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Memuat daftar Expert terverifikasi…</div>
-                </div>
-            </section>
-
-            <!-- 4. Marketplace Shelf 2: Permintaan Review & Bounty Aktif -->
-            <section aria-labelledby="bounties-shelf-heading">
-                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
-                    <div>
-                        <h2 id="bounties-shelf-heading" class="font-heading font-bold text-2xl text-[#0F172A]">Permintaan review &amp; bounty aktif</h2>
-                        <p class="mt-1 text-sm text-slate-600">Proyek dengan dana bounty terkunci aman di escrow, siap diklaim oleh Expert sesuai keahlian.</p>
-                    </div>
-                    <a href="browse.html?type=bounties" class="text-sm font-semibold text-[#2563EB] hover:underline underline-offset-4 shrink-0">
-                        Lihat semua Bounty
-                    </a>
-                </div>
-                <div id="bountiesShelf" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                    <div class="col-span-full rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Memuat daftar bounty terbuka…</div>
-                </div>
-            </section>
-
-            <!-- 5. 4-Column Trust & Escrow Guarantee Strip -->
-            <section aria-labelledby="trust-strip-heading">
-                <h2 id="trust-strip-heading" class="sr-only">Jaminan Sistem Revio</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white border border-slate-200 rounded-xl p-5">
-                        <div class="w-9 h-9 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center mb-3">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                            </svg>
+                    <!-- Right Fanned Card: Verified Portfolio -->
+                    <article class="rv-stage-card rv-stage-card--right">
+                        <div class="space-y-4">
+                            <div style="display:flex;align-items:center;justify-content:space-between;">
+                                <span class="font-mono text-xs font-bold text-[#2563EB]">PORTOFOLIO TERKURASI</span>
+                                <span class="font-mono text-xs text-slate-500">EKSPOR PDF</span>
+                            </div>
+                            <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Bukti audit nyata untuk rekrutmen</h2>
+                            <div style="border-radius:14px;background:var(--rv-alabaster);border:1px solid var(--rv-stone-border);padding:16px;" class="space-y-2.5 text-xs">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <span class="font-bold text-[#0F172A]">Keahlian Utama</span>
+                                    <span class="font-mono text-[#B45309] font-bold">Reputasi 480</span>
+                                </div>
+                                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                                    <span style="padding:3px 9px;border-radius:6px;background:#FFFFFF;border:1px solid var(--rv-stone-border);font-weight:600;">Backend</span>
+                                    <span style="padding:3px 9px;border-radius:6px;background:#FFFFFF;border:1px solid var(--rv-stone-border);font-weight:600;">Security</span>
+                                    <span style="padding:3px 9px;border-radius:6px;background:#FFFFFF;border:1px solid var(--rv-stone-border);font-weight:600;">Cloud</span>
+                                </div>
+                            </div>
                         </div>
-                        <h3 class="font-heading font-bold text-sm text-[#0F172A]">Dana Escrow Terkunci</h3>
-                        <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                            Nominal bounty dikunci di rekening bersama sebelum review dimulai, dengan opsi mediasi Admin saat terjadi sengketa.
-                        </p>
-                    </div>
+                        <p class="mt-4 text-xs text-slate-500">Perusahaan meninjau laporan audit tervalidasi dan menghubungi Expert langsung tanpa perantara.</p>
+                    </article>
+                </div>
+            </div>
 
-                    <div class="bg-white border border-slate-200 rounded-xl p-5">
-                        <div class="w-9 h-9 rounded-lg bg-slate-100 text-[#0F172A] flex items-center justify-center mb-3">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
-                            </svg>
-                        </div>
-                        <h3 class="font-heading font-bold text-sm text-[#0F172A]">Audit Kode Asinkron</h3>
-                        <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                            Review terstruktur berisi anotasi baris kode, komentar arsitektur, identifikasi bug, saran perbaikan, dan fork sandbox.
-                        </p>
+            <!-- Horizontal Kinetic Domain Strip -->
+            <div class="rv-strip-band" aria-label="Kategori audit teknis Revio">
+                <div class="rv-marquee-track">
+                    <div class="rv-strip-tile">
+                        <span class="font-mono text-xs font-bold text-[#2563EB]">FRONTEND ARCHITECTURE</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Audit State, Aksesibilitas &amp; Performa Render</strong>
                     </div>
-
-                    <div class="bg-white border border-slate-200 rounded-xl p-5">
-                        <div class="w-9 h-9 rounded-lg bg-[#FFFBEB] text-[#B45309] flex items-center justify-center mb-3">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
-                            </svg>
-                        </div>
-                        <h3 class="font-heading font-bold text-sm text-[#0F172A]">Reputasi Terverifikasi</h3>
-                        <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                            Skor reputasi Expert bertambah seketika setelah Developer memvalidasi hasil review yang tuntas dan akurat.
-                        </p>
+                    <div class="rv-strip-tile">
+                        <span class="font-mono text-xs font-bold text-[#047857]">BACKEND &amp; API</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Validasi Skema, Kuota Query &amp; Idempotensi</strong>
                     </div>
-
-                    <div class="bg-white border border-slate-200 rounded-xl p-5">
-                        <div class="w-9 h-9 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center mb-3">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                            </svg>
-                        </div>
-                        <h3 class="font-heading font-bold text-sm text-[#0F172A]">Kurasi Portofolio Talenta</h3>
-                        <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                            Expert mengatur riwayat review yang tampil ke publik, dan Perusahaan berlangganan dapat merekrut langsung.
-                        </p>
+                    <div class="rv-strip-tile">
+                        <span class="font-mono text-xs font-bold text-[#B45309]">APPLICATION SECURITY</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Aturan Firestore, Sanitasi Input &amp; Otorisasi</strong>
+                    </div>
+                    <div class="rv-strip-tile">
+                        <span class="font-mono text-xs font-bold text-[#2563EB]">MOBILE &amp; CROSS-PLATFORM</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Manajemen Memori, Offline Sync &amp; Navigasi</strong>
+                    </div>
+                    <div class="rv-strip-tile">
+                        <span class="font-mono text-xs font-bold text-[#047857]">DATA &amp; AI PIPELINE</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Evaluasi Prompt, Latensi Inferensi &amp; Guardrail</strong>
+                    </div>
+                    <!-- Duplicate set for seamless loop -->
+                    <div class="rv-strip-tile" aria-hidden="true">
+                        <span class="font-mono text-xs font-bold text-[#2563EB]">FRONTEND ARCHITECTURE</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Audit State, Aksesibilitas &amp; Performa Render</strong>
+                    </div>
+                    <div class="rv-strip-tile" aria-hidden="true">
+                        <span class="font-mono text-xs font-bold text-[#047857]">BACKEND &amp; API</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Validasi Skema, Kuota Query &amp; Idempotensi</strong>
+                    </div>
+                    <div class="rv-strip-tile" aria-hidden="true">
+                        <span class="font-mono text-xs font-bold text-[#B45309]">APPLICATION SECURITY</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Aturan Firestore, Sanitasi Input &amp; Otorisasi</strong>
+                    </div>
+                    <div class="rv-strip-tile" aria-hidden="true">
+                        <span class="font-mono text-xs font-bold text-[#2563EB]">MOBILE &amp; CROSS-PLATFORM</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Manajemen Memori, Offline Sync &amp; Navigasi</strong>
+                    </div>
+                    <div class="rv-strip-tile" aria-hidden="true">
+                        <span class="font-mono text-xs font-bold text-[#047857]">DATA &amp; AI PIPELINE</span>
+                        <strong class="font-heading text-sm text-[#0F172A]">Evaluasi Prompt, Latensi Inferensi &amp; Guardrail</strong>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <!-- 6. Alternating Editorial Workflow Split (Developer, Expert, Perusahaan) -->
-            <section id="cara-kerja-escrow" class="pt-4 space-y-12">
-                <div class="max-w-2xl">
-                    <h2 class="font-heading font-bold text-2xl sm:text-3xl text-[#0F172A]">Alur kerja transparan untuk setiap peran</h2>
-                    <p class="mt-2 text-sm text-slate-600">
-                        Setiap tahapan di Revio mengikuti siklus Input, Review, dan Output dengan aturan akses dan pencairan dana yang jelas.
+        <!-- SCREEN 2: Deep Obsidian Contrast Band — Problem vs Unified Escrow Workflow -->
+        <section id="alur-kerja" class="rv-band-obsidian">
+            <div class="rv-wrap space-y-12">
+                <div style="max-width:68ch;margin:0 auto;text-align:center;" class="space-y-4">
+                    <h2 class="rv-display-h2 text-white">
+                        Ulasan kode lepas sering berhenti di komentar dangkal tanpa akuntabilitas
+                    </h2>
+                    <p style="color:#A1A1AA;font-size:16px;line-height:1.65;">
+                        Revio menyatukan penguncian dana escrow, akses repositori terkendali, laporan audit terstruktur, dan validasi satu klik dalam satu alur kerja asinkron.
                     </p>
                 </div>
 
-                <!-- Row 1: Developer -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-8">
-                    <div class="lg:col-span-6 space-y-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">Untuk Developer</span>
-                        <h3 class="font-heading font-bold text-xl text-[#0F172A]">Unggah proyek, pilih Expert terbaik, dan validasi sebelum dana cair</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            Saat mengunggah proyek, dana bounty dikunci di escrow. Anda dapat meninjau portofolio para Expert yang mengajukan klaim, menyetujui satu reviewer, meminta revisi bila perlu, atau memakai Visibilitas Premium agar proyek disematkan di posisi teratas.
+                <!-- 4-Step Real Workflow Grid -->
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;">
+                    <article class="rv-dark-card space-y-3">
+                        <span class="font-mono text-xs font-bold" style="color:#93C5FD;">01 &middot; POSTING &amp; ESCROW</span>
+                        <h3 class="font-heading font-bold text-lg text-white">Developer mengunci bounty</h3>
+                        <p style="font-size:13.5px;color:#A1A1AA;line-height:1.6;">
+                            Tentukan kategori keahlian, tautan repositori privat, dan nominal bounty. Tautan kode tetap tersembunyi hingga klaim disetujui.
                         </p>
+                    </article>
+
+                    <article class="rv-dark-card space-y-3">
+                        <span class="font-mono text-xs font-bold" style="color:#6EE7B7;">02 &middot; KLAIM &amp; SELEKSI</span>
+                        <h3 class="font-heading font-bold text-lg text-white">Expert mengajukan pendekatan</h3>
+                        <p style="font-size:13.5px;color:#A1A1AA;line-height:1.6;">
+                            Expert meninjau ringkasan proyek, mengirim catatan rencana audit, dan Developer memilih kandidat berdasarkan portofolio tervalidasi.
+                        </p>
+                    </article>
+
+                    <article class="rv-dark-card space-y-3">
+                        <span class="font-mono text-xs font-bold" style="color:#FCD34D;">03 &middot; AUDIT ASINKRON</span>
+                        <h3 class="font-heading font-bold text-lg text-white">Laporan teknis terukur</h3>
+                        <p style="font-size:13.5px;color:#A1A1AA;line-height:1.6;">
+                            Expert menyusun anotasi baris kode, identifikasi bug, saran perbaikan, dan tautan fork sandbox yang dinilai otomatis lewat Depth Score.
+                        </p>
+                    </article>
+
+                    <article class="rv-dark-card space-y-3">
+                        <span class="font-mono text-xs font-bold" style="color:#93C5FD;">04 &middot; VALIDASI &amp; REKRUTMEN</span>
+                        <h3 class="font-heading font-bold text-lg text-white">Pencairan bersih &amp; bukti karier</h3>
+                        <p style="font-size:13.5px;color:#A1A1AA;line-height:1.6;">
+                            Validasi melepaskan 97,5% dana ke saldo Expert, menambah skor reputasi, dan menerbitkan hasil audit ke portofolio publik.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 3: Warm Alabaster Asymmetric Split — Three Dedicated Workspaces -->
+        <section id="perusahaan" class="rv-band-alabaster">
+            <div class="rv-wrap space-y-12">
+                <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px;">
+                    <div style="max-width:54ch;">
+                        <h2 class="rv-display-h2 text-[#0F172A]">Tiga ruang kerja khusus dalam satu ekosistem terverifikasi</h2>
                     </div>
-                    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 space-y-3 text-xs">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                            <span class="font-semibold text-[#0F172A]">Tahapan Developer</span>
-                            <span class="text-slate-500">UC-01 &middot; UC-04 &middot; UC-06</span>
-                        </div>
-                        <ol class="space-y-2.5 text-slate-700">
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
-                                <span>Isi judul proyek, tautan repository, cloud sandbox, dan nominal bounty.</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
-                                <span>Bandingkan profil &amp; kedalaman review pengklaim, lalu setujui satu Expert.</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
-                                <span>Verifikasi hasil audit; dana bounty cair ke Expert (dipotong komisi 2,5%).</span>
-                            </li>
-                        </ol>
-                    </div>
+                    <p style="max-width:44ch;font-size:15px;color:var(--rv-ink-soft);">
+                        Setiap peran mendapatkan alat kerja spesifik tanpa kebisingan fitur yang tidak relevan dengan keputusannya.
+                    </p>
                 </div>
 
-                <!-- Row 2: Expert (Reversed on Desktop) -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-                    <div class="lg:col-span-6 lg:order-2 space-y-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-[#047857]">Untuk Expert</span>
-                        <h3 class="font-heading font-bold text-xl text-[#0F172A]">Saring proyek sesuai keahlian, kirim audit terstruktur, dan bangun reputasi</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            Filter bounty berdasarkan keahlian Anda, ajukan klaim dengan catatan pendekatan audit, lalu kirimkan anotasi, identifikasi masalah, serta saran perbaikan melalui editor review atau simpan sebagai draf. Setiap review tervalidasi menambah skor reputasi dan masuk ke portofolio CV Anda.
-                        </p>
-                    </div>
-                    <div class="lg:col-span-6 lg:order-1 bg-[#F8FAFC] border border-slate-200 rounded-xl p-5 space-y-3 text-xs">
-                        <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                            <span class="font-semibold text-[#0F172A]">Komponen Hasil Audit</span>
-                            <span class="text-slate-500">UC-02 &middot; UC-03 &middot; UC-05</span>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;">
+                    <article class="rv-light-card flex flex-col justify-between space-y-6">
+                        <div class="space-y-3">
+                            <span class="font-mono text-xs font-bold text-[#2563EB]">UNTUK DEVELOPER</span>
+                            <h3 class="font-heading font-extrabold text-xl text-[#0F172A]">Validasi arsitektur sebelum rilis produksi</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Kelola proyek review, pilih Expert berdasarkan riwayat audit nyata, minta revisi jika temuan belum lengkap, dan ekspor laporan audit.
+                            </p>
                         </div>
-                        <div class="grid grid-cols-2 gap-2.5">
-                            <div class="bg-white border border-slate-200 rounded-lg p-3">
-                                <p class="font-semibold text-[#0F172A]">Anotasi Kode</p>
-                                <p class="mt-0.5 text-slate-500">Referensi file &amp; baris spesifik</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-lg p-3">
-                                <p class="font-semibold text-[#0F172A]">Identifikasi Masalah</p>
-                                <p class="mt-0.5 text-slate-500">Daftar bug, celah &amp; edge-case</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-lg p-3">
-                                <p class="font-semibold text-[#0F172A]">Saran Perbaikan</p>
-                                <p class="mt-0.5 text-slate-500">Langkah implementasi konkret</p>
-                            </div>
-                            <div class="bg-white border border-slate-200 rounded-lg p-3">
-                                <p class="font-semibold text-[#0F172A]">Fork Sandbox</p>
-                                <p class="mt-0.5 text-slate-500">Tautan uji coba terpisah</p>
-                            </div>
+                        <a href="register.html?role=Developer" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Daftar sebagai Developer</a>
+                    </article>
+
+                    <article class="rv-light-card flex flex-col justify-between space-y-6">
+                        <div class="space-y-3">
+                            <span class="font-mono text-xs font-bold text-[#047857]">UNTUK EXPERT</span>
+                            <h3 class="font-heading font-extrabold text-xl text-[#0F172A]">Ubah keahlian audit kode menjadi pendapatan &amp; CV</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Klaim proyek sesuai keahlian, tulis audit kode terstruktur dengan draf otomatis, tarik saldo kapan saja, dan kurasi portofolio PDF publik.
+                            </p>
                         </div>
-                    </div>
+                        <a href="register.html?role=Expert" class="rv-btn rv-btn-cobalt rv-btn-sm w-full">Daftar sebagai Expert</a>
+                    </article>
+
+                    <article class="rv-light-card flex flex-col justify-between space-y-6">
+                        <div class="space-y-3">
+                            <span class="font-mono text-xs font-bold text-[#B45309]">UNTUK PERUSAHAAN</span>
+                            <h3 class="font-heading font-extrabold text-xl text-[#0F172A]">Rekrut insinyur berdasarkan bukti audit kode nyata</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Saring talenta berdasarkan keahlian dan skor reputasi, baca laporan audit kode yang telah divalidasi, dan kirim penawaran kerja langsung.
+                            </p>
+                        </div>
+                        <a href="register.html?role=Company" class="rv-btn rv-btn-light rv-btn-sm w-full">Daftar sebagai Perusahaan</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 4: Comparison Table ("Why teams switch to Revio" — #paid pattern) -->
+        <section id="perbandingan" class="rv-band-stone">
+            <div class="rv-wrap space-y-10">
+                <div style="max-width:56ch;">
+                    <h2 class="rv-display-h2 text-[#0F172A]">Mengapa tim beralih dari ulasan kode informal ke Revio</h2>
                 </div>
 
-                <!-- Row 3: Perusahaan -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-8">
-                    <div class="lg:col-span-6 space-y-3">
-                        <span class="text-xs font-semibold uppercase tracking-wider text-[#B45309]">Untuk Perusahaan</span>
-                        <h3 class="font-heading font-bold text-xl text-[#0F172A]">Rekrut talenta berdasarkan bukti nyata audit kode</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">
-                            Melalui langganan bulanan aktif, Perusahaan dapat menyaring Expert berdasarkan keahlian, memeriksa skor kedalaman review yang telah divalidasi Developer, mengunduh lampiran CV PDF, serta menghubungi kandidat secara langsung.
-                        </p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;">
+                    <div style="background:#FFFFFF;border:1px solid var(--rv-stone-border);border-radius:24px;padding:32px;" class="space-y-5">
+                        <h3 class="font-heading font-bold text-lg text-slate-500">Tanpa Revio</h3>
+                        <ul style="list-style:none;padding:0;margin:0;" class="space-y-4 text-sm text-slate-600">
+                            <li style="padding-bottom:12px;border-bottom:1px solid #F1F5F9;">Tautan repositori privat dibagikan ke banyak orang tanpa seleksi awal.</li>
+                            <li style="padding-bottom:12px;border-bottom:1px solid #F1F5F9;">Ulasan sering berupa saran umum tanpa referensi baris kode atau perbaikan konkret.</li>
+                            <li style="padding-bottom:12px;border-bottom:1px solid #F1F5F9;">Risiko sengketa pembayaran antara pemilik kode dan reviewer lepas.</li>
+                            <li>Rekam jejak ulasan hilang di pesan pribadi dan tidak dapat diverifikasi perekrut.</li>
+                        </ul>
                     </div>
-                    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <p class="font-heading font-bold text-base text-[#0F172A]">Akses Direktori Talenta</p>
-                            <p class="mt-1 text-xs text-slate-600">Aktifkan langganan 30 hari dari dashboard Perusahaan untuk membuka kontak dan dokumen CV lengkap.</p>
-                        </div>
-                        <a id="companyCtaLink" href="register.html?role=Perusahaan" class="shrink-0 px-4 py-2.5 rounded-lg border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white text-xs font-semibold transition-colors text-center">
-                            Daftar Perusahaan
-                        </a>
+
+                    <div style="background:var(--rv-obsidian);color:#FFFFFF;border:1px solid var(--rv-charcoal-border);border-radius:24px;padding:32px;" class="space-y-5">
+                        <h3 class="font-heading font-bold text-lg text-white">Dengan Revio</h3>
+                        <ul style="list-style:none;padding:0;margin:0;" class="space-y-4 text-sm" >
+                            <li style="padding-bottom:12px;border-bottom:1px solid #27272A;color:#E4E4E7;">Kredensial repositori &amp; cloud sandbox hanya terbuka untuk 1 Expert yang disetujui.</li>
+                            <li style="padding-bottom:12px;border-bottom:1px solid #27272A;color:#E4E4E7;">Format laporan terstandar dengan anotasi baris, daftar bug, dan skor kedalaman 0–100.</li>
+                            <li style="padding-bottom:12px;border-bottom:1px solid #27272A;color:#E4E4E7;">Dana escrow terlindungi penuh dengan komisi transparan 2,5% dan mediasi Admin.</li>
+                            <li style="color:#E4E4E7;">Setiap audit tervalidasi otomatis menjadi portofolio publik dan CV siap ekspor.</li>
+                        </ul>
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-        </div>
+        <!-- SCREEN 5: Sticky-Left FAQ Accordion (#paid Creators pattern) -->
+        <section id="faq" class="rv-band-alabaster">
+            <div class="rv-wrap">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:48px;align-items:start;">
+                    <div style="position:sticky;top:96px;" class="space-y-3">
+                        <h2 class="rv-display-h2 text-[#0F172A]">Pertanyaan yang sering diajukan</h2>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Penjelasan ringkas mengenai perlindungan escrow, kerahasiaan repositori, dan mekanisme validasi hasil audit.
+                        </p>
+                    </div>
+
+                    <div style="border-top:1px solid var(--rv-stone-border);">
+                        <details class="rv-faq-item" open>
+                            <summary>
+                                <span>Kapan tautan repositori dan sandbox saya dapat diakses Expert?</span>
+                                <span class="rv-faq-icon">+</span>
+                            </summary>
+                            <div class="rv-faq-body">
+                                Saat proyek dipublikasikan di Showcase, hanya judul, kategori keahlian, dan nilai bounty yang terlihat publik. Tautan repositori dan cloud sandbox disimpan terpisah dan hanya dibuka setelah Anda menyetujui satu klaim Expert.
+                            </div>
+                        </details>
+
+                        <details class="rv-faq-item">
+                            <summary>
+                                <span>Bagaimana perhitungan biaya dan pencairan saldo untuk Expert?</span>
+                                <span class="rv-faq-icon">+</span>
+                            </summary>
+                            <div class="rv-faq-body">
+                                Revio mengenakan biaya layanan platform sebesar 2,5% dari nominal bounty saat laporan audit divalidasi. Sebesar 97,5% dana langsung masuk ke saldo Expert dan dapat ditarik kapan saja melalui menu Klaim &amp; Review.
+                            </div>
+                        </details>
+
+                        <details class="rv-faq-item">
+                            <summary>
+                                <span>Apa yang terjadi jika Developer tidak merespons hasil review?</span>
+                                <span class="rv-faq-icon">+</span>
+                            </summary>
+                            <div class="rv-faq-body">
+                                Setelah Expert mengirimkan laporan review lengkap, sistem memberikan tenggat validasi selama 15 hari. Jika tidak ada permintaan revisi atau pengajuan sengketa hingga batas waktu tersebut, dana escrow dilepaskan otomatis kepada Expert.
+                            </div>
+                        </details>
+
+                        <details class="rv-faq-item">
+                            <summary>
+                                <span>Bagaimana Perusahaan menggunakan Revio untuk merekrut talenta?</span>
+                                <span class="rv-faq-icon">+</span>
+                            </summary>
+                            <div class="rv-faq-body">
+                                Perusahaan dapat menelusuri direktori Expert publik, memfilter berdasarkan keahlian dan skor reputasi, membaca studi kasus audit kode yang ditampilkan Expert, serta mengirim penawaran wawancara langsung dari Workspace Perusahaan.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCREEN 6: Deep Obsidian Closing CTA -->
+        <section class="rv-band-obsidian" style="text-align:center;">
+            <div class="rv-wrap space-y-6">
+                <h2 class="rv-display-h2 text-white" style="max-width:20ch;margin:0 auto;">
+                    Jangan biarkan kualitas kode bergantung pada tebakan
+                </h2>
+                <p style="color:#A1A1AA;max-width:50ch;margin:16px auto 0;font-size:15.5px;">
+                    Buat akun dalam hitungan detik, pilih peran Anda, dan mulai kolaborasi audit kode dengan perlindungan escrow penuh.
+                </p>
+                <div style="padding-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
+                    <a href="register.html" class="rv-btn rv-btn-cobalt">Buat Akun Revio</a>
+                    <a href="browse.html" class="rv-btn rv-btn-ghost-dark">Lihat Proyek Terbuka</a>
+                </div>
+            </div>
+        </section>
     </main>
 
-    <div id="siteFooter"></div>
+    <!-- Obsidian 4-Column Footer -->
+    <div id="publicFooterHost"></div>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { fetchMarketplaceHome } from "./js/services.js";
-        import { renderMarketplaceChrome, marketplaceCardHtml, consumeFlashToast } from "./js/ui.js";
-        import {
-            SKILLS,
-            escapeHtml,
-            formatRupiah,
-            calculateCommission,
-            netBountyAmount,
-            dashboardHrefForRole
-        } from "./js/domain.js";
+        import { watchAuthProfile } from "./js/firebase.js";
+        import { renderPublicNavbar, renderPublicFooter, consumeFlashToast } from "./js/ui.js";
 
-        const categoryMeta = {
-            "HTML/CSS": { code: "UI", desc: "Layout, responsif & aksesibilitas" },
-            "JavaScript": { code: "JS", desc: "Logika frontend & DOM interaktif" },
-            "Python": { code: "PY", desc: "Backend API & pemrosesan data" },
-            "Algoritma": { code: "AL", desc: "Kompleksitas, struktur data & edge-case" }
-        };
-
-        function renderCategoryTiles(counts = {}) {
-            const grid = document.getElementById("categoryTilesGrid");
-            if (!grid) return;
-            grid.innerHTML = SKILLS.map((cat) => {
-                const meta = categoryMeta[cat] || { code: "RV", desc: "Audit kode terstruktur" };
-                const openCount = Number(counts[cat] || 0);
-                return `
-                    <a href="browse.html?cat=${encodeURIComponent(cat)}" class="group bg-white border border-slate-200 hover:border-[#0F172A] rounded-xl p-4 transition-colors flex flex-col justify-between gap-3">
-                        <div class="flex items-center justify-between">
-                            <span class="w-9 h-9 rounded-lg bg-slate-100 text-[#0F172A] group-hover:bg-[#0F172A] group-hover:text-white font-heading font-bold text-xs flex items-center justify-center transition-colors">
-                                ${meta.code}
-                            </span>
-                            <span class="text-xs font-medium text-slate-500 tabular-nums">${openCount} bounty</span>
-                        </div>
-                        <div>
-                            <p class="font-heading font-bold text-sm text-[#0F172A]">${escapeHtml(cat)}</p>
-                            <p class="mt-0.5 text-xs text-slate-500 line-clamp-1">${escapeHtml(meta.desc)}</p>
-                        </div>
-                    </a>
-                `;
-            }).join("");
-        }
-
-        function renderEmptyShelf(targetId, title, desc, ctaHref, ctaLabel) {
-            const host = document.getElementById(targetId);
-            if (!host) return;
-            host.innerHTML = `
-                <div class="col-span-full rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] p-8 text-center">
-                    <p class="text-sm font-medium text-[#0F172A]">${escapeHtml(title)}</p>
-                    <p class="mt-1 text-xs text-slate-500">${escapeHtml(desc)}</p>
-                    <a href="${ctaHref}" class="mt-4 inline-block px-4 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold">${escapeHtml(ctaLabel)}</a>
-                </div>
-            `;
-        }
-
-        // Render navbar, search bar, category strip & footer immediately on load
-        renderMarketplaceChrome();
-        renderCategoryTiles();
         consumeFlashToast();
+        renderPublicNavbar({ activePath: "index.html", userProfile: null });
+        renderPublicFooter();
 
-        watchAuthProfile(async (_fbUser, profile) => {
-            renderMarketplaceChrome({ userProfile: profile });
-
-            const heroActions = document.getElementById("heroActions");
-            if (heroActions && profile) {
-                let ctaHref = dashboardHrefForRole(profile.role);
-                let ctaLabel = `Masuk ke Dashboard`;
-                if (profile.role === "Developer") {
-                    ctaHref = "workspace-developer.html?section=create";
-                    ctaLabel = "Unggah Proyek & Kunci Bounty";
-                } else if (profile.role === "Expert") {
-                    ctaHref = "workspace-expert.html?section=showcase";
-                    ctaLabel = "Buka Showcase Bounty";
-                }
-                heroActions.innerHTML = `
-                    <a href="${ctaHref}" class="px-6 py-3 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 transition-colors">${ctaLabel}</a>
-                    <a href="#cara-kerja-escrow" class="text-sm font-semibold text-[#2563EB] hover:underline underline-offset-4">Pelajari cara kerja escrow</a>
-                `;
-            }
-
-            const companyLink = document.getElementById("companyCtaLink");
-            if (companyLink && profile?.role === "Perusahaan") {
-                companyLink.href = "workspace-company.html";
-                companyLink.textContent = "Buka Talenta";
-            }
-
-            if (!isFirebaseConfigured()) {
-                renderEmptyShelf(
-                    "expertsShelf",
-                    "Firebase belum dikonfigurasi.",
-                    "Lengkapi js/firebase-config.js agar data Expert dan proyek aktif tampil dari Firestore.",
-                    "login.html",
-                    "Buka Halaman Masuk"
-                );
-                renderEmptyShelf(
-                    "bountiesShelf",
-                    "Firebase belum dikonfigurasi.",
-                    "Lengkapi js/firebase-config.js untuk menampilkan permintaan audit aktif.",
-                    "login.html",
-                    "Buka Halaman Masuk"
-                );
-                return;
-            }
-
-            try {
-                const home = await fetchMarketplaceHome();
-                document.getElementById("statOpenBounties").textContent = String(home.platformStats.open_bounties);
-                document.getElementById("statActiveExperts").textContent = String(home.platformStats.active_experts);
-                document.getElementById("statLockedEscrow").textContent = formatRupiah(home.platformStats.locked_escrow);
-                renderCategoryTiles(home.categoryCounts);
-
-                const heroSlot = document.getElementById("heroFeaturedSlot");
-                if (home.featuredBounty) {
-                    const fb = home.featuredBounty;
-                    heroSlot.innerHTML = `
-                        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#047857] border border-emerald-200">
-                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.25 6.25 8.5 14l-4.75-4.75" />
-                                    </svg>
-                                    Escrow Secured
-                                </span>
-                                <span class="text-xs font-medium text-slate-500">${escapeHtml(fb.skill_category)}</span>
-                            </div>
-                            <div>
-                                <p class="text-xs text-slate-500">Permintaan Audit Aktif</p>
-                                <h2 class="mt-1 font-heading font-bold text-lg text-[#0F172A] leading-snug">${escapeHtml(fb.title)}</h2>
-                                <p class="mt-1 text-xs text-slate-600">
-                                    Diajukan oleh <strong class="font-semibold text-[#0F172A]">${escapeHtml(fb.developer_name || "Developer")}</strong>
-                                </p>
-                            </div>
-                            <div class="rounded-lg bg-[#F8FAFC] border border-slate-200 p-3.5 space-y-2 text-xs">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-slate-600">Dana Terkunci di Escrow</span>
-                                    <span class="font-heading font-bold text-sm text-[#B45309] tabular-nums">${formatRupiah(fb.bounty_amount)}</span>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-slate-600">Komisi Platform (2,5%)</span>
-                                    <span class="text-slate-700 tabular-nums">${formatRupiah(calculateCommission(fb.bounty_amount))}</span>
-                                </div>
-                                <div class="pt-2 border-t border-slate-200 flex items-center justify-between font-semibold text-[#0F172A]">
-                                    <span>Estimasi Diterima Expert</span>
-                                    <span class="tabular-nums">${formatRupiah(netBountyAmount(fb.bounty_amount))}</span>
-                                </div>
-                            </div>
-                            <a href="bounty.html?id=${encodeURIComponent(fb.id)}" class="block w-full border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white rounded-lg py-2.5 px-4 text-sm font-semibold text-center transition-colors">
-                                Tinjau Detail Bounty
-                            </a>
-                        </div>
-                    `;
-                } else {
-                    heroSlot.innerHTML = `
-                        <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#047857] border border-emerald-200">
-                                Escrow Protection
-                            </span>
-                            <h2 class="font-heading font-bold text-lg text-[#0F172A]">Belum ada bounty terbuka saat ini</h2>
-                            <p class="text-sm text-slate-600">
-                                Klik Masuk &rarr; Akses Cepat Demo untuk mengisi data contoh secara otomatis, atau unggah proyek pertama Anda.
-                            </p>
-                            <a href="login.html" class="inline-block border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white rounded-lg py-2 px-4 text-sm font-semibold transition-colors">
-                                Masuk &amp; Muat Data Demo
-                            </a>
-                        </div>
-                    `;
-                }
-
-                if (home.experts.length) {
-                    document.getElementById("expertsShelf").innerHTML = home.experts
-                        .map((e) => marketplaceCardHtml("expert", e))
-                        .join("");
-                } else {
-                    renderEmptyShelf(
-                        "expertsShelf",
-                        "Belum ada Expert publik yang terdaftar.",
-                        "Klik tombol Masuk dengan akun Demo Expert atau daftar sebagai Expert untuk membangun reputasi Anda.",
-                        "login.html",
-                        "Masuk / Muat Data Demo"
-                    );
-                }
-
-                if (home.bounties.length) {
-                    document.getElementById("bountiesShelf").innerHTML = home.bounties
-                        .map((b) => marketplaceCardHtml("bounty", b))
-                        .join("");
-                } else {
-                    renderEmptyShelf(
-                        "bountiesShelf",
-                        "Belum ada bounty terbuka saat ini.",
-                        "Klik Masuk & pilih salah satu akun demo di login.html untuk mengisi 5 proyek contoh ke Firestore.",
-                        "login.html",
-                        "Masuk / Muat Data Demo"
-                    );
-                }
-            } catch (err) {
-                console.error(err);
-                renderEmptyShelf(
-                    "expertsShelf",
-                    "Gagal memuat data dari Firestore.",
-                    err.message || "Periksa apakah Firestore Database sudah dibuat dan firestore.rules sudah dipublish.",
-                    "login.html",
-                    "Buka Halaman Masuk"
-                );
-                renderEmptyShelf(
-                    "bountiesShelf",
-                    "Gagal memuat daftar bounty.",
-                    err.message || "Periksa koneksi dan Rules Cloud Firestore.",
-                    "login.html",
-                    "Buka Halaman Masuk"
-                );
-            }
+        watchAuthProfile((_user, profile) => {
+            renderPublicNavbar({ activePath: "index.html", userProfile: profile });
         });
     </script>
 </body>

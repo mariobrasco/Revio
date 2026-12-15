@@ -99,18 +99,21 @@ service cloud.firestore {
 
     // Review Results (UC-05, UC-06)
     match /review_results/{reviewId} {
-      allow read: if resource.data.review_status == 'Validated'
-        || (signedIn() && (
+      allow read: if resource.data.review_status == "Validated"
+        || (isSignedIn() && (
           resource.data.expert_id == request.auth.uid
+          || resource.data.developer_id == request.auth.uid
           || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
-          || hasRole('Admin')
+          || isAdmin()
         ));
-
-      allow create, update: if isActiveUser() && (
-        request.resource.data.expert_id == request.auth.uid
-        || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
-        || hasRole('Admin')
+      allow create: if isSignedIn()
+        && request.resource.data.expert_id == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.expert_id == request.auth.uid
+        || resource.data.developer_id == request.auth.uid
+        || isAdmin()
       );
+      allow delete: if isAdmin();
     }
 
     // Transactions Log (UC-16, FR-13)

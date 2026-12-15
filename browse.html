@@ -1,264 +1,421 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eksplorasi Marketplace &middot; Revio</title>
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Showcase Proyek &amp; Direktori Expert &middot; Revio</title>
+    <meta name="description" content="Telusuri proyek code review terbuka dengan dana escrow terjamin dan direktori Expert terverifikasi di Revio.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-white text-[#0F172A] min-h-screen flex flex-col font-sans">
-    <div id="firebaseSetupBanner"></div>
-    <div id="siteHeader"></div>
+<body>
+    <a href="#mainContent" class="rv-skip-link">Langsung ke daftar showcase</a>
 
-    <main class="flex-1">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
-                <div>
-                    <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Eksplorasi Marketplace</h1>
-                    <p id="browseSummaryText" class="mt-1 text-sm text-slate-600">Temukan Expert code reviewer terverifikasi dan permintaan bounty aktif di Revio.</p>
-                </div>
+    <div id="publicNavbarHost"></div>
 
-                <div class="flex items-center gap-3">
-                    <button type="button" id="openMobileFilterBtn" class="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A]">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
-                        </svg>
-                        Filter
-                    </button>
+    <main id="mainContent">
+        <!-- Editorial Header -->
+        <section style="padding:48px 0 36px;" data-enter>
+            <div class="rv-wrap space-y-6">
+                <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;" class="rv-stagger-1">
+                    <div style="max-width:56ch;">
+                        <h1 class="font-heading font-extrabold text-[#0F172A]" style="font-size:clamp(2rem,4.2vw,3.25rem);line-height:1.06;letter-spacing:-0.035em;">
+                            Showcase proyek terbuka &amp; direktori talenta
+                        </h1>
+                        <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                            Seluruh proyek di bawah ini memiliki dana escrow aktif. Tautan repositori privat hanya terbuka bagi Expert yang klaimnya disetujui.
+                        </p>
+                    </div>
 
-                    <div class="flex items-center gap-2">
-                        <label for="sortSelect" class="text-xs font-medium text-slate-500 hidden sm:inline">Urutkan:</label>
-                        <select id="sortSelect" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0F172A] focus:border-[#2563EB] focus:outline-none">
-                            <option value="terbaru">Terbaru</option>
-                            <option value="bounty">Bounty Terbesar</option>
-                            <option value="reputasi">Reputasi Tertinggi</option>
-                        </select>
+                    <!-- Mode Switcher: Proyek vs Expert -->
+                    <div role="tablist" aria-label="Pilih tampilan direktori" style="display:inline-flex;padding:4px;border-radius:9999px;background:var(--rv-stone);border:1px solid var(--rv-stone-border);">
+                        <button type="button" role="tab" id="tabProjects" aria-selected="true" class="rv-btn rv-btn-obsidian rv-btn-sm">Proyek Escrow</button>
+                        <button type="button" role="tab" id="tabExperts" aria-selected="false" class="rv-btn rv-btn-sm" style="background:transparent;color:var(--rv-ink);">Direktori Expert</button>
                     </div>
                 </div>
+
+                <!-- Search & Sort Controls -->
+                <form id="browseFilterForm" class="flex flex-col sm:flex-row gap-3 rv-stagger-2">
+                    <input id="browseSearchInput" type="search" placeholder="Cari judul proyek, keahlian, atau nama Expert…" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                    <select id="browseSortSelect" aria-label="Urutkan hasil" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#2563EB] focus:outline-none">
+                        <option value="recent">Terbaru</option>
+                        <option value="bounty">Bounty / Reputasi Tertinggi</option>
+                        <option value="oldest">Terlama</option>
+                    </select>
+                    <button type="submit" class="rv-btn rv-btn-obsidian rv-btn-sm">Terapkan Filter</button>
+                </form>
+
+                <!-- Skill Category Pills -->
+                <div id="skillFilterBar" class="flex flex-wrap items-center gap-2 rv-stagger-3"></div>
             </div>
+        </section>
 
-            <div id="activeFilterChips" class="mt-4 flex flex-wrap items-center gap-2 text-xs"></div>
+        <!-- Results Grid -->
+        <section style="padding:12px 0 88px;">
+            <div class="rv-wrap space-y-5">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <p id="browseCountLabel" class="text-xs font-bold text-slate-500 tabular-nums">Memuat data showcase…</p>
+                    <a href="register.html" class="text-xs font-bold text-[#2563EB] hover:underline">Publikasikan Proyek Baru &rarr;</a>
+                </div>
 
-            <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <aside class="hidden lg:block lg:col-span-3" id="desktopFilterSidebar"></aside>
-
-                <div class="lg:col-span-9 space-y-10">
-                    <section id="bountiesResultSection" class="hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <h2 class="font-heading font-bold text-xl text-[#0F172A]">Permintaan Review &amp; Bounty Terbuka</h2>
-                            <span class="text-xs text-slate-500 tabular-nums"><span id="bountiesCount">0</span> hasil</span>
-                        </div>
-                        <div id="bountiesGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
-                    </section>
-
-                    <section id="expertsResultSection" class="hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <h2 class="font-heading font-bold text-xl text-[#0F172A]">Expert Terverifikasi</h2>
-                            <span class="text-xs text-slate-500 tabular-nums"><span id="expertsCount">0</span> hasil</span>
-                        </div>
-                        <div id="expertsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"></div>
-                    </section>
-
-                    <div id="browseEmptyState" class="hidden rounded-2xl border border-dashed border-slate-300 bg-[#F8FAFC] p-10 text-center">
-                        <h2 class="font-heading font-bold text-lg text-[#0F172A]">Tidak ada hasil yang sesuai filter Anda</h2>
-                        <p class="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">Coba ubah kata kunci pencarian atau pilih kategori keahlian lain untuk melihat daftar Expert dan bounty yang tersedia.</p>
-                        <div class="mt-5 flex justify-center gap-3">
-                            <a href="browse.html" class="px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800">Reset Filter</a>
-                        </div>
-                    </div>
+                <div id="browseResultsHost">
+                    <div class="rv-light-card text-sm text-slate-500">Mengambil daftar proyek dan talenta dari Firestore…</div>
                 </div>
             </div>
-        </div>
+        </section>
     </main>
 
-    <!-- Mobile Filter Drawer -->
-    <div id="filterDrawer" class="hidden fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filter Marketplace">
-        <div id="filterDrawerBackdrop" class="fixed inset-0 bg-slate-900/40"></div>
-        <div class="fixed inset-y-0 right-0 w-80 max-w-full bg-white border-l border-slate-200 p-5 overflow-y-auto shadow-lg">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200">
-                <h3 class="font-heading font-bold text-base text-[#0F172A]">Filter Katalog</h3>
-                <button type="button" id="closeMobileFilterBtn" aria-label="Tutup filter" class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600">&times;</button>
-            </div>
-            <div id="mobileFilterHost" class="mt-5"></div>
-        </div>
-    </div>
-
-    <div id="siteFooter"></div>
+    <div id="publicFooterHost"></div>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { fetchMarketplaceBrowse } from "./js/services.js";
-        import { renderMarketplaceChrome, marketplaceCardHtml, consumeFlashToast } from "./js/ui.js";
-        import { SKILLS, escapeHtml } from "./js/domain.js";
+        import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import { SKILLS, escapeHtml, formatRupiah, formatDate, isPremiumActive } from "./js/domain.js";
+        import {
+            renderPublicNavbar,
+            renderPublicFooter,
+            statusChipHtml,
+            projectThumbnailHtml,
+            consumeFlashToast
+        } from "./js/ui.js";
+
+        consumeFlashToast();
+        renderPublicNavbar({ activePath: "browse.html", userProfile: null });
+        renderPublicFooter();
+
+        watchAuthProfile((_u, profile) => {
+            renderPublicNavbar({ activePath: "browse.html", userProfile: profile });
+        });
 
         const params = new URLSearchParams(window.location.search);
-        const state = {
-            q: params.get("q") || "",
-            cat: params.get("cat") || "all",
-            type: params.get("type") || "all",
-            sort: params.get("sort") || "terbaru",
-            premium: params.get("premium") === "1"
-        };
+        let activeTab = params.get("tab") === "experts" ? "experts" : "projects";
+        let selectedSkill = SKILLS.includes(params.get("skill")) ? params.get("skill") : "all";
+        let searchQuery = params.get("q") || "";
+        let sortBy = "recent";
 
-        function buildBrowseUrl(overrides = {}) {
-            const next = { ...state, ...overrides };
-            const u = new URLSearchParams();
-            if (next.q.trim()) u.set("q", next.q.trim());
-            if (next.cat && next.cat !== "all") u.set("cat", next.cat);
-            if (next.type && next.type !== "all") u.set("type", next.type);
-            if (next.sort && next.sort !== "terbaru") u.set("sort", next.sort);
-            if (next.premium) u.set("premium", "1");
-            const qs = u.toString();
-            return qs ? `browse.html?${qs}` : "browse.html";
+        let allProjects = [];
+        let allExperts = [];
+
+        const tabProjectsBtn = document.getElementById("tabProjects");
+        const tabExpertsBtn = document.getElementById("tabExperts");
+        const searchInput = document.getElementById("browseSearchInput");
+        const sortSelect = document.getElementById("browseSortSelect");
+
+        searchInput.value = searchQuery;
+
+        function syncTabStyles() {
+            const isProj = activeTab === "projects";
+            tabProjectsBtn.setAttribute("aria-selected", isProj ? "true" : "false");
+            tabExpertsBtn.setAttribute("aria-selected", !isProj ? "true" : "false");
+
+            if (isProj) {
+                tabProjectsBtn.className = "rv-btn rv-btn-obsidian rv-btn-sm";
+                tabProjectsBtn.style = "";
+                tabExpertsBtn.className = "rv-btn rv-btn-sm";
+                tabExpertsBtn.style = "background:transparent;color:var(--rv-ink);";
+            } else {
+                tabExpertsBtn.className = "rv-btn rv-btn-obsidian rv-btn-sm";
+                tabExpertsBtn.style = "";
+                tabProjectsBtn.className = "rv-btn rv-btn-sm";
+                tabProjectsBtn.style = "background:transparent;color:var(--rv-ink);";
+            }
         }
 
-        function buildFilterFormHtml(prefix) {
-            return `
-                <form data-filter-form="${prefix}" class="bg-white border border-slate-200 rounded-xl p-5 space-y-6 ${prefix === "desk" ? "sticky top-32" : ""}">
-                    <div>
-                        <label for="${prefix}_q" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Kata Kunci</label>
-                        <input id="${prefix}_q" name="q" type="search" value="${escapeHtml(state.q)}" placeholder="Nama, judul, atau skill…" class="w-full rounded-lg border border-slate-300 bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:bg-white focus:border-[#2563EB] focus:outline-none">
-                    </div>
+        function renderSkillPills() {
+            const host = document.getElementById("skillFilterBar");
+            const options = ["all", ...SKILLS];
+            host.innerHTML = options
+                .map((sk) => {
+                    const label = sk === "all" ? "Semua Kategori" : sk;
+                    const active = selectedSkill === sk;
+                    return `
+                        <button type="button" data-skill-pill="${escapeHtml(sk)}"
+                            class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${
+                                active
+                                    ? "bg-[#0F172A] text-white border-[#0F172A]"
+                                    : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
+                            }">
+                            ${escapeHtml(label)}
+                        </button>
+                    `;
+                })
+                .join("");
 
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Tipe Katalog</p>
-                        <div class="space-y-2 text-sm">
-                            ${[
-                                { val: "all", lbl: "Semua (Expert & Bounty)" },
-                                { val: "bounties", lbl: "Bounty Terbuka" },
-                                { val: "experts", lbl: "Expert Terverifikasi" }
-                            ].map((opt) => `
-                                <label class="flex items-center gap-2.5 cursor-pointer text-slate-700">
-                                    <input type="radio" name="type" value="${opt.val}" ${state.type === opt.val ? "checked" : ""} class="text-[#2563EB] focus:ring-[#2563EB]">
-                                    <span>${opt.lbl}</span>
-                                </label>
-                            `).join("")}
+            host.querySelectorAll("[data-skill-pill]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    selectedSkill = btn.getAttribute("data-skill-pill");
+                    renderSkillPills();
+                    renderList();
+                });
+            });
+        }
+
+        function toMillis(ts) {
+            if (!ts) return 0;
+            if (typeof ts.toMillis === "function") return ts.toMillis();
+            if (ts.seconds) return ts.seconds * 1000;
+            const parsed = Date.parse(ts);
+            return Number.isNaN(parsed) ? 0 : parsed;
+        }
+
+        function renderList() {
+            const host = document.getElementById("browseResultsHost");
+            const countLabel = document.getElementById("browseCountLabel");
+            const q = searchQuery.trim().toLowerCase();
+
+            if (activeTab === "projects") {
+                let list = allProjects.filter((p) => p.project_status === "Open" || p.project_status === "Completed");
+
+                if (selectedSkill !== "all") {
+                    list = list.filter((p) => p.skill_category === selectedSkill);
+                }
+                if (q) {
+                    list = list.filter(
+                        (p) =>
+                            String(p.title || "").toLowerCase().includes(q) ||
+                            String(p.description || "").toLowerCase().includes(q) ||
+                            String(p.skill_category || "").toLowerCase().includes(q) ||
+                            String(p.developer_name || "").toLowerCase().includes(q)
+                    );
+                }
+
+                list.sort((a, b) => {
+                    const premDiff = (isPremiumActive(b) ? 1 : 0) - (isPremiumActive(a) ? 1 : 0);
+                    if (premDiff !== 0) return premDiff;
+                    if (sortBy === "bounty") return Number(b.bounty_amount || 0) - Number(a.bounty_amount || 0);
+                    if (sortBy === "oldest") return toMillis(a.created_at) - toMillis(b.created_at);
+                    return toMillis(b.created_at) - toMillis(a.created_at);
+                });
+
+                countLabel.textContent = `Menampilkan ${list.length} proyek di showcase`;
+
+                if (!list.length) {
+                    host.innerHTML = `
+                        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+                            <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Tidak ada proyek yang cocok dengan filter Anda</h2>
+                            <p class="text-sm text-slate-600">Ubah kata kunci pencarian atau tampilkan semua kategori keahlian.</p>
+                            <button type="button" id="clearBrowseFilterBtn" class="rv-btn rv-btn-light rv-btn-sm">Reset Filter</button>
                         </div>
-                    </div>
+                    `;
+                    document.getElementById("clearBrowseFilterBtn")?.addEventListener("click", () => {
+                        selectedSkill = "all";
+                        searchQuery = "";
+                        searchInput.value = "";
+                        renderSkillPills();
+                        renderList();
+                    });
+                    return;
+                }
 
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Kategori Keahlian</p>
-                        <div class="space-y-2 text-sm">
-                            <label class="flex items-center gap-2.5 cursor-pointer text-slate-700">
-                                <input type="radio" name="cat" value="all" ${state.cat === "all" ? "checked" : ""} class="text-[#2563EB] focus:ring-[#2563EB]">
-                                <span>Semua Keahlian</span>
-                            </label>
-                            ${SKILLS.map((sk) => `
-                                <label class="flex items-center gap-2.5 cursor-pointer text-slate-700">
-                                    <input type="radio" name="cat" value="${escapeHtml(sk)}" ${state.cat === sk ? "checked" : ""} class="text-[#2563EB] focus:ring-[#2563EB]">
-                                    <span>${escapeHtml(sk)}</span>
-                                </label>
-                            `).join("")}
-                        </div>
-                    </div>
+                host.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        ${list
+                            .map((p) => {
+                                const encodedId = encodeURIComponent(p.id);
+                                const detailUrl = `project.html?id=${encodedId}#id=${encodedId}`;
 
-                    <div class="pt-2 border-t border-slate-100">
-                        <label class="flex items-center gap-2.5 cursor-pointer text-sm text-slate-700">
-                            <input type="checkbox" name="premium" value="1" ${state.premium ? "checked" : ""} class="rounded text-[#2563EB] focus:ring-[#2563EB]">
-                            <span>Hanya Bounty Visibilitas Premium</span>
-                        </label>
-                    </div>
+                                return `
+                            <article class="rv-light-card ${isPremiumActive(p) ? "border-amber-400" : ""} flex flex-col justify-between">
+                                <div class="space-y-3.5">
+                                    <a href="${detailUrl}" data-save-project-id="${escapeHtml(p.id)}" class="block">
+                                        ${projectThumbnailHtml(p)}
+                                    </a>
 
-                    <div class="flex gap-2">
-                        <button type="submit" class="flex-1 rounded-lg bg-[#0F172A] text-white py-2 px-3 text-sm font-semibold hover:bg-slate-800 transition-colors">Terapkan</button>
-                        <a href="browse.html" class="rounded-lg border border-slate-300 text-slate-700 py-2 px-3 text-sm font-semibold hover:bg-slate-50 transition-colors">Reset</a>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        ${statusChipHtml(p.skill_category || "Software", "info")}
+                                        ${
+                                            p.project_status === "Completed"
+                                                ? statusChipHtml("Audit Tervalidasi", "emerald")
+                                                : statusChipHtml("Escrow Terbuka", "emerald")
+                                        }
+                                        ${isPremiumActive(p) ? statusChipHtml("Prioritas", "amber") : ""}
+                                    </div>
+
+                                    <div>
+                                        <h2 class="font-heading font-extrabold text-lg text-[#0F172A] line-clamp-2">
+                                            <a href="${detailUrl}" data-save-project-id="${escapeHtml(p.id)}" class="hover:underline">
+                                                ${escapeHtml(p.title)}
+                                            </a>
+                                        </h2>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            oleh ${escapeHtml(p.developer_name || "Developer")} &middot; ${escapeHtml(formatDate(p.created_at))}
+                                        </p>
+                                    </div>
+
+                                    <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                                        ${escapeHtml(p.description || "Menunggu ulasan arsitektur, kualitas kode, dan rekomendasi perbaikan.")}
+                                    </p>
+                                </div>
+
+                                <div class="mt-5 pt-4 border-t border-slate-100 space-y-3">
+                                    <div class="flex items-baseline justify-between">
+                                        <span class="text-xs font-semibold text-slate-500">Bounty Escrow</span>
+                                        <span class="font-heading font-extrabold text-lg text-[#B45309] tabular-nums">${formatRupiah(p.bounty_amount)}</span>
+                                    </div>
+
+                                    <a href="${detailUrl}" data-save-project-id="${escapeHtml(p.id)}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">
+                                        Lihat Detail Proyek
+                                    </a>
+                                </div>
+                            </article>
+                        `;
+                            })
+                            .join("")}
                     </div>
-                </form>
+                `;
+
+                host.querySelectorAll("[data-save-project-id]").forEach((link) => {
+                    link.addEventListener("click", () => {
+                        const pid = link.getAttribute("data-save-project-id");
+                        if (pid) {
+                            sessionStorage.setItem("revio_last_project_id", pid);
+                        }
+                    });
+                });
+
+                return;
+            }
+
+            // Tab: Direktori Expert
+            let experts = allExperts.filter((u) => u.role === "Expert" && u.portfolio_public !== false);
+            if (selectedSkill !== "all") {
+                experts = experts.filter((u) => Array.isArray(u.skills) && u.skills.includes(selectedSkill));
+            }
+            if (q) {
+                experts = experts.filter(
+                    (u) =>
+                        String(u.name || "").toLowerCase().includes(q) ||
+                        String(u.portfolio_headline || "").toLowerCase().includes(q) ||
+                        String(u.portfolio_bio || "").toLowerCase().includes(q) ||
+                        (Array.isArray(u.skills) && u.skills.some((s) => s.toLowerCase().includes(q)))
+                );
+            }
+
+            experts.sort((a, b) => {
+                if (sortBy === "bounty") return Number(b.reputation_score || 0) - Number(a.reputation_score || 0);
+                if (sortBy === "oldest") return toMillis(a.created_at) - toMillis(b.created_at);
+                return Number(b.reputation_score || 0) - Number(a.reputation_score || 0);
+            });
+
+            countLabel.textContent = `Menampilkan ${experts.length} Expert terkurasi`;
+
+            if (!experts.length) {
+                host.innerHTML = `
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+                        <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Belum ada Expert yang sesuai kriteria pencarian</h2>
+                        <p class="text-sm text-slate-600">Pilih kategori keahlian lain atau tampilkan seluruh direktori talenta.</p>
+                        <button type="button" id="clearExpertFilterBtn" class="rv-btn rv-btn-light rv-btn-sm">Reset Filter</button>
+                    </div>
+                `;
+                document.getElementById("clearExpertFilterBtn")?.addEventListener("click", () => {
+                    selectedSkill = "all";
+                    searchQuery = "";
+                    searchInput.value = "";
+                    renderSkillPills();
+                    renderList();
+                });
+                return;
+            }
+
+            host.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    ${experts
+                        .map((ex) => {
+                            const skills = Array.isArray(ex.skills) ? ex.skills : [];
+                            const encodedExId = encodeURIComponent(ex.id);
+                            return `
+                            <article class="rv-light-card flex flex-col justify-between space-y-4">
+                                <div class="space-y-3">
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">
+                                                <a href="expert.html?id=${encodedExId}#id=${encodedExId}" class="hover:underline">${escapeHtml(ex.name)}</a>
+                                            </h2>
+                                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(ex.portfolio_headline || "Code Reviewer Terverifikasi")}</p>
+                                        </div>
+                                        ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${skills.map((s) => `<span class="text-xs font-semibold text-[#0F172A] bg-[#EFECE6] px-2.5 py-1 rounded-full">${escapeHtml(s)}</span>`).join("")}
+                                    </div>
+
+                                    <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                                        ${escapeHtml(ex.portfolio_bio || "Portofolio audit kode tervalidasi tersedia untuk ditinjau Developer dan Perusahaan.")}
+                                    </p>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100 flex gap-2">
+                                    <a href="expert.html?id=${encodedExId}#id=${encodedExId}" class="rv-btn rv-btn-obsidian rv-btn-sm flex-1">Buka Profil</a>
+                                    <a href="portfolio.html?id=${encodedExId}#id=${encodedExId}" target="_blank" class="rv-btn rv-btn-light rv-btn-sm">CV / PDF</a>
+                                </div>
+                            </article>
+                        `;
+                        })
+                        .join("")}
+                </div>
             `;
         }
 
-        function renderActiveChips() {
-            const host = document.getElementById("activeFilterChips");
-            const chips = [];
-            if (state.q) chips.push(`<a href="${buildBrowseUrl({ q: "" })}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#0F172A] hover:border-slate-400">Kata kunci: "${escapeHtml(state.q)}" &times;</a>`);
-            if (state.type !== "all") chips.push(`<a href="${buildBrowseUrl({ type: "all" })}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#0F172A] hover:border-slate-400">Tipe: ${state.type === "bounties" ? "Bounty Terbuka" : "Expert Terverifikasi"} &times;</a>`);
-            if (state.cat !== "all") chips.push(`<a href="${buildBrowseUrl({ cat: "all" })}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[#0F172A] hover:border-slate-400">Keahlian: ${escapeHtml(state.cat)} &times;</a>`);
-            if (state.premium) chips.push(`<a href="${buildBrowseUrl({ premium: false })}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFFBEB] border border-amber-200 text-[#B45309]">Visibilitas Premium &times;</a>`);
-
-            host.innerHTML = chips.length
-                ? `<span class="text-slate-500 font-medium">Filter aktif:</span>` + chips.join("") + `<a href="browse.html" class="text-[#2563EB] font-semibold hover:underline ml-1">Reset semua</a>`
-                : "";
-        }
-
-        renderMarketplaceChrome({ searchQuery: state.q, activeCategory: state.cat, activeType: state.type, isPremium: state.premium });
-        consumeFlashToast();
-
-        document.getElementById("desktopFilterSidebar").innerHTML = buildFilterFormHtml("desk");
-        document.getElementById("mobileFilterHost").innerHTML = buildFilterFormHtml("mob");
-        renderActiveChips();
-
-        document.querySelectorAll("[data-filter-form]").forEach((form) => {
-            form.addEventListener("submit", (e) => {
-                e.preventDefault();
-                const fd = new FormData(form);
-                window.location.href = buildBrowseUrl({
-                    q: String(fd.get("q") || ""),
-                    type: String(fd.get("type") || "all"),
-                    cat: String(fd.get("cat") || "all"),
-                    premium: fd.get("premium") === "1"
-                });
-            });
+        tabProjectsBtn.addEventListener("click", () => {
+            activeTab = "projects";
+            syncTabStyles();
+            renderList();
         });
 
-        const sortSelect = document.getElementById("sortSelect");
-        sortSelect.value = state.sort;
+        tabExpertsBtn.addEventListener("click", () => {
+            activeTab = "experts";
+            syncTabStyles();
+            renderList();
+        });
+
+        document.getElementById("browseFilterForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            searchQuery = searchInput.value;
+            sortBy = sortSelect.value;
+            renderList();
+        });
+
         sortSelect.addEventListener("change", () => {
-            window.location.href = buildBrowseUrl({ sort: sortSelect.value });
+            sortBy = sortSelect.value;
+            renderList();
         });
 
-        const fDrawer = document.getElementById("filterDrawer");
-        document.getElementById("openMobileFilterBtn")?.addEventListener("click", () => fDrawer.classList.remove("hidden"));
-        document.getElementById("closeMobileFilterBtn")?.addEventListener("click", () => fDrawer.classList.add("hidden"));
-        document.getElementById("filterDrawerBackdrop")?.addEventListener("click", () => fDrawer.classList.add("hidden"));
-
-        watchAuthProfile(async (_fbUser, profile) => {
-            renderMarketplaceChrome({
-                userProfile: profile,
-                searchQuery: state.q,
-                activeCategory: state.cat,
-                activeType: state.type,
-                isPremium: state.premium
-            });
+        async function initBrowse() {
+            syncTabStyles();
+            renderSkillPills();
 
             if (!isFirebaseConfigured()) {
-                document.getElementById("browseSummaryText").textContent = "Firebase belum dikonfigurasi pada js/firebase-config.js.";
-                document.getElementById("browseEmptyState").classList.remove("hidden");
+                document.getElementById("browseCountLabel").textContent = "Firebase belum dikonfigurasi";
+                document.getElementById("browseResultsHost").innerHTML = `
+                    <div class="rv-light-card text-sm text-slate-600">
+                        Isi kredensial pada <code>js/firebase-config.js</code> untuk menampilkan data proyek dan Expert secara langsung.
+                    </div>
+                `;
                 return;
             }
 
             try {
-                const { experts, bounties } = await fetchMarketplaceBrowse(state);
-                const bntSec = document.getElementById("bountiesResultSection");
-                const expSec = document.getElementById("expertsResultSection");
-                const empty = document.getElementById("browseEmptyState");
-
-                if (bounties.length > 0) {
-                    bntSec.classList.remove("hidden");
-                    document.getElementById("bountiesCount").textContent = String(bounties.length);
-                    document.getElementById("bountiesGrid").innerHTML = bounties.map((b) => marketplaceCardHtml("bounty", b)).join("");
-                } else {
-                    bntSec.classList.add("hidden");
-                }
-
-                if (experts.length > 0) {
-                    expSec.classList.remove("hidden");
-                    document.getElementById("expertsCount").textContent = String(experts.length);
-                    document.getElementById("expertsGrid").innerHTML = experts.map((e) => marketplaceCardHtml("expert", e)).join("");
-                } else {
-                    expSec.classList.add("hidden");
-                }
-
-                empty.classList.toggle("hidden", !(experts.length === 0 && bounties.length === 0));
+                const [projSnap, userSnap] = await Promise.all([
+                    getDocs(collection(db, "projects")),
+                    getDocs(collection(db, "users"))
+                ]);
+                allProjects = projSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                allExperts = userSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                renderList();
             } catch (err) {
-                console.error(err);
-                document.getElementById("browseSummaryText").textContent = err.message || "Gagal memuat katalog.";
-                document.getElementById("browseEmptyState").classList.remove("hidden");
+                document.getElementById("browseResultsHost").innerHTML = `
+                    <div class="rv-light-card text-sm text-rose-700">Gagal memuat showcase: ${escapeHtml(err.message)}</div>
+                `;
             }
-        });
+        }
+
+        initBrowse();
     </script>
 </body>
 </html>

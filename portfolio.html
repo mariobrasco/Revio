@@ -1,150 +1,163 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-type="software">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dokumen Portofolio &middot; Revio</title>
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Dokumen CV &amp; Portofolio Audit &middot; Revio</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans">
-    <div id="firebaseSetupBanner"></div>
-
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 noprint">
-            <div>
-                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Dokumen Portofolio Talenta</h1>
-                <p class="mt-1 text-sm text-slate-600">Rekam jejak resmi code review tervalidasi di platform Revio.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5" id="paperActions">
-                <a href="browse.html?type=experts" id="backLink" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]">Kembali</a>
-                <button type="button" id="printBtn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]">Cetak / Simpan PDF</button>
+<body class="bg-[#F8FAFC] text-[#0F172A]">
+    <header class="noprint" style="background:var(--rv-obsidian);color:#FFFFFF;padding:14px 20px;border-bottom:1px solid #27272A;">
+        <div class="rv-wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <a href="index.html" class="rv-brand-mark" style="color:#FFFFFF;font-size:18px;">
+                <span class="rv-brand-badge" style="background:#FFFFFF;color:#0D0D0E;">&lt;/&gt;</span>
+                <span>revio &middot; verified cv</span>
+            </a>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;" id="cvToolbarActions">
+                <button type="button" onclick="window.print()" class="rv-btn rv-btn-cobalt rv-btn-sm">Cetak / Simpan PDF</button>
             </div>
         </div>
+    </header>
 
-        <div id="paperHost" class="paper">
-            <p class="text-sm text-slate-500">Memuat dokumen portofolio resmi…</p>
+    <main style="padding:36px 16px 72px;">
+        <div id="portfolioSheetHost" style="max-width:860px;margin:0 auto;">
+            <div class="rv-light-card text-sm text-slate-500">Menyusun dokumen portofolio terverifikasi…</div>
         </div>
-    </div>
+    </main>
 
     <script type="module">
-        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { fetchExpertDetail } from "./js/services.js";
-        import { escapeHtml, formatDate, depthScore, depthLabel, problemCount } from "./js/domain.js";
+        import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { db, isFirebaseConfigured } from "./js/firebase.js";
+        import { escapeHtml, formatDate, depthScore } from "./js/domain.js";
+        import { statusChipHtml } from "./js/ui.js";
 
-        const expertId = new URLSearchParams(window.location.search).get("id");
-        document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+        async function renderCvSheet() {
+            const host = document.getElementById("portfolioSheetHost");
+            const actionsHost = document.getElementById("cvToolbarActions");
 
-        if (expertId) {
-            document.getElementById("backLink").href = `expert.html?id=${encodeURIComponent(expertId)}`;
-        }
+            const searchId = new URLSearchParams(window.location.search).get("id");
+            const hashId = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("id");
+            const cachedId = sessionStorage.getItem("revio_last_expert_id");
+            const expertId = searchId || hashId || cachedId;
 
-        function renderError(msg) {
-            document.getElementById("paperHost").innerHTML = `
-                <div class="text-center py-8">
-                    <h1>${escapeHtml(msg)}</h1>
-                    <p class="pc">Pastikan ID Expert valid dan portofolio berstatus publik.</p>
-                </div>
-            `;
-        }
-
-        watchAuthProfile(async (_fbUser, profile) => {
-            if (!isFirebaseConfigured()) {
-                renderError("Firebase belum dikonfigurasi pada js/firebase-config.js.");
+            if (!expertId || !isFirebaseConfigured()) {
+                host.innerHTML = `<div class="rv-light-card text-sm text-slate-600">Parameter ID Expert tidak valid atau Firebase belum dikonfigurasi.</div>`;
                 return;
             }
-            if (!expertId) {
-                renderError("ID Expert tidak ditemukan.");
-                return;
-            }
+
+            sessionStorage.setItem("revio_last_expert_id", expertId);
 
             try {
-                const { expert, reviews, canViewPrivateContact } = await fetchExpertDetail(expertId, profile);
-                document.title = `Dokumen Portofolio · ${expert.name}`;
-
-                const actionsHost = document.getElementById("paperActions");
-                if (canViewPrivateContact && profile?.role === "Perusahaan" && !actionsHost.querySelector('[data-act="mail"]')) {
-                    const mailBtn = document.createElement("a");
-                    mailBtn.href = `mailto:${expert.contact_email || expert.email}`;
-                    mailBtn.setAttribute("data-act", "mail");
-                    mailBtn.className = "px-4 py-2 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800";
-                    mailBtn.textContent = "Hubungi Talenta";
-                    actionsHost.insertBefore(mailBtn, document.getElementById("printBtn"));
-                }
-                if (canViewPrivateContact && expert.portfolio_file && !actionsHost.querySelector('[data-act="pdf"]')) {
-                    const pdfBtn = document.createElement("a");
-                    pdfBtn.href = expert.portfolio_file;
-                    pdfBtn.target = "_blank";
-                    pdfBtn.rel = "noopener noreferrer";
-                    pdfBtn.setAttribute("data-act", "pdf");
-                    pdfBtn.className = "px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-[#0F172A] hover:border-[#0F172A]";
-                    pdfBtn.textContent = "Lampiran PDF";
-                    actionsHost.insertBefore(pdfBtn, document.getElementById("printBtn"));
+                const snap = await getDoc(doc(db, "users", expertId));
+                if (!snap.exists()) {
+                    host.innerHTML = `<div class="rv-light-card text-sm text-slate-600">Data Expert tidak ditemukan.</div>`;
+                    return;
                 }
 
-                const avgDepthScore = reviews.length
-                    ? Math.round(reviews.reduce((sum, r) => sum + depthScore(r), 0) / reviews.length)
-                    : 0;
-                const totalProblems = reviews.reduce((sum, r) => sum + problemCount(r), 0);
+                const ex = { id: snap.id, ...snap.data() };
+                const encodedId = encodeURIComponent(ex.id);
+                document.title = `CV & Portofolio Audit — ${ex.name}`;
 
-                const contactParts = [];
-                if (canViewPrivateContact) {
-                    contactParts.push(`Email: ${escapeHtml(expert.contact_email || expert.email)}`);
-                    if (expert.contact_phone) contactParts.push(`Telepon: ${escapeHtml(expert.contact_phone)}`);
-                } else {
-                    contactParts.push("Kontak langsung khusus Perusahaan berlangganan aktif");
-                }
-                if (expert.portfolio_link) contactParts.push(escapeHtml(expert.portfolio_link));
+                const backBtn = document.createElement("a");
+                backBtn.href = `expert.html?id=${encodedId}#id=${encodedId}`;
+                backBtn.className = "rv-btn rv-btn-ghost-dark rv-btn-sm";
+                backBtn.textContent = "← Kembali ke Profil";
+                actionsHost.prepend(backBtn);
 
-                document.getElementById("paperHost").innerHTML = `
-                    <div class="ph">
-                        <h1>${escapeHtml(expert.name.toUpperCase())}</h1>
-                        <div>${escapeHtml(expert.portfolio_headline || "Code Reviewer Terverifikasi · Revio")}</div>
-                        <div class="pc">${contactParts.join(" · ")}</div>
-                    </div>
+                const revSnap = await getDocs(
+                    query(
+                        collection(db, "review_results"),
+                        where("expert_id", "==", ex.id),
+                        where("review_status", "==", "Validated")
+                    )
+                );
 
-                    <h4>Profil Singkat</h4>
-                    <p>${escapeHtml(expert.portfolio_bio || "Reviewer kode terverifikasi yang aktif memberikan audit kualitas perangkat lunak di platform Revio.")}</p>
-
-                    <h4>Keahlian Teknis</h4>
-                    <p>${escapeHtml((expert.skills || []).join(" · ") || "-")}</p>
-
-                    <h4>Ringkasan Kinerja</h4>
-                    <table>
-                        <tr><td>Skor reputasi</td><td><b>${Number(expert.reputation_score || 0)}</b></td></tr>
-                        <tr><td>Review tervalidasi</td><td><b>${reviews.length}</b></td></tr>
-                        <tr><td>Rata-rata kedalaman review</td><td><b>${avgDepthScore}/100</b></td></tr>
-                        <tr><td>Total masalah teridentifikasi</td><td><b>${totalProblems}</b></td></tr>
-                    </table>
-
-                    <h4>Riwayat Review Tervalidasi</h4>
-                    ${
-                        reviews.length
-                            ? reviews
-                                  .map((rev, idx) => {
-                                      const sc = depthScore(rev);
-                                      return `
-                                <div class="pi">
-                                    <b>${idx + 1}. ${escapeHtml(rev.project?.title || "Proyek Tervalidasi")}</b> — ${escapeHtml(rev.project?.skill_category || "-")}, ${escapeHtml(formatDate(rev.validated_date))}<br>
-                                    <i>Kualitas review: ${escapeHtml(depthLabel(rev))} (${sc}/100) · ${problemCount(rev)} masalah teridentifikasi</i>
-                                    ${rev.comment ? `<p><u>Komentar:</u> ${escapeHtml(rev.comment)}</p>` : ""}
-                                    ${rev.improvement_suggestion ? `<p><u>Saran perbaikan:</u> ${escapeHtml(rev.improvement_suggestion)}</p>` : ""}
-                                </div>
-                            `;
-                                  })
-                                  .join("")
-                            : `<p>Belum ada review tervalidasi.</p>`
+                const hiddenIds = Array.isArray(ex.hidden_review_ids) ? ex.hidden_review_ids : [];
+                const reviews = [];
+                for (const d of revSnap.docs) {
+                    if (hiddenIds.includes(d.id)) continue;
+                    const item = { id: d.id, ...d.data() };
+                    if (item.project_id) {
+                        const pSnap = await getDoc(doc(db, "projects", item.project_id));
+                        if (pSnap.exists()) item.project = { id: pSnap.id, ...pSnap.data() };
                     }
+                    reviews.push(item);
+                }
 
-                    <div class="pf">Dokumen portofolio dihasilkan melalui platform Revio · ${escapeHtml(formatDate(new Date()))}</div>
+                const skills = Array.isArray(ex.skills) ? ex.skills : [];
+
+                host.innerHTML = `
+                    <article style="background:#FFFFFF;border:1px solid var(--rv-stone-border);border-radius:20px;padding:36px;" class="space-y-8">
+                        <div style="border-bottom:2px solid var(--rv-obsidian);padding-bottom:24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;">
+                            <div class="space-y-2">
+                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">${escapeHtml(ex.name)}</h1>
+                                <p class="text-sm font-semibold text-slate-700">${escapeHtml(ex.portfolio_headline || "Verified Code Reviewer · Revio")}</p>
+                                <div style="display:flex;flex-wrap:wrap;gap:12px;" class="text-xs text-slate-600 pt-1">
+                                    <span>Email: <strong>${escapeHtml(ex.contact_email || ex.email)}</strong></span>
+                                    ${skills.length ? `<span>Keahlian: <strong>${escapeHtml(skills.join(", "))}</strong></span>` : ""}
+                                </div>
+                            </div>
+
+                            <div style="text-align:right;" class="space-y-1">
+                                <span class="font-mono text-xs font-bold text-[#047857] block">VERIFIED BY REVIO</span>
+                                <span class="font-heading font-extrabold text-xl text-[#0F172A] tabular-nums block">Skor Reputasi: ${Number(ex.reputation_score || 0)}</span>
+                                <span class="text-xs text-slate-500 tabular-nums block">${reviews.length} Audit Tervalidasi</span>
+                            </div>
+                        </div>
+
+                        ${
+                            ex.portfolio_file
+                                ? `
+                            <div class="space-y-3">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                    <h2 class="font-heading font-extrabold text-sm uppercase tracking-wider text-slate-500">Dokumen CV / Portofolio Terlampir</h2>
+                                    <a href="${escapeHtml(ex.portfolio_file)}" download="${escapeHtml(ex.portfolio_file_name || "Portofolio_Expert.pdf")}" class="text-xs font-bold text-[#2563EB] hover:underline">Unduh File PDF</a>
+                                </div>
+                                <iframe src="${escapeHtml(ex.portfolio_file)}" title="Dokumen CV PDF" class="rv-pdf-viewer"></iframe>
+                            </div>
+                        `
+                                : `<div class="rounded-xl border border-slate-200 bg-[#F7F5F2] p-4 text-xs text-slate-600">
+                                    Expert belum mengunggah lampiran file PDF CV/Portofolio terpisah.
+                                   </div>`
+                        }
+
+                        <div class="space-y-4 pt-2 border-t border-slate-200">
+                            <h2 class="font-heading font-extrabold text-sm uppercase tracking-wider text-slate-500">Rekam Jejak Audit Kode Tervalidasi</h2>
+                            ${
+                                reviews.length
+                                    ? reviews
+                                          .map(
+                                              (r) => `
+                                        <div style="border:1px solid var(--rv-stone-border);border-radius:14px;padding:18px;background:var(--rv-alabaster);" class="space-y-2.5">
+                                            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+                                                <strong class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(r.project?.title || "Proyek Tervalidasi")}</strong>
+                                                ${statusChipHtml(`Depth Score ${depthScore(r)}/100`, "emerald")}
+                                            </div>
+                                            <p class="text-xs text-slate-500">
+                                                Bidang: ${escapeHtml(r.project?.skill_category || "Software")} &middot; Divalidasi ${escapeHtml(formatDate(r.validated_at || r.created_at))}
+                                            </p>
+                                            <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(r.comment || "-")}</p>
+                                        </div>
+                                    `
+                                          )
+                                          .join("")
+                                    : `<p class="text-xs text-slate-500">Belum ada audit tervalidasi yang dilampirkan.</p>`
+                            }
+                        </div>
+                    </article>
                 `;
             } catch (err) {
-                renderError(err.message || "Gagal memuat dokumen portofolio.");
+                host.innerHTML = `<div class="rv-light-card text-sm text-rose-700">Gagal memuat dokumen portofolio: ${escapeHtml(err.message)}</div>`;
             }
-        });
+        }
+
+        renderCvSheet();
     </script>
 </body>
 </html>

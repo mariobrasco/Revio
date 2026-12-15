@@ -3,19 +3,25 @@
     "public": ".",
     "ignore": [
       "firebase.json",
+      "DESIGN.md",
       "**/.*",
-      "**/node_modules/**",
-      "firestore.rules",
-      "firestore.indexes.json",
-      "storage.rules",
-      "README.md"
+      "**/node_modules/**"
+    ],
+    "cleanUrls": false,
+    "trailingSlash": false,
+    "headers": [
+      {
+        "source": "**/*.@(css|js|svg)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600, must-revalidate"
+          }
+        ]
+      }
     ]
   },
   "firestore": {
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
-  "storage": {
-    "rules": "storage.rules"
+    "rules": "firestore.rules"
   }
 }
