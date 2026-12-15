@@ -1,0 +1,3801 @@
+SEQUENCE DIAGRAM UC-01
+1. Selected Use Case
+UC-01 : Mengunggah Proyek
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-01
+Use Case Name
+  Mengunggah Proyek
+Primary Actor
+Developer
+Goal
+Developer mengunggah proyek yang dimilikinya melalui sistem.
+Precondition
+Developer telah login dan memiliki akun Revio yang aktif.
+Trigger
+Developer memilih fitur “Mengunggah Proyek” pada halaman utama.
+Main Flow
+Developer memilih fitur Mengunggah Proyek
+Sistem menampilkan fitur unggah proyek.
+Developer memasukkan judul proyek, tautan repository, tautan cloud sandbox, dan nominal dana bounty.
+Sistem menahan dana imbalan (bounty) pada sistem escrow atau rekening bersama. 
+Sistem menampilkan pesan validasi status unggahan proyek.
+Alternative Flow 
+Jika proyek tidak berhasil terunggah:
+Sistem menampilkan pesan “Gagal mengunggah proyek”. Developer dapat mengulang mengunggah proyek kembali.
+Exception
+Terdapat data yang kosong:
+Sistem menampilkan peringatan pada kolom yang kosong.
+Postcondition
+Proyek berhasil terunggah dengan status berhasil.
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Memasukkan data proyek beserta nominal bounty dan mengonfirmasi penguncian dana.
+2
+ProjectPage
+Boundary
+Menampilkan formulir unggah, rincian tagihan, dan pesan hasil proses.
+3
+ProjectController
+Control
+Mengatur validasi, penguncian dana bounty, dan penyimpanan proyek.
+4
+Project
+Entity
+Memvalidasi data proyek, mengunci dana (lockBounty), dan menyimpan proyek (saveProject).
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Developer
+ProjectPage
+selectUploadProject()
+Membuka fitur unggah.
+2
+ProjectPage
+ProjectController
+submitProjectData()
+Mengirim data proyek beserta nominal bounty.
+3
+ProjectController
+Project
+validateData()
+Memvalidasi data proyek.
+4
+Proyek
+ProjectController
+dataValid
+Mengembalikan hasil validasi.
+5
+ProjectControll er
+ProjectPage
+showPaymentDetails()
+Menampilkan rincian tagihan bounty
+6
+Developer
+ProjectPage
+confirmPayment()
+Menerima penguncian dana bounty
+7
+ProjectPage
+ProjectController
+processPaymentConfirmation()
+Memproses transaksi apabila penguncian membutuhkan proses pembayaran.
+8
+ProjectController
+Project
+lockBounty()
+Mengunci dana bounty.
+9
+Project
+ProjectController
+bountyLocked
+Mengonfirmasi dana bounty terkunci.
+10
+ProjectController
+Project
+saveProject()
+Menyimpan data proyek..
+11
+Project
+ProjectController
+projectSaved
+Mengonfirmasi proyek tersimpan.
+12
+ProjectController
+ProjectPage
+displayUploadStatus()
+Menampilkan hasil unggahan.
+13
+ProjectPage
+Developer
+ showConfirmation()
+Memberi tahu hasil proses kepada Developer.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ProjectController
+Project
+dataValid
+Menentukan apakah data bisa disimpan.
+2
+ProjectController
+Project
+projectSaved
+Memastikan proyek berhasil disimpan.
+3
+ProjectController
+Project
+bountyLocked
+Memastikan dana bounty terkunci.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Kelengkapan data
+[Data Kosong]
+[Data Lengkap]
+alt
+Menentukan apakah validasi dapat dilanjutkan.
+Penyimpanan proyek
+[Gagal]
+[Berhasil]
+alt
+Menangani hasil penyimpanan.
+Penguncian bounty
+[Gagal]
+[Berhasil]
+alt
+Memastikan dana sesuai alur escrow.
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Developer → ProjectPage: selectUploadProject()
+2
+ProjectPage→ ProjectController: submitProjectData()
+3
+ProjectController→ Project: validateData()
+4
+Project→ ProjectController: dataValid
+5
+alt[Data Kosong]: ProjectController→ ProjectPage: displayUpUploadStatus(“Failed”)
+6
+alt[Data Lengkap]: ProjectController→ Project: showPaymentDetails()
+7
+Developer→ ProjectPage: confirmPayment()
+8
+ProjectPage → ProjectController: processPaymentConfirmation()
+9
+ProjectController → Project: lockBounty()
+10
+Project → ProjectController: bountyLocked
+11
+alt [Gagal Kunci]: ProjectController → ProjectPage: displayUploadStatus("Failed")
+12
+alt [Berhasil Kunci]: ProjectController → Project: saveProject()
+13
+Project → ProjectController: projectSaved
+14
+alt [Gagal Simpan]: ProjectController → ProjectPage: displayUploadStatus("Failed")
+15
+alt [Berhasil Simpan]: ProjectController → ProjectPage: displayUploadStatus("Success")
+16
+ProjectPage → Developer: showConfirmation()
+
+  
+8. Rough Sequence Diagram
+Developer → ProjectPage: selectUploadProject().
+ProjectPage → ProjectController: submitProjectData().
+ProjectController→ Project: validateData().
+Project→ ProjectController: dataValid.
+alt[Data Kosong]: ProjectController→ ProjectPage: displayUpUploadStatus(“Failed”).
+alt[Data Lengkap]: ProjectController→ Project: showPaymentDetails() 
+→ Developer→ ProjectPage: confirmPayment() 
+→ ProjectPage → ProjectController: processPaymentConfirmation() 
+→ ProjectController → Project: lockBounty() 
+→ Project → ProjectController: bountyLocked
+alt [Gagal Kunci]: ProjectController → ProjectPage: displayUploadStatus("Failed").
+alt [Berhasil Kunci]: ProjectController → Project: saveProject() → Project → ProjectController: projectSaved
+alt [Gagal Simpan]: ProjectController → ProjectPage: displayUploadStatus("Failed").
+alt [Berhasil Simpan]: ProjectController → ProjectPage: displayUploadStatus("Success") → ProjectPage → Developer: showConfirmation().
+
+9. Final UML Sequence Diagram
+
+
+
+SEQUENCE DIAGRAM UC-02
+1. Selected Use Case
+UC-02 : Melihat Showcase Proyek
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-02
+Use Case Name
+Melihat Showcase Proyek
+Primary Actor
+Expert
+Goal
+Memungkinkan Expert untuk melihat proyek yang telah diunggah oleh Developer pada halaman utama showcase agar dapat memilih proyek yang ingin direview.
+Precondition
+Expert telah login dan memiliki akun Revio yang aktif.
+Trigger
+Expert memilih menu Showcase pada sistem.
+Main Flow
+1.  	Expert memilih menu Showcase.
+2.  	Sistem menampilkan proyek yang telah diunggah oleh Developer dan sesuai dengan keahlian Expert tersebut.
+3.  	Expert melihat informasi mengenai proyek tersebut.
+Alternative Flow
+Tidak ada proyek yang sesuai dengan keahlian Expert:
+Sistem menampilkan pesan “Tidak ada proyek yang sesuai dengan keahlian Anda saat ini”.
+Exception
+Sistem gagal memuat data dari database:
+Sistem menampilkan pesan “Gagal memuat showcase”.
+Postcondition
+Expert berhasil melihat informasi proyek yang sesuai dengan keahliannya di Showcase.
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Expert
+Actor
+Memilih menu Showcase dan melihat daftar proyek.
+2
+ShowcasePage
+Boundary
+Menampilkan daftar proyek dan pesan sistem.
+3
+ShowcaseController
+Control
+Mengatur logika pemuatan dan showcase.
+4
+Project
+Entity
+menyediakan daftar proyek yang sesuai dengan keahlian Expert (getProjectList).
+5
+Expert 
+Entity 
+Menyediakan data keahlian (getSkills) untuk keperluan filter.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+Expert
+ShowcasePage
+selectShowcaseMenu()
+Membuka menu Showcase.
+2
+ShowcasePage
+ShowcaseController
+requestShowcase()
+Mengambil data keahlian Expert untuk filter.
+3
+ShowcaseController
+Expert 
+getSkills()
+Mengambil data keahlian Expert untuk filter.
+4
+ShowcaseController
+Project
+getProjectList()
+Mengambil daftar proyek .
+5
+ShowcaseController
+ShowcasePage
+showLoadError()
+Menampilkan pesan gagal memuat.
+6
+ShowcaseController
+ShowcasePage
+showNoProjectMessage()
+Menampilkan pesan tidak ada proyek.
+7
+Expert
+ShowcasePage
+selectProject()
+Memilih proyek untuk dilihat.
+8
+ShowcaseController
+ShowcasePage
+showProjectList()
+Menampilkan daftar proyek
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1 
+ShowcaseController
+Expert 
+skills
+Menyediakan daftar keahlian Expert sebagai dasar filter proyek.
+2
+ShowcaseController
+Project
+projectData
+Menentukan apakah data dimuat dan cocok.
+3
+Expert
+ShowcasePage
+loadErrorMessage
+Memberi tahu Expert jika gagal dimuat.
+4
+Expert
+ShowcasePage
+noProjectMessage
+Memberi tahu Expert jika tidak ada proyek yang cocok.
+5
+Expert
+ShowcasePage
+projectList
+Menampilkan daftar proyek untuk dipilih
+6
+Expert
+ShowcasePage
+selectedProject
+Meneruskan proyek pilihan Expert
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Status Pemuatan Data
+[Gagal]
+[Berhasil]
+alt
+Memeriksa apakah data proyek berhasil dimuat dari database.
+Ketersediaan Proyek
+[Tidak Ada]
+[Ada]
+alt
+Memeriksa apakah terdapat proyek yang sesuai dengan keahlian Expert atau tidak.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Expert → ShowcasePage : selectShowcaseMenu()
+2
+ShowcasePage → ShowcaseController : requestShowcase()
+3
+ShowcaseController → Expert: getSkill()
+4
+Expert → ShowcaseController  : skills
+5
+ShowcaseController → Project: getProjectList()
+6
+Project → ShowcaseController : projectData
+7
+alt : [Gagal] ShowcaseController → ShowcasePage : showLoadError()
+8
+ShowcasePage → Expert: loadErrorMessage
+9
+alt : [Berhasil] 
+10
+alt : [Tidak Ada] ShowcaseController → ShowcasePage : showNoProjectMessage()
+11
+ShowcasePage → Expert: noProjectMassage
+12
+alt : [Ada] ShowcaseController → ShowcasePage : showProjectList()
+13
+ShowcasePage → Expert : projectList
+14
+Expert → ShowcasePage : selectProject()
+15
+ShowcasePage → Expert: selectedProject
+
+Rough Sequence Diagram:
+Expert → ShowcasePage : selectShowcaseMenu()
+ShowcasePage → ShowcaseController : requestShowcase()
+ShowcaseController → Expert: getSkill()
+ShowcaseController → Expert: skills
+ShowcaseController → Project: getProjectList()
+Project → ShowcaseController : projectData
+alt : [Gagal] ShowcaseController → ShowcasePage : showLoadError()
+ShowcasePage → Expert: loadErrorMessage
+alt : [Berhasil] 
+alt : [Tidak Ada] ShowcaseController → ShowcasePage : showNoProjectMessage()
+ShowcasePage → Expert: noProjectMassage
+alt : [Ada] ShowcaseController → ShowcasePage : showProjectList()
+ShowcasePage → Expert : projectList
+Expert → ShowcasePage : selectProject()
+ShowcasePage → Expert: selectedProject
+8. Final UML Sequence Diagram
+
+SEQUENCE DIAGRAM UC-03
+1. Selected Use Case
+UC-03 : Mengklaim Review Proyek 
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-03
+Use Case Name
+ Mengklaim Review Proyek 
+Primary Actor
+Expert 
+Goal
+Expert dapat mengajukan klaim untuk melakukan review pada proyek yang sesuai dengan keahlianya.
+Precondition
+Expert sudah memiliki akun dan sudah login serta terdapat proyek yang tersedia pada showcase.
+Trigger
+Expert memilih proyek yang ingin direview.
+Main Flow
+Expert melihat daftar proyek pada showcase.
+Expert memilih proyek yang sesuai dengan keahliannya.
+Expert mengajukan klaim review proyek.
+Alternative Flow 
+Jika proyek sudah diklaim oleh Expert lain, Expert memilih proyek lain yang masih ada.
+Exception
+Sistem gagal memproses pengajuan klaim review.
+Postcondition
+Klaim review berhasil tercatat dan proyek masuk ke proses persetujuan.
+
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Expert
+Actor
+Memilih proyek dan mengajukan klaim review.
+2
+ShowcasePage
+Boundary
+Menampilkan daftar proyek dan menerima input klaim dari Expert.
+3
+ClaimController
+Control
+Mengatur logika validasi klaim.
+4
+Project
+Entity
+menyediakan daftar proyek untuk showcase.
+5
+ReviewClaim
+Entity
+Mencatat pengajuan klaim baru dan memvalidasi apakah proyek sudah diklaim orang lain.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+Expert
+ShowcasePage
+selectProjectList()
+Meminta daftar proyek.
+2
+ShowcasePage
+ClaimController
+requestProjectList()
+Meneruskan permintaan ke Controller.
+3
+ClaimController
+Project
+getProjectList()
+Mengambil daftar proyek.
+4
+ClaimController
+ShowcasePage
+showProjectList()
+Menampilkan daftar proyek.
+5
+Expert
+ShowcasePage
+selectProject(projectId)
+Memilih proyek yang ingin diklaim.
+6
+ShowcasePage
+ClaimController
+submitClaim(projectId, expertId)
+Meneruskan permintaan klaim.
+7
+ClaimController
+ReviewClaim
+checkOtherExpertClaim(projectId)
+Memeriksa apakah proyek sudah diklaim.
+8
+ClaimController
+ReviewClaim
+recordClaim(projectId, expertId)
+Mencatat klaim baru.
+9
+ClaimController
+ShowcasePage
+showClaimStatus()
+Menampilkan status hasil klaim ke page.
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ClaimController
+Project
+projectList
+Data untuk ditampilkan di di showcase.
+2
+ClaimController
+ReviewClaim
+isClaimed
+Memastikan proyek belum diklaim pihak lain.
+3
+ClaimController
+ReviewClaim
+claimStatus
+Memastikan klaim berhasil dicatat.
+4
+Expert
+ShowcasePage
+claimNotification
+mengonnfirmasi pengajuan klaim.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Apakah proyek sudah diklaim Expert lain?
+[Sudah DIklaim]
+[Belum Diklaim]
+alt
+Menolak klaim jika proyek sudah diambil.
+Apakah sistem berhasil memproses klaim?
+[Gagal]
+[Berhasil]
+alt
+Menangani hasil pemrosesan klaim.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Expert → ShowcasePage: selectProjectList()
+2
+ShowcasePage → ClaimController: requestProjectList()
+3
+ClaimController → Project: getProjectList()
+4
+Project → ClaimController: projectList
+5
+ClaimController → ShowcasePage: showProjectList()
+6
+ShowcasePage → Expert: projectList
+7
+Expert → ShowcasePage: selectProject(projectId)
+8
+ShowcasePage → ClaimController: submitClaim(projectId, expertId)
+9
+ClaimController → ReviewClaim: checkOtherExpertClaim(projectId)
+10
+ReviewClaim → ClaimController: isClaimed
+11
+alt [Sudah Diklaim] → ClaimController → ShowcasePage: showClaimStatus()
+12
+ShowcasePage → Expert: claimNotification
+13
+alt [Belum Diklaim] → ClaimController → ReviewClaim: recordClaim(projectId, expertId)
+14
+ReviewClaim → ClaimController: claimStatus
+15
+Alt: [Gagal] Claim Controller → ShowcasePage: showClaimStatus()
+16
+ShowcasePage → Expert: claimNotification(“Sistem gagal memproses pengajuan klaim)
+17
+Alt: [Berhasil] Claim Controller → ShowcasePage: showClaimStatus()
+18
+ShowcasePage → Expert: claimNotification(“Klaim berhasil diajukan, menungu persetujuan”)
+
+Rough Sequence Diagram:
+Expert → ShowcasePage: selectProjectList()
+ShowcasePage → ClaimController: requestProjectList()
+ClaimController → Project: getProjectList()
+Project → ClaimController: projectList
+ClaimController → ShowcasePage: showProjectList()
+ShowcasePage → Expert: projectList
+Expert → ShowcasePage: selectProject(projectId)
+ShowcasePage → ClaimController: submitClaim(projectId, expertId)
+ClaimController → ReviewClaim: checkOtherExpertClaim(projectId)
+ReviewClaim → ClaimController: isClaimed
+alt [Sudah Diklaim]  ClaimController → ShowcasePage: showClaimStatus()
+ShowcasePage → Expert: claimNotification(“Proyek sudah diklaim, pilih proyek lain”) 
+alt [Belum Diklaim]  ClaimController → ReviewClaim: recordClaim(projectId, expertId)
+ReviewClaim → ClaimController: claimStatus
+Alt: [Gagal] Claim Controller → ShowcasePage: showClaimStatus()
+ShowcasePage → Expert: claimNotification
+Alt: [Berhasil] Claim Controller → ShowcasePage: showClaimStatus()
+ShowcasePage → Expert: claimNotification
+8. Final UML Sequence Diagram
+
+SEQUENCE DIAGRAM UC-04
+1. Selected Use Case
+UC-04 : Menyetujui Expert
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-04
+Use Case Name
+Menyetujui Expert
+Primary Actor
+Developer 
+Goal
+Developer dapat menyetujui Expert yang mengajukan klaim review pada proyeknya.
+Precondition
+Developer mempunyai akun dan sudah login serta terdapat Expert yang telah mengajukan klaim review pada proyek.
+Trigger
+Developer memilih Expert yang mengajukan klaim review dan menyetujui Expert tersebut.
+Main Flow
+Developer melihat daftar Expert yang mengajukan klaim review.
+Developer memilih Expert yang akan melakukan review.
+Developer menyetujui Expert yang dipilih.
+Sistem memberikan akses kepada Exert untuk melakukan review produk.
+Alternative Flow 
+Jika tidak ada Expert yang mengajukan klaim review, maka Developer tidak dapat melakukan persetujuan klaim review.
+Exception
+Sistem gagal memproses persetujuan Expert karena terjadi gangguan sistem.
+Postcondition
+Expert yang disetujui mendapatkan akses untuk melakukan review proyek.
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Memilih dan menyetujui Expert.
+2
+ApprovalPage
+Boundary
+Menampilkan daftar klaim dan hasil persetujuan.
+3
+ApprovalController
+Control
+Mengatur pengambilan daftar klaim dan proses persetujuan.
+4
+ReviewClaim
+Entity
+Menyediakan data klaim dan mencatat persetujuan.
+5
+Notification Service
+Service
+Mengirim notifikasi persetujuan ke Expert.
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Developer
+ApprovalPage
+openClaimList()
+Membuka daftar klaim.
+2
+ApprovalPage
+ApprovalController
+requestClaimList()
+Meminta data klaim.
+3
+ApprovalController
+ReviewClaim
+getClaimList()
+Mengambil daftar klaim.
+4
+ApprovalController
+ApprovalPage
+showNoClaimMessage()
+Mengembalikan daftar klaim.
+5
+ApprovalController
+ApprovalPage
+showClaimList()
+Menampilkan daftar klaim.
+6
+Developer
+ApprovalPage
+selectExpert()
+Memilih  Expert.
+7
+ApprovalPage
+ApprovalController
+submitApproval()
+Mengirim permintaan persetujuan.
+8
+ApprovalController
+ReviewClaim
+approveClaim()
+Menyetujui klaim.
+9
+ApprovalController
+ApprovalPage
+showFailureMessage()
+Menampilkan pesan kegagalan.
+10
+ApprovalController
+NotificationService
+sendApprovalNotification()
+Memberi tahu Expert bahwa klaim disetujui.
+11
+ApprovalController
+ApprovalPage
+showApprovalStatus()
+Menampilkan status persetujuan.
+12
+ApprovalPage
+Developer
+showConfirmation()
+Memberi tahu hasil ke Developer.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ApprovalController
+ReviewClaim
+claimList
+Menyediakan daftar klaim untuk Developer.
+2
+ApprovalController
+ReviewClaim
+approvalResult
+Memastikan persetujuan berhasil.
+3
+ApprovalPage
+ApprovalController
+approvalStatus
+Menampilkan status persetujuan.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Klaim tersedia
+[Tidak Ada]
+[Ada]
+alt
+Menentukan apakah daftar klaim dapat ditampilkan.
+Pemrosesan persetujuan
+[Gagal]
+[Berhasil]
+alt
+Menangani kegagalan sistem.
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Developer → ApprovalPage: openClaimList()
+2
+ApprovalPage → ApprovalController: requestClaimList()
+3
+ApprovalController → ReviewClaim: getClaimList()
+4
+ReviewClaim → ApprovalController: claimList
+5
+alt [Tidak Ada] ApprovalController→ ApprovalPage: showNoClaimMessage()
+6
+alt [Ada] ApprovalController → ApprovalPage: showClaimList()
+7
+Developer → ApprovalController : selectExpert()
+8
+ApprovalPage → ApprovalController: submitApproval()
+9
+ApprovalController → ReviewClaim: approveClaim()
+10
+ReviewClaim → ApprovalController: approvalResult
+11
+alt[Gagal] ApprovalController → ApprovalPage: showFailureMessage()
+12
+alt[Berhasil] ApprovalController → NotificationService: sendApprovalNotification()
+13
+ApprovalController → ApprovalPage: showApprovalStatus()
+14
+ApprovalPage → Developer: showConfirmation()
+
+  
+8. Rough Sequence Diagram
+Developer → ApprovalPage: openClaimList()
+ApprovalPage → ApprovalController: requestClaimList()
+ApprovalController → ReviewClaim: getClaimList()
+ReviewClaim → ApprovalController: claimList
+alt [Tidak Ada] ApprovalController→ ApprovalPage: showNoClaimMessage()
+alt [Ada] ApprovalController → ApprovalPage: showClaimList() 
+→ Developer → ApprovalController : selectExpert() 
+→ ApprovalPage → ApprovalController: submitApproval() 
+→ ApprovalController → ReviewClaim: approveClaim()
+ReviewClaim → ApprovalController: approvalResult 
+alt[Gagal] ApprovalController → ApprovalPage: showFailureMessage()
+alt[Berhasil] ApprovalController → NotificationService: sendApprovalNotification() 
+→ ApprovalController → ApprovalPage: showApprovalStatus() 
+→ ApprovalPage → Developer: showConfirmation()
+
+9. Final UML Sequence Diagram
+
+
+Sequence Diagram UC-05
+1. Selected Use Case
+UC-05 : Mengirim Hasil Review
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-05
+Use Case Name
+Mengirim Hasil Review
+Primary Actor
+Expert
+Goal
+Menyampaikan hasil ulasan atas proyek yang diklaim agar dapat diterima Developer dan Expert berhak mendapatkan bounty.
+Precondition
+Expert sudah login, klaim review Expert telah disetujui Developer (UC-04), dan Expert memiliki akses ke proyek tersebut.
+Trigger
+Expert membuka proyek yang telah disetujui dan mengklik tombol "Tulis Review".
+Main Flow
+Expert membuka proyek dan menekan tombol "Tulis Review".
+Sistem menampilkan detail proyek beserta tautan repository dan cloud sandbox.
+Expert meninjau proyek secara asinkron.
+Expert menginput hasil review (anotasi, komentar, dll).
+Expert mengklik "Kirim Review".
+Sistem memvalidasi kelengkapan hasil review.
+Sistem menyimpan hasil review dan mengubah status proyek menjadi "Menunggu Validasi".
+Sistem mengirimkan hasil review beserta notifikasi kepada Developer.
+Sistem menampilkan pesan review berhasil dikirim.
+Alternative Flow
+A1. Menyimpan sebagai draf: 1. Expert mengklik "Simpan Draf", 2. Sistem menyimpan isian review tanpa mengirimkannya, 3. Expert dapat melanjutkan di lain waktu.
+
+A2. Expert membatalkan: 1. Expert menutup halaman, 2. Sistem mengembalikan Expert ke halaman proyek tanpa mengirim review.
+Exception Flow
+E1. Hasil review tidak lengkap: 1. Sistem menampilkan pesan kolom wajib diisi, 2. Alur kembali ke langkah 3.
+E2. Tautan tidak dapat diakses: 1. Sistem menampilkan pesan sumber proyek tidak dapat dibuka, 2. Expert dapat mencoba lagi nanti.
+E3. Gangguan sistem: 1. Sistem menampilkan pesan pengiriman gagal, 2. Isian tersimpan sebagai draf.
+Postcondition
+Hasil review tersimpan, Developer menerima review, dan status proyek menjadi "Menunggu Validasi".
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Expert
+Actor
+Menginisiasi penulisan review, mengakses tautan, dan menginput hasil ulasan.
+2
+ProjectPage
+Boundary
+Antarmuka tempat Expert menekan tombol ulasan, melihat status, dan menginput form.
+3
+ReviewController
+Control
+Mengoordinasikan alur validasi kelengkapan, pemanggilan data proyek, dan penyimpanan review.
+4
+Project
+Entity
+Menyediakan tautan akses dan menyimpan pembaruan status menjadi "Menunggu Validasi".
+5
+ReviewResult
+Entity
+Menyimpan data anotasi, komentar, dan identifikasi masalah yang dimasukkan oleh Expert.
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Expert
+ProjectPage
+clickWriteReview(projectId)
+Membuka form penulisan ulasan.
+2
+ProjectPage
+ReviewController
+getProjectDetails(projectId)
+Meminta detail proyek.
+3
+ReviewController
+Project
+checkProjectSource()
+Memastikan tautan repositori valid.
+4
+Expert
+ProjectPage
+inputReview(data)
+Mengisi anotasi dan komentar.
+5
+Expert
+ProjectPage
+clickSubmitReview()
+Mengirimkan ulasan yang telah ditulis.
+6
+ProjectPage
+ReviewController
+submitReview(projectId, data)
+Meneruskan data form ke kontroler.
+7
+ReviewController
+ReviewResult
+validateCompleteness(data)
+Memastikan kolom wajib telah terisi.
+8
+ReviewController
+ReviewResult
+saveReview(data)
+Menyimpan ulasan ke dalam sistem.
+9. 
+ReviewController
+Project
+changeProjectStatus("Pending Validation")
+Mengubah status proyek pasca-review.
+10
+ReviewController
+ProjectPage
+displaySuccessMessage()
+Menampilkan pesan berhasil ke Expert.
+11
+ProjectPage
+Expert
+showErrorMessage()
+Menampilkan pesan error saat sumber tidak dapat dibuka
+12
+ProjectPage
+Expert
+backToProjectPage()
+Kembali ke halaman ProjectPage
+13
+ProjectPage
+Expert
+showAlert()
+Menampilkan peringatan saat data tidak lengkap
+14
+ProjectPage
+Expert
+showRepoAndSandbox()
+Menampilkan repository dan sandbox Developer
+15
+Expert
+ProjectPage
+clickCancel()
+Membatalkan mengirim review
+16
+ProjectPage
+ProjectController
+saveDraft(projectId, data)
+Menyimpan draft review
+17
+ProjectPage
+ProjectController
+projectDetail()
+Mengirim detail proyek.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ReviewController
+Project
+isAccessible: Boolean
+Menjadi penentu apakah proses review bisa dilanjutkan atau memicu Exception (E2).
+2
+ReviewController
+ReviewResult
+isComplete: Boolean
+Sebagai guard kondisi kelengkapan form sebelum ulasan disimpan secara permanen (E1).
+3
+ProjectPage
+ReviewController
+isSaved
+Menyimpan status review tersimpan 
+4
+ProjectPage
+ReviewController
+isSuccess
+Menyimpan status review terselesaikan 
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Aksesibilitas URL
+[isAccessible == false]
+[isAccessible == true]
+alt
+Menolak akses form jika tautan repository rusak (Exception E2).
+Pilihan Aksi Pengguna
+[Pilih Batal]
+[Pilih Simpan Draf] / [Pilih Kirim]
+alt
+Memisahkan alur jika pengguna membatalkan, menyimpan sementara, atau mengirim final.
+Kelengkapan Form
+[isComplete == false]
+[isComplete == true]
+alt
+Mencegah pengiriman data kosong dan memicu validasi (Exception E1).
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Expert → ProjectPage: clickWriteReview(projectId)
+2
+ProjectPage → ReviewController: getProjectDetails(projectId)
+3
+ReviewController → Project: checkProjectSource()
+4
+Project → ReviewController: isAccessible
+5
+alt [isAccessible == false]: ReviewController → ProjectPage: showErrorMessage 
+6
+ProjectPage → Expert: showErrorMessage("Sumber tidak dapat dibuka")
+7
+alt [isAccessible == true]: ReviewController→ ProjectPage: projectDetail
+8
+ProjectPage → Expert: showRepoAndSandbox
+9
+Expert → ProjectPage: inputReview(data)
+10
+alt [Pilih Batal] → Expert → ProjectPage: clickCancel()
+11
+Project → Expert: backToProjectPage
+12
+alt [Pilih Simpan Draf]: Expert → ProjectPage: clickSaveDraft()
+13
+ProjectPage → ReviewController: saveDraft(data)
+14
+ReviewController → ReviewResult: saveReview(data)
+15
+alt [Pilih Kirim Review]: Expert → ProjectPage: clickSubmitReview()
+16
+ReviewController → ReviewPage: isSaved
+17
+ReviewPage → Expert: displaySuccessMessage()
+18
+ProjectPage → ReviewController: submitReview(data)
+19
+ReviewController → ReviewResult: validateCompleteness(data)
+20
+ReviewResult → ReviewController: isComplete
+21
+alt [isComplete == false]: ReviewController → ProjectPage: showError("Kolom wajib diisi")
+22
+alt [isComplete == true]: ReviewController → ReviewResult: saveReview(data)
+23
+ReviewController → Project: changeProjectStatus("Pending Validation") 
+24
+ReviewController → ProjectPage: isSuccess
+25
+ReviewController → ProjectPage: displaySuccessMessage()
+
+  
+8. Rough Sequence Diagram
+Expert → ProjectPage: clickWriteReview(projectId)
+ProjectPage → ReviewController: getProjectDetails(projectId)
+ReviewController → Project: checkProjectSource()
+Project → ReviewController: isAccessible
+alt [isAccessible == false]: ReviewController → ProjectPage: showErrorMessage 
+→ ProjectPage → Expert: showErrorMessage("Sumber tidak dapat dibuka")
+alt [isAccessible == true]: ReviewController → ProjectPage: projectDetail 
+→ ProjectPage → Expert: showRepoAndSandbox 
+→ Expert → ProjectPage: inputReview(data)
+alt [Pilih Batal]: Expert → ProjectPage: clickCancel() 
+→ Project → Expert: backToProjectPage
+alt [Pilih Simpan Draf]: Expert → ProjectPage: clickSaveDraft() 
+→ ProjectPage → ReviewController: saveDraft(data) 
+→ ReviewController → ReviewResult: saveReview(data)
+alt [Pilih Kirim Review]: Expert → ProjectPage: clickSubmitReview() 
+→ ReviewController → ReviewPage: isSaved 
+→ ReviewPage → Expert: displaySuccessMessage() 
+→ ProjectPage → ReviewController: submitReview(data) 
+→ ReviewController → ReviewResult: validateCompleteness(data) 
+→ ReviewResult → ReviewController: isComplete
+alt [isComplete == false]: ReviewController → ProjectPage: showError("Kolom wajib diisi")
+alt [isComplete == true]: ReviewController → ReviewResult: saveReview(data) 
+→ ReviewController → Project: changeProjectStatus("Pending Validation") 
+→ ReviewController → ProjectPage: isSuccess 
+→ ReviewController → ProjectPage: displaySuccessMessage()
+
+9. Final UML Sequence Diagram
+…..
+SEQUENCE DIAGRAM UC-06
+1. Selected Use Case
+UC-06 : Memvalidasi Hasil Review
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-06
+Use Case Name
+Memvalidasi Hasil Review 
+Primary Actor
+Developer 
+Goal
+Developer dapat memverifikasi hasil review yang diberikan oleh Expert.
+Precondition
+Developer sudah login dan Expert sudah mengirimkan hasil review proyek.
+Trigger
+Developer menerima dan membuka hasil review dari Expert.
+Main Flow
+Developer melihat review yang dikirim Expert.
+Developer memeriksa hasil review.
+Developer memvalidasi hasill review.
+Sistem memcatat dana bounty kepada Expert.
+Alternative Flow 
+Jika hasil review belum sesuai, Developer meminta Expert melakukan perbaikan review. 
+Exception
+Jika hasil review tidak dapat diakses karena terjadi gangguan sistem, proses validasi tidak dapat dilakukan. 
+Postcondition
+Hasil review telah divalidasi dan dana bounty dicairkan kepada Expert. 
+
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Memeriksa dan memvalidasi hasil review dari Expert.
+2
+ReviewValidationPage
+Boundary
+Menampilkan hasil review dan menerima input validasi.
+3
+ReviewValidationController
+Control
+Mengatur alur validasi, pencairan dana, dan update status.
+4
+ReviewResult
+Entity
+Menyimpan isi review dan mengubah status menjadi validated atau needs revision.
+5
+Project
+Entity
+Menghitung komisi dan mencairkan dana bounty.
+6
+Expert
+Entity
+Menerima pembaruan skor reputasi setelah review divalidasi.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+Developer
+ReviewValidationPage
+openReview(projectId)
+Membuka halaman hasil review.
+2
+ReviewValidationPage
+ReviewValidationController
+requestReviewDetails(projectId)
+Meminta detail review ke Controller.
+3
+ReviewValidationController
+ReviewResult
+getReviewDetails()
+Mengambil isi review dari database.
+4
+ReviewValidationController
+ReviewValidationPage
+sendToDeveloper()
+Menampilkan hasil review ke Developer.
+5
+Developer
+ReviewValidationPage
+validateReview()
+Developer menyetujui hasil review.
+6
+ReviewValidationPage
+ReviewValidationController
+processValidation(projectId, reviewId)
+Meneruskan perintah validasi ke Controller.
+7
+ReviewValidationController
+ReviewResult
+markValid()
+Mengubah status review menjadi validated.
+8
+ReviewValidationController
+Project
+calculateCommission()
+Menghitung potongan komisi platform.
+9
+ReviewValidationController
+Project
+releaseBounty()
+Mencairkan dana bounty ke Expert.
+10
+ReviewValidationController
+Expert
+updateReputation()
+Memperbarui skor reputasi Expert.
+11
+ReviewValidationController
+Project
+changeProjectStatus(“Completed”)
+Mengubah status proyek menjadi Completed.
+12
+Developer
+ReviewValidationPage
+requestRevision()
+Meminta Expert merevisi review.
+13
+ReviewValidationPage
+ReviewValidationController
+processRevision(projectId, reviewId)
+Meneruskan permintaan revisi
+14
+ReviewValidationController
+ReviewValidationPage
+displayRevisionMessage()
+Mengirimkan pesan berhasil untuk mengajukan permintaan revisi
+15
+ReviewValidationPage
+Developer
+displayRevisionMessage()
+Mengirimkan pesan berhasil untuk mengajukan permintaan revisi
+16
+ReviewValidationPage
+Developer
+displayBountyReleased()
+Mengirimkan pesan pencairan bounty
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ReviewValidationController
+ReviewResult
+reviewData
+Data review yang akan ditampilkan ke Developer.
+2
+ReviewValidationController
+ReviewResult
+isValid(Boolean)
+Memastikan status review berhasil diubah menjadi validated.
+3
+ReviewValidationController
+Project
+commissionAmount
+Nominal komisi yang harus dipotong dari bounty.
+4
+ReviewValidationController
+Project
+isReleased(Boolean)
+Memastikan dana bounty berhasil dicairkan.
+5
+ReviewValidationController
+Expert
+isUpdated
+Memastikan reputasi Expert berhasil diperbarui.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Apakah hasil review sudah sesuai?
+[Sesuai]
+[Belum Sesuai]
+alt
+Jika belum sesuai, Developer akan mengajukan revisi dengan requestRevision(), jika sudah sesuai akan menggunakan validateReview() untuk memvalidasi hasil review.
+Apakah sistem dapat mengakses review?
+[Berhasil]
+[Gagal]
+alt
+Jika terdapat gangguan pada sistem, validasi akan dibatalkan dan sistem menampilkan pesan error.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Developer → ReviewValidationPage: openReview(projectId)
+2
+ReviewValidationPage → ReviewValidationController: requestReviewDetails(projectId)
+3
+ReviewValidationController → ReviewResult: getReviewDetails()
+4
+ReviewResult → ReviewValidationController: reviewData
+5
+ReviewValidationController → ReviewValidationPage: sendToDeveloper() 
+6
+ReviewValidationPage → Developer: sendToDeveloper()
+7
+alt [Belum Sesuai] → Developer → ReviewValidationPage: requestRevision()
+8
+ReviewValidationPage → ReviewValidationController: processRevision(projectId, reviewId) 
+9
+ReviewValidationController → ReviewResult: requestRevision()
+10
+ReviewResult → ReviewValidationPage: displayRevisionMessage()
+11
+ReviewValidationPage → Developer: displayRevisionMessage()
+12
+alt [Sesuai] → Developer → ReviewValidationPage: validateReview()
+13
+ReviewValidationPage → ReviewValidationController: processValidation(projectId, reviewId)
+14
+ReviewValidationController → ReviewResult: markValid()
+15
+ReviewResult → ReviewValidationController: isValid(True)
+16
+ReviewValidationController → Project: calculateCommission()
+17
+Project → ReviewValidationController: commissionAmount
+18
+ReviewValidationController → Project: releaseBounty()
+19
+Project → ReviewValidationController: isReleased()
+20
+alt [Gagal]: ReviewValidationController → ReviewValidationPage: displayBountyReleased()
+21
+alt [Berhasil]: ReviewValidationController → Expert: updateReputation()
+22
+Expert → ReviewValidationController: isUpdated
+23
+ReviewValidationController → Project: changeProjectStatus("Completed")
+24
+ReviewValidationController → ReviewValidationPage: showSuccessMessage("Validasi berhasil, dana bounty telah dicairkan")
+
+Rough Sequence Diagram:
+Developer → ReviewValidationPage: openReview(projectId)
+ReviewValidationPage → ReviewValidationController: requestReviewDetails(projectId)
+ReviewValidationController → ReviewResult: getReviewDetails()
+ReviewResult → ReviewValidationController: reviewData
+ReviewValidationController → ReviewValidationPage: sendToDeveloper()
+ReviewValidationPage → Developer: sendToDeveloper() 
+alt [Belum Sesuai] → Developer → ReviewValidationPage: requestRevision()
+→ReviewValidationPage → ReviewValidationController: processRevision(projectId, reviewId)
+→ReviewValidationController → ReviewResult: requestRevision() 
+→ReviewResult → ReviewValidationPage: displayRevisionMessage() 
+→ReviewValidationPage → Developer: displayRevisionMessage()
+alt [Sesuai] → Developer → ReviewValidationPage: validateReview() 
+→ReviewValidationPage → ReviewValidationController: processValidation(projectId, reviewId) 
+→ReviewValidationController → ReviewResult: markValid() 
+→ReviewResult → ReviewValidationController: isValid(True) 
+→ReviewValidationController → Project: calculateCommission() 
+→Project → ReviewValidationController: commissionAmount 
+→ReviewValidationController → Project: releaseBounty() 
+→Project → ReviewValidationController: isReleased
+alt [Gagal]: ReviewValidationController → ReviewValidationPage: showError("Gagal mencairkan bounty")
+alt [Berhasil]: ReviewValidationController → Expert: updateReputation() → Expert → ReviewValidationController: isUpdated → ReviewValidationController → Project: changeProjectStatus("Completed") → ReviewValidationController → ReviewValidationPage: showSuccessMessage("Validasi berhasil, dana bounty telah dicairkan")
+8. Final UML Sequence Diagram
+
+
+Sequence Diagram UC-08
+1. Selected Use Case
+UC-08: Menggunakan Visibilitas Premium 
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Mahasiswa
+Use Case ID
+UC-08
+Use Case Name
+Menggunakan Visibilitas Premium
+Primary Actor
+Developer
+Goal
+Meningkatkan visibilitas proyek dengan menyematkannya di posisi teratas beranda agar lebih mudah ditemukan Expert.
+Precondition
+Developer sudah login dan memiliki minimal satu proyek yang telah diunggah (UC-01).
+Trigger
+Developer mengklik tombol "Promosikan Proyek" atau "Visibilitas Premium".
+Main Flow
+1. Sistem menampilkan daftar proyek milik Developer.
+2. Developer memilih proyek yang ingin dipromosikan.
+3. Sistem menampilkan pilihan paket visibilitas premium beserta durasi dan biayanya.
+4. Developer memilih paket.
+5. Sistem menampilkan ringkasan pesanan dan metode pembayaran.
+6. Developer mengonfirmasi dan melakukan pembayaran.
+7. Sistem memverifikasi pembayaran.
+8. Sistem menyematkan proyek di posisi teratas beranda selama durasi paket.
+9. Sistem menampilkan pesan bahwa visibilitas premium telah aktif.
+Alternative Flow
+A1. Membatalkan pesanan: Developer membatalkan pesanan pada langkah 2-6, sistem mengembalikan ke halaman sebelumnya tanpa memproses pembayaran.
+
+A2. Proyek sudah masa premium: Sistem menampilkan informasi masa aktif tersisa; Developer bisa memperpanjang atau membatalkan.
+Exception Flow
+E1. Belum ada proyek: Sistem menampilkan pesan belum ada proyek yang dapat dipromosikan dan menawarkan pengalihan ke UC-01.
+
+E2. Pembayaran gagal: Sistem menampilkan pesan pembayaran gagal/ditolak, proyek tidak disematkan, dan meminta pengguna mencoba lagi.
+
+E3. Gangguan sistem: Jika bayar berhasil namun sistem gagal menyematkan, sistem mencatat transaksi dan mencoba mengaktifkan ulang/refund.
+Postcondition
+Pembayaran tercatat dan proyek tersemat di posisi teratas beranda selama masa premium.
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Memilih proyek, menentukan paket durasi premium, dan mengeksekusi transaksi pembayaran.
+2
+PremiumPage
+Boundary
+Bertindak sebagai interface yang menampilkan daftar proyek, paket visibilitas, pesanan, dan pesan notifikasi.
+3
+PremiumController
+Control
+Mengelola logika validasi proyek, proses pengecekan status premium proyek, dan meneruskan verifikasi transaksi.
+4
+Project
+Entity
+Menyediakan data daftar proyek milik developer dan menyimpan pembaruan atribut durasi/status premium.
+5
+Transaction
+Entity
+Mencatat histori pembayaran dan bertugas melakukan validasi masuknya dana pembelian paket premium.
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Developer
+PremiumPage
+clickPremiumMenu()
+Menginisiasi akses ke fitur promosi proyek.
+2
+PremiumPage
+PremiumController
+getDeveloperProjects(idDev)
+Memuat portofolio proyek milik developer.
+3
+PremiumController
+Project
+getProjectList(idDev)
+Memastikan developer memiliki minimal satu proyek.
+4
+PremiumController
+PremiumPage
+showProjectList()
+Menampilkan daftar proyek
+5
+Developer
+PremiumPage
+selectProject(projectId)
+Memilih spesifik proyek yang akan disematkan.
+6
+Developer
+PremiumPage
+selectPackageAndPay(method, amount)
+Mengirimkan konfirmasi pesanan dan dana.
+7
+PremiumPage
+PremiumController
+processPayment(data)
+Meneruskan data finansial untuk diverifikasi sistem.
+8
+PremiumController
+Transaction
+verifyTransaction(data)
+Mengeksekusi pengecekan pembayaran pada gerbang transaksi.
+9. 
+PremiumController
+Project
+activatePremium(true, duration)
+Menyematkan proyek di database agar tampil di posisi teratas.
+10
+PremiumController
+PremiumPage
+displaySuccess()
+Memicu tampilan notifikasi keberhasilan di antarmuka.
+11
+PremiumController
+PremiumPage
+showError()
+Memberi pesan saat tidak adanya data yang diambil.
+12
+PremiumController
+PremiumPage
+showPremiumPackage()
+Menampilkan pilihan paket dan harga.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+PremiumController
+Project
+hasProyek: Boolean
+Sebagai guard kondisi yang menentukan apakah alur dilanjutkan atau dialihkan ke UC-01 (E1).
+2
+PremiumController
+Project
+isPremium: Boolean
+Menentukan pencabangan (alt) apakah sistem menawarkan opsi perpanjangan (A2) atau pembelian paket baru.
+3
+PremiumController
+Transaction
+paymentSuccess: Boolean
+Kunci dari keberhasilan alur; menentukan apakah proyek berhak disematkan atau menampilkan notifikasi kegagalan (E2).
+4
+PremiumPage
+PremiumController
+showInfo()
+Untuk menampilkan informasi masa aktif tersisa.
+5
+PremiumController
+Transaction
+transactionResult
+Mengembalikan nilai transaksi.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Ketersediaan Proyek
+[hasProyek == false]
+[hasProyek == true]
+alt
+Mencegah error logika jika pengguna baru belum memiliki proyek untuk dipromosikan (FR-01/UC-01 redirect).
+Status Proyek Aktif
+[isPremium == true]
+[isPremium == false]
+alt
+Memberikan fleksibilitas bagi proyek yang masih memiliki masa aktif untuk memperpanjang durasi.
+Validasi Transaksi
+[paymentSuccess == false]
+[paymentSuccess == true]
+alt
+Mengamankan arus kas sistem; memastikan proyek hanya disematkan jika transaksi benar-benar tervalidasi masuk. 
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Developer → PremiumPage: clickPremiumMenu()
+2
+PremiumPage → PremiumController: getDeveloperProjects(devId)
+3
+PremiumController → Project: getProjectList()
+4
+Project → PremiumController: hasProyek
+5
+alt [hasProject == false]: PremiumController → PremiumPage: showError("Belum ada proyek")
+6
+PremiumPage → Developer: PremiumPage: showError("Belum ada proyek")
+7
+alt [hasProject == true]: PremiumController → PremiumPage: showProjectList()
+8
+Developer → PremiumPage: selectProject(projectId)
+9
+PremiumPage → PremiumController: checkPremium(projectId)
+10
+PremiumController → Project: getStatusPremium(projectId)
+11
+Project → PremiumController: isPremium
+12
+alt [isPremium == true]: PremiumController → PremiumPage: showInfo("Masa aktif tersisa")
+13
+PremiumPage → Developer: showInfo("Masa aktif tersisa")
+14
+alt [isPremium == false] PremiumController → PremiumPage: showPremiumPackage()
+15
+PremiumPage → Developer: showPremiumPackage()
+16
+alt [isPremium == false]: Developer → PremiumPage: selectPackageAndPay(method, amount)
+17
+PremiumPage → PremiumController: processPayment(data) 
+18
+PremiumController → Transaction: processTransaction(data)
+19
+Transaction → PremiumController: transactionResult
+20
+PremiumController → Transaction: verifyTransaction(data)
+21
+Transaction → PremiumController: paymentSuccess
+22
+alt [paymentSuccess == false]: PremiumController → PremiumPage: showError("Pembayaran gagal")
+23
+alt [paymentSuccess == true]: PremiumController → Project: activatePremium(true, duration)
+24
+PremiumController → PremiumPage: isSuccess
+25
+PremiumController → PremiumPage: displaySuccess()
+
+  
+8. Rough Sequence Diagram
+Developer → PremiumPage: clickPremiumMenu()
+PremiumPage → PremiumController: getDeveloperProjects(devId)
+PremiumController → Project: getProjectList()
+Project → PremiumController: hasProyek
+alt [hasProject == false]: PremiumController → PremiumPage: showError("Belum ada proyek")
+→ PremiumPage → Developer: PremiumPage: showError("Belum ada proyek")
+alt [hasProject == true]: PremiumController → PremiumPage: showProjectList()
+→ Developer → PremiumPage: selectProject(projectId)
+→ PremiumPage → PremiumController: checkPremium(projectId)
+→ PremiumController → Project: getStatusPremium(projectId)
+→ Project → PremiumController: isPremium
+alt [isPremium == true]: PremiumController → PremiumPage: showInfo("Masa aktif tersisa")
+→ PremiumPage → Developer: showInfo("Masa aktif tersisa")
+alt [isPremium == false] PremiumController → PremiumPage: showPremiumPackage()
+→ PremiumPage → Developer: showPremiumPackage()
+alt [isPremium == false]: Developer → PremiumPage: selectPackageAndPay(method, amount)
+→ PremiumPage → PremiumController: processPayment(data)
+→ PremiumController → Transaction: processTransaction(data)
+→ Transaction → PremiumController: transactionResult
+→ PremiumController → Transaction: verifyTransaction(data)
+→ Transaction → PremiumController: paymentSuccess
+alt [paymentSuccess == false]: PremiumController → PremiumPage: showError("Pembayaran gagal")
+alt [paymentSuccess == true]: PremiumController → Project: activatePremium(true, duration)
+→ PremiumController → PremiumPage: isSuccess
+→ PremiumController → PremiumPage: displaySuccess()
+
+9. Final UML Sequence Diagram
+…..
+
+
+
+
+
+
+SEQUENCE DIAGRAM UC-09
+1. Selected Use Case
+UC-09 : Mengakses Portofolio Talenta
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-09
+Use Case Name
+Mengakses Portofolio Talenta
+Primary Actor
+Perusahaan
+Goal
+Melihat portofolio talenta muda di forum untuk kebutuhan perekrutan.
+Precondition
+Perusahaan sudah login.
+Trigger
+Perusahaan mengklik menu “Talenta” atau “Rekrutmen”.
+Main Flow
+1.  	Sistem memeriksa status langganan bulanan Perusahaan.
+2.  	Sistem memverifikasi bahwa langganan masih aktif.
+3.  	Sistem menampilkan daftar talenta muda beserta ringkasan portofolionya.
+4.  	Perusahaan melihat daftar talenta.
+5.  	Perusahaan memilih talenta yang ingin dilihat.
+6.  	Sistem menampilkan portofolio lengkap talenta tersebut (proyek, keahlian, dan riwayat review).
+Alternative Flow
+A1. Langganan belum aktif atau sudah berakhir (pada langkah 2)
+1.  	Sistem menampilkan informasi paket langganan bulanan.
+2.  	Perusahaan memilih paket dan melakukan pembayaran.
+3.  	Sistem mengaktifkan langganan, lalu alur lanjut ke langkah 3 Main Flow.
+Exception
+E1. Pembayaran langganan gagal (pada A1)
+1.  	Sistem menampilkan pesan bahwa pembayaran gagal.
+2.  	Langganan tidak diaktifkan dan akses ke portofolio tetap ditolak.
+E2. Belum ada talenta yang dapat ditampilkan (pada langkah 3)
+1.  	Sistem menampilkan pesan bahwa data talenta belum tersedia.
+E3. Gangguan sistem atau koneksi (pada langkah 3–5)
+1.  	Sistem menampilkan pesan bahwa data gagal dimuat dan meminta Perusahaan mencoba lagi.
+Postcondition
+Perusahaan berhasil mengakses dan melihat rekam jejak portofolio lengkap dari talenta muda di forum. Status langganan bulanan Perusahaan divalidasi dan tercatat aktif di dalam sistem.
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Company
+Actor
+Mengakses menu Talenta, memilih paket dan membayar langganan bila belum aktif, serta melihat daftar dan portofolio talenta.
+2
+TalentPage
+Boundary
+Menampilkan informasi paket, daftar talenta, portofolio, serta pesan dari sistem.
+3
+TalentController
+Control
+Mengelola cek langganan, memproses pembayaran paket, dan portofolio talenta.
+4
+Company
+Entity
+Menyimpan masa langganan dan mencari daftar talenta, memeriksa status langganan, dan beserta ringkasan portofolionya.
+5
+Transaction
+Entity
+Mencatat dan memverifikasi pembayaran langganan.
+6
+Expert
+Entity
+Menyediakan portofolio talenta.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+Company
+TalentPage
+selectTalentMenu()
+Membuka menu Talenta.
+2
+TalentPage
+TalentController
+requestTalentAccess()
+Meneruskan permintaan akses.
+3
+TalentController
+Company
+checkSubscription()
+Memeriksa apakah langganan bulanan Perusahaan masih aktif.
+4
+TalentController
+TalentPage
+showPackageList()
+Menampilkan informasi paket langganan.
+5
+Company
+TalentPage
+selectPackage()
+memilih paket langganan dan melakukan pembayaran.
+6
+TalentPage
+TalentController
+submitPayment()
+Mengirim data pembayaran.
+7
+TalentController
+Transaction
+processTransaction()
+Memproses pembayaran langganan.
+8
+TalentController
+Transaction
+verifyTransaction()
+Memverifikasi keberhasilan pembayaran.
+9
+TalentController
+TalentPage
+showPaymentFailed()
+Menampilkan pesan pembayaran gagal.
+10
+TalentController
+Company
+activateSubscription()
+Memperbarui masa langganan
+11
+TalentController
+Company
+searchTalent()
+Mengambil daftar talenta.
+12
+TalentController
+TalentPage
+showTalentUnavailable()
+Menampilkan pesan data tidak tersedia.
+13
+TalentController
+TalentPage
+showTalentList()
+Menampilkan daftar talenta.
+14
+Company
+TalentPage
+selectTalent()
+memilih talenta yang ingin dilihat.
+15
+TalentPage
+TalentController
+requestTalentPortfolio()
+Minta portofolio talenta.
+16
+TalentController
+Expert
+getPortfolio()
+Mengambil portofolio.
+17
+TalentController
+TalentPage
+showTalentPortfolio()
+Menampilkan portofolio.
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+TalentController
+Company
+subscriptionStatus
+Menentukan apakah company bisa akses talenta.
+2
+TalentController
+Transaction
+transactionResult
+Menentukan apakah langganan diaktifkan.
+3
+TalentController
+Transaction
+paymentStatus
+Menentukan apakah langganan diaktifkan.
+4
+TalentController
+Company
+subscriptionResult
+Memastikan apakah langganan diaktifkan.
+5
+TalentController
+Company
+talentData
+Menentukan apakah data talenta tersedia.
+6
+TalentController
+Expert
+portofolioData
+Menyediakan data protofolio talenta
+7
+TalentPage
+Company
+noTallentMessage
+Mengembalikan pesan talent tidak tersedia
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Status Langganan
+[Tidak Aktif]
+[Aktif]
+opt
+Blok pembelian hanya jalan jika langganan tidak aktif.
+Status Pembayaran
+[Gagal]
+[Berhasil]
+alt
+Memeriksa verifikasi pembayaran.
+Hak Akses Portofolio
+[Diberikan]
+-
+opt
+Hanya jalan jika langganan aktif.
+Ketersediaan Data Talenta
+[Tidak Tersedia]
+[Tersedia]
+alt
+Memeriksa apakah data talenta termuat.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Company → TalentPage : selectTalentMenu()
+2
+TalentPage → TalentController : requestTalentAccess()
+3
+TalentController → Company : checkSubscription()
+4
+Company → TalentController : subscriptionStatus
+5
+opt : [Tidak Aktif] TalentController → TalentPage : showPackageList()
+6
+Company → TalentPage : selectPackage()
+7
+TalentPage → TalentController : submitPayment()
+8
+TalentController → Transaction : processTransaction()
+9
+Transaction → TalentController : transactionResult
+10
+Opt: [Aktif]: lanjut ke proses selanjutnya
+11
+TalentController → Transaction : verifyTransaction()
+12
+Transaction → TalentController : paymentStatus
+13
+alt : [Gagal] TalentController → TalentPage : showPaymentFailed()
+14
+alt : [Berhasil] TalentController → Company : activateSubscription()
+15
+Company → TalentController : subscriptionResult
+16
+opt : [Diberikan] TalentController → Company : searchTalent()
+17
+Company → TalentController : talentData
+18
+alt : [Tidak Tersedia] TalentController → TalentPage : showTalentUnavailable()
+19
+TallentPage → Company: noTallentMessage
+20
+alt : [Tersedia] TalentController → TalentPage : showTalentList()
+21
+Company → TalentPage : selectTalent()
+22
+TalentPage → TalentController : requestTalentPortfolio()
+23
+TalentController → Expert : getPortfolio()
+24
+Expert → TalentController : portfolioData
+25
+TalentController → TalentPage : showTalentPortfolio()
+
+Rough Sequence Diagram:
+Company → TalentPage : selectTalentMenu()
+TalentPage → TalentController : requestTalentAccess()
+TalentController → Company : checkSubscription()
+Company → TalentController : subscriptionStatus
+opt : [Tidak Aktif] TalentController → TalentPage : showPackageList()
+Company → TalentPage : selectPackage()
+TalentPage → TalentController : submitPayment()
+TalentController → Transaction : processTransaction()
+Transaction → TalentController : transactionResult
+TalentController → Transaction : verifyTransaction()
+Transaction → TalentController : paymentStatus
+alt : [Gagal] TalentController → TalentPage : showPaymentFailed()
+alt : [Berhasil] TalentController → Company : activateSubscription()
+Company → TalentController : subscriptionResult
+opt : [Aktif]: lanjut ke proses selanjutnya
+opt : [Diberikan] TalentController → Company : searchTalent()
+Company → TalentController : talentData
+alt : [Tidak Tersedia] TalentController → TalentPage : showTalentUnavailable()
+alt : [Tersedia] TalentController → TalentPage : showTalentList()
+Company → TalentPage : selectTalent()
+TalentPage → TalentController : requestTalentPortfolio()
+TalentController → Expert : getPortfolio()
+Expert → TalentController : portfolioData
+TalentController → TalentPage : showTalentPortfolio()
+
+8. Final UML Sequence Diagram
+
+SEQUENCE DIAGRAM UC-10
+1. Selected Use Case
+UC-10: Registrasi Akun
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-10
+Use Case Name
+Registrasi Akun
+Primary Actor
+Developer, Expert, Perusahaan 
+Goal
+Membuat akun baru pada platform Revio agar dapat login dan menggunakan fitur sesuai peran masing-masing. 
+Precondition
+Aktor belum memiliki akun dengan email yang akan didaftarkan dan sedang tidak dalam keadaan login. 
+Trigger
+Aktor mengklik tombol "Daftar" (Register) pada halaman utama aplikasi. 
+Main Flow
+Sistem menampilkan halaman registrasi.
+Aktor memilih peran akun (Developer, Expert, atau Perusahaan).
+Aktor menginput data akun: nama, email, password, dan konfirmasi password.
+Aktor mengklik tombol "Daftar".
+Sistem memvalidasi kelengkapan dan format data yang diinput.
+Sistem memeriksa bahwa email belum terdaftar.
+Sistem menyimpan akun baru beserta perannya, dengan password disimpan dalam bentuk terenkripsi (hash).
+Sistem menampilkan pesan bahwa registrasi berhasil.
+Sistem mengarahkan aktor ke halaman login (UC-11). 
+Alternative Flow 
+A1. Aktor sudah memiliki akun (pada langkah 1–3)
+Sistem mengarahkan aktor ke halaman login (UC-11).
+Exception
+E1. Data tidak lengkap atau tidak valid (pada langkah 5)
+Sistem menampilkan pesan kesalahan sesuai masalahnya, misalnya kolom wajib kosong, format email salah, password kurang dari batas minimal, atau konfirmasi password tidak sama.
+Alur kembali ke langkah 3 Main Flow.
+
+E2. Email sudah terdaftar (pada langkah 6)
+Sistem menampilkan pesan bahwa email sudah digunakan.
+Aktor dapat memakai email lain (kembali ke langkah 3) atau memilih login (A1).
+
+E3. Gangguan sistem atau koneksi (pada langkah 7)
+Sistem menampilkan pesan bahwa proses gagal dan meminta aktor mencoba lagi nanti.
+Data akun tidak disimpan. 
+Postcondition
+Akun baru tersimpan di sistem dengan peran yang dipilih, dan aktor dapat login menggunakan email dan password yang didaftarkan.
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Aktor (Developer, Expert, Company)
+Actor
+Memilih peran dan memasukkan data akun untuk melakukan registrasi.
+2
+RegisterPage
+Boundary
+Menampilkan formulir registrasi dan menerima data akun dari aktor.
+3
+RegisterController
+Control
+Mengatur validasi data, pemeriksaan email, dan proses registrasi akun.
+4
+User
+Entity
+Memeriksa email dan menyimpan akun baru dengan password terenkripsi.
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Actor
+RegisterPage
+selectRegister()
+Membuka halaman registrasi.
+2
+RegisterPage
+RegisterController
+requestRegisterForm()
+Meminta tampilan formulir registrasi.
+3
+RegisterController
+RegisterPage
+showRegisterForm()
+Menampilkan formulir registrasi.
+4
+Actor
+RegisterPage
+inputAccountData()
+Memasukkan data akun.
+5
+RegisterPage
+RegisterController
+submitRegistration()
+Mengirim data.
+6
+RegisterController
+RegisterController
+validateInput()
+Memeriksa kelengkapan dan format data.
+7
+RegisterController
+User
+checkEmailExists()
+Memeriksa apakah email sudah terdaftar.
+9
+RegisterController
+User
+register()
+Membuat akun baru dengan peran yang dipilih.
+11
+RegisterController
+RegisterPage
+showRegistrationStatus()
+Menampilkan hasil registrasi kepada aktor.
+12
+RegisterPage
+Actor
+redirectToLogin()
+Mengarahkan aktor ke halaman login setelah registrasi berhasil.
+13
+RegisterController
+RegisterPage
+showValidationError()
+Menampilkan pesan kesalahan jika data tidak valid.
+14
+RegisterController
+RegisterPage
+showEmailExistsError()
+Menampilkan pesan jika email sudah terdaftar.
+15
+RegisterController
+RegisterPage
+showRegistrationError()
+Menampilkan pesan jika proses registrasi gagal.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+RegisterController
+RegisterController
+validationResult
+Menentukan apakah data valid.
+2
+RegisterController
+User
+emailStatus
+Memastikan email belum digunakan.
+3
+RegisterController
+User
+registrationResult
+Menentukan apakah akun berhasil dibuat.
+4
+RegisterPage
+RegisterController
+registrationStatus
+Menampilkan hasil registrasi kepada aktor.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Kelengkapan dan format data
+[Tidak Valid]
+[Valid]
+alt
+Memastikan data memenuhi ketentuan.
+Ketersediaan email
+[Sudah terdaftar]
+[Belum terdaftar]
+alt
+Mencegah email yang sudah terdaftar.
+Penyimpanan akun
+[Gagal]
+[Berhasil]
+alt
+Menentukan apakah akun tesimpan.
+Kepemilikan akun
+[Sudah punya akun]
+[Belum punya akun]
+alt
+Menentukan apakah aktor diarahkan ke halaman login atau melanjutkan registrasi. 
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Actor → RegisterPage: selectRegister()
+2
+RegisterPage → RegisterController: requestRegisterForm()
+3
+RegisterController → RegisterPage: showRegisterForm()
+4
+alt[Sudah Punya Akun]: RegisterPage → Actor: redirectToLogin()
+6
+alt[Belum Punya Akun]: Actor → RegisterPage: inputAccountData()
+7
+RegisterPage → RegisterController: submitRegistration()
+8
+RegisterController → RegisterController: validateInput()
+9
+alt [Tidak Valid]: RegisterController → RegisterPage: showValidationError()
+10
+alt [Valid]: RegisterController → User: checkEmailExists()
+11
+User → RegisterController: emailStatus
+12
+alt [Sudah Terdaftar]: RegisterController → RegisterPage: showEmailExistsError()
+13
+alt [Belum Terdaftar]: RegisterController → User: register()
+14
+User → RegisterController: registrationResult
+15
+alt [Gagal]: ]RegisterController → RegisterPage: showRegistrationError()
+16
+alt [Berhasil]:  RegisterController → RegisterPage: showRegistrationStatus()
+17
+RegisterPage → Actor: redirectToLogin()
+
+  
+8. Rough Sequence Diagram
+Actor → RegisterPage: selectRegister()
+RegisterPage → RegisterController: requestRegisterForm()
+RegisterController → RegisterPage: showRegisterForm()
+alt[Sudah Punya Akun]: RegisterPage → Actor: redirectToLogin()
+alt[Belum Punya Akun]: Actor → RegisterPage: inputAccountData()
+RegisterPage → RegisterController: submitRegistration()
+RegisterController → RegisterController: validateInput()
+alt [Tidak Valid]: RegisterController → RegisterPage: showValidationError()
+alt [Valid]: RegisterController → User: checkEmailExists()
+User → RegisterController: emailStatus
+alt [Sudah Terdaftar]: RegisterController → RegisterPage: showEmailExistsError()
+alt [Belum Terdaftar]: RegisterController → User: register()
+User → RegisterController: registrationResult
+alt [Gagal]: ]RegisterController → RegisterPage: showRegistrationError()
+alt [Berhasil]:  RegisterController → RegisterPage: showRegistrationStatus()
+RegisterPage → Actor: redirectToLogin()
+
+9. Final UML Sequence Diagram
+…..
+
+
+
+SEQUENCE DIAGRAM UC-11
+1. Selected Use Case
+UC-11 : Melakukan Login
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-11
+Use Case Name
+Melakukan Login
+Primary Actor
+Developer, Expert, Perusahaan
+Goal
+Masuk ke akun yang telah terdaftar agar dapat mengakses fitur sesuai peran masing-masing dengan data yang tetap aman.
+Precondition
+Aktor sudah memiliki akun terdaftar (UC-10 Registrasi Akun) dan belum dalam keadaan login.
+Trigger
+Aktor mengklik tombol “Login” pada halaman utama aplikasi.
+Main Flow
+1.  	Sistem menampilkan halaman login.
+2.  	Aktor menginput email yang telah didaftarkan.
+3.  	Aktor menginput password yang telah didaftarkan.
+4.  	Aktor mengklik tombol “Login”.
+5.  	Sistem memverifikasi email dan password dengan data akun yang tersimpan.
+6.  	Sistem membuat sesi login dan mengidentifikasi peran aktor (Developer, Expert, atau Perusahaan).
+7.  	Sistem mengarahkan aktor ke halaman beranda/dashboard sesuai perannya.
+Alternative Flow
+A1. Field kosong (pada langkah 4)
+1.  	Aktor mengklik “Login” tanpa mengisi email dan/atau password.
+2.  	Sistem menampilkan pesan validasi bahwa kolom wajib diisi.
+3.  	Alur kembali ke langkah 2 Main Flow.
+A2. Aktor membatalkan login (pada langkah 2–4)
+1.  	Aktor mengklik tombol kembali atau menutup halaman login.
+2.  	Sistem mengembalikan aktor ke halaman utama tanpa membuat sesi.
+Exception
+E1. Email atau password salah / tidak terdaftar (pada langkah 5)
+1.  	Sistem menampilkan pesan error: “Email atau password salah”.
+2.  	Aktor tetap berada di halaman login dan dapat mencoba kembali.
+E2. Gangguan sistem atau koneksi (pada langkah 5)
+1.  	Sistem menampilkan pesan bahwa layanan sedang bermasalah dan meminta aktor mencoba lagi nanti.
+Postcondition
+Aktor berhasil masuk, sesi login aktif, dan aktor berada di halaman sesuai perannya.
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+User 
+Actor
+Developer, Expert, atau Perusahaan yang menginput email dan password untuk login.
+2
+LoginPage
+Boundary
+Menjadi jembatan interaksi antara Pengguna dengan sistem berupa menerima input email dan password, memeriksa kelengkapan kolom, serta menampilkan pesan dan halaman beranda.
+3
+LoginController
+Control
+Mengatur alur logika login: menerima data dari Boundary, meminta verifikasi akun, dan menentukan hasil login (gangguan, data salah, atau berhasil).
+4
+User
+Entity
+Menyimpan data akun (email, password terenkripsi, status akun), memverifikasi kredensial, membuat sesi login, dan mengidentifikasi peran pengguna.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+User
+LoginPage
+openLoginPage()
+Membuka halaman login.
+2
+User
+LoginPage
+submitCredentials()
+Menginput email dan password lalu mengklik tombol Login.
+3
+LoginPage
+LoginPage
+validateInput()
+Memeriksa apakah kolom email dan password sudah terisi.
+4
+LoginPage
+User
+showFieldWarning()
+Menampilkan pesan validasi bahwa kolom wajib diisi.
+5
+LoginPage
+LoginController
+requestLogin()
+Mengirimkan email dan password dari antarmuka ke controller.
+6
+LoginController
+User
+login()
+Memverifikasi email dan password, membuat sesi login, dan mengidentifikasi peran.
+7
+LoginController
+LoginPage
+showServiceError()
+Menampilkan pesan layanan sedang bermasalah dan meminta mencoba lagi nanti.
+8
+LoginController
+LoginPage
+showLoginError()
+Menampilkan pesan “Email atau password salah”.
+9
+LoginController
+LoginPage
+redirectToDashboard()
+Mengarahkan Pengguna ke halaman beranda/dashboard sesuai perannya.
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+User
+LoginPage
+loginPage
+Menampilkan form login agar dapat diisi oleh Pengguna.
+2
+LoginController
+LoginPage
+loginData
+Mengirimkan email dan password Pengguna agar dapat diverifikasi.
+3
+LoginController
+User
+loginResult
+Penentu hasil login (gangguan, data tidak sesuai, atau berhasil) beserta peran dan sesi pengguna.
+4
+User
+LoginPage
+serviceErrorMessage
+Memberi tahu user jika layanan sedang terganggu.
+5
+User
+LoginPage
+loginErrorMessage
+Memberi tahu user jika kredensial salah
+6
+User
+LoginPage
+dashboardPage
+Menampilkan dashboard sesuai peran.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Guard C
+Fragment
+Reason
+Kelengkapan Input
+[Fields Empty]
+[Fields Filled]
+-
+alt
+Memeriksa apakah email dan password sudah diisi sebelum dikirim ke controller.
+Hasil Login
+[Service Error]
+[Invalid Credentials]
+[Valid Credentials]
+alt
+Menentukan respons sistem berdasarkan hasil verifikasi akun (gangguan layanan, kredensial salah, atau berhasil).
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+User → LoginPage : openLoginPage()
+2
+LoginPage → User : loginPage
+3
+User →  LoginPage : submitCredentials()
+4
+LoginPage → LoginPage : validateInput()
+5
+alt : [Fields Empty] LoginPage → User: showFieldWarning()
+6
+alt : [Fields Filled] LoginPage → LoginController : requestLogin()
+7
+LoginController → User : login()
+8
+User → LoginController : loginResult
+9
+alt : [Service Error] LoginController → LoginPage : showServiceError()
+10
+LoginPage → User: serviceErrorMessage
+11
+alt : [Invalid Credentials] LoginController → LoginPage : showLoginError()
+12
+LoginPage → User: loginErrorMessage
+13
+alt : [Valid Credentials] LoginController → LoginPage : redirectToDashboard()
+14
+LoginPage → User: dashboardPage
+
+Rough Sequence Diagram:
+User → LoginPage : openLoginPage()
+LoginPage → User : loginPage
+User →  LoginPage : submitCredentials()
+LoginPage → LoginPage : validateInput()
+alt : [Fields Empty] LoginPage → User: showFieldWarning()
+alt : [Fields Filled] LoginPage → LoginController : requestLogin()
+→ LoginController → User : login()
+→ User → LoginController : loginResult
+alt : [Service Error] LoginController → LoginPage : showServiceError()
+→ LoginPage → User: serviceErrorMessage
+alt : [Invalid Credentials] LoginController → LoginPage : showLoginError()
+→ LoginPage → User: loginErrorMessage
+alt : [Valid Credentials] LoginController → LoginPage : redirectToDashboard()
+→ LoginPage → User: dashboardPage
+8. Final UML Sequence Diagram
+ 
+ 
+ 
+
+ 
+SEQUENCE DIAGRAM UC-12
+1. Selected Use Case
+UC-12: Mengunci Dana Bounty
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-12
+Use Case Name
+Mengunci Dana Bounty
+Primary Actor
+Developer
+Goal
+Memastikan dana imbalan (bounty) tertahan secara aman di sistem rekening bersama (escrow) sebelum proses review dimulai. 
+Precondition
+Developer sedang dalam proses mengunggah proyek (UC-01) dan telah menentukan nominal bounty yang akan diberikan.
+Trigger
+Developer menyelesaikan isian unggah proyek dan melanjutkan ke proses pembayaran/konfirmasi. 
+Main Flow
+Sistem menampilkan rincian tagihan dana bounty.
+Developer melakukan konfirmasi dan mengalokasikan dana ke sistem escrow platform.
+Sistem memverifikasi dana masuk dan mengunci dana tersebut.
+Alternative Flow 
+Jika saldo Developer tidak mencukupi, sistem meminta Developer melakukan pengisian saldo terlebih dahulu.
+Exception
+Koneksi ke sistem pembayaran terputus sehingga dana gagal dikunci.
+Postcondition
+Dana bounty terkunci dengan aman di escrow dan proyek berhasil ditampilkan di halaman showcase. 
+
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Aktor utama yang mengunggah proyek dan melakukan konfirmasi pembayaran.
+2
+PaymentPage
+Boundary
+Antarmuka (UI) yang menampilkan rincian tagihan dan menerima input dari Developer.
+3
+ProjectController
+Control
+Mengatur logika penguncian bounty, memvalidasi data, memproses pengisian saldo (top-up), dan memanggil Entity. 
+4
+Project
+Entity
+Menyimpan dana project dan mengeksekusi logika lockBounty().
+5
+Developer (Entity)
+Entity
+Menyimpan saldo Developer dan menjalankan topUpBalance(). 
+6
+Transaction
+Entity
+Mencatat dan memverifikasi transaksi top-up lewat processTransaction() dan verifyTransaction(). 
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1.
+Developer
+PaymentPage
+submitBountyPayment()
+Memulai proses dari antarmuka
+2.
+PaymentPage
+ProjectController
+requestPaymentDetails(projectId)
+Meminta rincian tagihan ke controller
+3
+ProjectController
+Project
+validateData()
+Memvalidasi kelengkapan data proyek
+4
+ProjectController
+PaymentPage
+showPaymentDetails()
+Mengirim rincian untuk ditampilkan
+5
+PaymentPage
+Developer
+displayPaymentDetails()
+Menampilkan rincian tagihan kepada Developer
+6
+Developer
+PaymentPage
+confirmPayment()
+Developer menyetujui nominal
+7
+PaymentPage
+ProjectController
+processPaymentConfirmation()
+Meneruskan konfirmasi ke controller
+8
+ProjectController
+Project
+lockBounty()
+Mengunci dana bounty setelah pembayaran sukses
+9
+ProjectController
+PaymentPage
+showError()
+Menampilkan pesan saldo tidak mencukupi
+10
+PaymentPage
+Developer
+displayError()
+Menampilkan pesan error kepada Developer
+11
+Developer 
+PaymentPage 
+selectTopUp() 
+Memilih pengisian saldo 
+12
+PaymentPage 
+ProjectController 
+requestTopUp(amount) 
+Meneruskan permintaan top-up 
+13
+ProjectController
+Transaction
+processTransaction(amount)
+Membuat transaksi bertipe Top-Up berstatus Pending
+14
+ProjectController
+Transaction
+verifyTransaction()
+Memverifikasi pembayaran top-up
+15
+ProjectController
+Developer (Entity) 
+topUpBalance(amount) 
+Menambah saldo setelah pembayaran terverifikasi 
+16
+ProjectController
+PaymentPage
+showSuccessMessage()
+Menampilkan pesan dana berhasil dikunci
+17
+PaymentPage
+Developer
+displaySuccessMessage()
+Menampilkan pesan berhasil kepada Developer
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ProjectController
+Project
+isValid
+Memastikan proyek valid sebelum meminta bayaran.
+2
+ProjectController
+Project
+isLocked
+Memastikan status bounty berubah menjadi Locked.
+3
+ProjectController
+Transaction
+paymentStatus
+Menentukan apakah saldo boleh ditambah.
+4
+ProjectController
+Developer (Entity)
+newBalance
+Memastikan saldo terbaru sebelum kembali ke pengecekan saldo.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Apakah saldo Developer mencukupi?
+[Tidak Mencukupi]
+[Mencukupi]
+alt
+Meminta top-up jika saldo kurang.
+Apakah dana berhasil dikunci?
+[Gagal Kunci]
+[Berhasil Kunci]
+alt
+Membatalkan pembayaran jika koneksi terputus. 
+Apakah pembayaran top-up berhasil?
+[Gagal]
+[Berhasil]
+alt
+Saldo hanya ditambah jika pembayaran top-up terverifikasi. 
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Developer → PaymentPage: submitBountyPayment()
+2
+PaymentPage → ProjectController: requestPaymentDetails(projectId)
+3
+ProjectController → Project: validateData()
+4
+Project → ProjectController: isValid
+5
+ProjectController → PaymentPage: showPaymentDetails()
+6
+PaymentPage → Developer: displayPaymentDetails()
+7
+Developer → PaymentPage: confirmPayment()
+8
+PaymentPage → ProjectController: processPaymentConfirmation()
+9
+alt [Saldo Tidak Mencukupi]: ProjectController → PaymentPage: showError("Saldo tidak mencukupi")
+10
+PaymentPage → Developer: displayError()
+11
+Developer → PaymentPage: selectTopUp()
+12
+PaymentPage → ProjectController: requestTopUp(amount)
+13
+ProjectController → Transaction: processTransaction(amount)
+14
+ProjectController → Transaction: verifyTransaction()
+15
+Transaction → ProjectController: paymentStatus
+16
+alt [Gagal]: ProjectController → PaymentPage: showError("Top-up gagal")
+17
+PaymentPage → Developer: displayError()
+18
+alt [Berhasil]: ProjectController → Developer (Entity): topUpBalance(amount)
+19
+Developer (Entity) → ProjectController: newBalance (kembali ke langkah 8)
+20
+alt [Saldo Mencukupi]: ProjectController → Project: lockBounty()
+21
+Project → ProjectController: isLocked
+22
+alt [Gagal Kunci]: ProjectController → PaymentPage: showError("Gagal mengunci dana")
+23
+PaymentPage → Developer: displayError()
+24
+alt [Berhasil Kunci]: ProjectController → PaymentPage: showSuccessMessage()
+25
+PaymentPage → Developer: displaySuccess()
+
+Rough Sequence Diagram:
+Developer → PaymentPage: submitBountyPayment()
+PaymentPage → ProjectController: requestPaymentDetails(projectId)
+ProjectController → Project: validateData()
+Project → ProjectController: isValid
+ProjectController → PaymentPage: showPaymentDetails()
+PaymentPage → Developer: displayPaymentDetails()
+Developer → PaymentPage: confirmPayment()
+PaymentPage → ProjectController: processPaymentConfirmation()
+alt [Saldo Tidak Mencukupi]: ProjectController → PaymentPage: showError("Saldo tidak mencukupi")
+PaymentPage → Developer: displayError()
+Developer → PaymentPage: selectTopUp()
+PaymentPage → ProjectController: requestTopUp(amount)
+ProjectController → Transaction: processTransaction(amount)
+ProjectController → Transaction: verifyTransaction()
+Transaction → ProjectController: paymentStatus
+alt [Gagal]: ProjectController → PaymentPage: showError("Top-up gagal")
+PaymentPage → Developer: displayError()
+alt [Berhasil]: ProjectController → Developer (Entity): topUpBalance(amount)
+Developer (Entity) → ProjectController: newBalance (kembali ke langkah 8)
+alt [Saldo Mencukupi]: ProjectController → Project: lockBounty()
+Project → ProjectController: isLocked
+alt [Gagal Kunci]: ProjectController → PaymentPage: showError("Gagal mengunci dana")
+PaymentPage → Developer: displayError()
+alt [Berhasil Kunci]: ProjectController → PaymentPage: showSuccessMessage()
+PaymentPage → Developer: displaySuccess()
+8. Final UML Sequence Diagram
+
+SEQUENCE DIAGRAM UC-13
+1. Selected Use Case
+UC-13 : Menyaring Proyek
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-13
+Use Case Name
+Menyaring Proyek
+Primary Actor
+Expert
+Goal
+Memudahkan Expert dalam memfilter dan menemukan proyek yang relevan dengan spesialisasi keahlian mereka (misal: HTML/CSS, Python, atau Algoritma).
+Precondition
+Expert sudah berhasil login dan sedang berada di halaman showcase proyek (UC-02).
+Trigger
+Expert mengklik atau memilih opsi filter kategori/keahlian di halaman showcase.
+Main Flow
+1.  	Expert memilih kriteria spesifik pada menu filter keahlian.
+2.  	Sistem memproses permintaan filter.
+3.  	Sistem memperbarui antarmuka untuk hanya menampilkan daftar proyek yang sesuai dengan kriteria yang dipilih.
+Alternative Flow
+Jika tidak ada proyek yang cocok dengan filter, sistem menampilkan seluruh daftar proyek secara default.
+Exception
+Sistem gagal memuat daftar hasil saringan karena gangguan database.
+Postcondition
+Halaman showcase menampilkan daftar proyek yang sudah tersaring sesuai keahlian Expert.
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Expert
+Actor
+Memilih filter keahlian dan melihat daftar hasil.
+2
+ShowcasePage
+Boundary
+Menampilkan opsi filter dan daftar proyek.
+3
+FilterController
+Control
+Mengatur logika penyaringan proyek.
+4
+Project
+Entity
+Menyediakan daftar proyek berdasarkan kategori.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1
+Expert
+ShowcasePage
+selectSkillFilter()
+Memilih kriteria keahlian.
+2
+ShowcasePage
+FilterController
+requestFilter()
+Meneruskan kriteria filter dari antarmuka ke controller.
+3
+FilterController
+Project
+getProjectList(category)
+Mengambil proyek yang terfilter.
+4
+FilterController
+ShowcasePage
+showFilterError()
+Menampilkan pesan error filter.
+5
+FilterController
+Project
+getProjectList()
+Mengambil seluruh proyek bila tidak ada proyek yang cocok.
+6
+FilterController
+ShowcasePage
+showDefaultProjectList()
+Menampilkan seluruh daftar default.
+7
+FilterController
+ShowcasePage
+showFilteredProjectList()
+Menampilkan daftar hasil filter.
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+FilterController
+Project
+filteredProjectData
+Menentukan apakah ada hasil filter.
+2
+FilterController
+Project
+defaultProjectData
+Menyediakan daftar default jika kosong
+3
+Expert
+ShowcasePage
+loadErrorMessage
+Memberi tahu Expert jika gagal memuat.
+4
+Expert
+ShowcasePage
+projectList
+Menyediakan daftar proyek final.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Status Pemuatan Hasil Saringan
+[Gagal]
+[Berhasil]
+alt
+Memeriksa apakah hasil berhasil dimuat.
+Kecocokan Proyek dengan Filter
+[Tidak Ada]
+[Ada]
+alt
+Menampilkan daftar default jika tidak ada yang cocok.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Expert → ShowcasePage : selectSkillFilter()
+2
+ShowcasePage → FilterController : requestFilter()
+3
+FilterController → Project : getProjectList(category)
+4
+Project → FilterController : filteredProjectData
+5
+alt : [Gagal] FilterController → ShowcasePage : showFilterError()
+6
+alt : [Berhasil] FilterController → Project: getProjectList()
+7
+Project → FilterController : defaultProjectData
+8
+alt : [Tidak Ada] FilterController → ShowcasePage : showDefaultProjectList()
+9
+alt : [Ada] FilterController → ShowcasePage : showFilteredProjectList()
+10
+ShowcasePage → Expert : projectList
+
+Rough Sequence Diagram:
+Expert → ShowcasePage : selectSkillFilter()
+ShowcasePage → FilterController : requestFilter()
+FilterController → Project : getProjectList(category)
+Project → FilterController : filteredProjectData
+alt : [Gagal] FilterController → ShowcasePage : showFilterError()
+alt : [Berhasil] FilterController → Project: getProjectList()
+Project → FilterController : defaultProjectData
+alt : [Tidak Ada] FilterController → ShowcasePage : showDefaultProjectList()
+alt : [Ada] FilterController → ShowcasePage : showFilteredProjectList()
+ShowcasePage → Expert : projectList
+8. Final UML Sequence Diagram
+ 
+ 
+ 
+
+
+
+SEQUENCE DIAGRAM UC-14
+1. Selected Use Case
+UC-14: Mencairkan Dana Bounty
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-14
+Use Case Name
+Mencairkan Dana Bounty 
+Primary Actor
+Developer
+Goal
+Mengirimkan imbalan kepada Expert secara otomatis sebagai bentuk kompensasi atas ulasan yang telah disetujui.
+Precondition
+Developer sudah login dan Expert telah mengirimkan hasil review proyek 
+Trigger
+Developer menekan tombol persetujuan (validasi) bahwa hasil review sudah sesuai dan memecahkan masalah.
+Main Flow
+1. Developer memvalidasi hasil review.
+2. Sistem memproses instruksi pencairan.
+3. Sistem mentransfer dana bounty dari sistem escrow ke akun Expert setelah dipotong komisi platform.
+Alternative Flow 
+Jika hasil review dirasa tidak memuaskan, Developer tidak menekan tombol validasi, dan sistem akan menahan pencairan hingga ada revisi (jika disepakati).
+Exception
+Sistem pembayaran mengalami gangguan internal sehingga dana terlambat masuk ke akun Expert.
+Postcondition
+Dana bounty masuk ke akun Expert dan proyek dinyatakan selesai.  
+
+3. Participant Identification
+No.
+Participant
+Type
+Responsibility
+1
+Developer
+Actor
+Memvalidasi review dan memicu pencairan.
+2
+ReviewValidationPage
+Boundary
+Antarmuka (UI) tempat Developer untuk melihat memvalidasi review.
+3
+ReviewValidationController
+Control
+Mengatur logika validasi dan memanggil fungsi untuk pencairan.
+4
+ReviewResult
+Entity
+Menyimpan data review.
+5
+Project
+Entity
+Menyimpan dana bounty, sisa saldo escrow, dan komisi.
+6
+Expert
+Entity
+Penerima dana.
+
+4. Message Identification
+No.
+Sender
+Receiver
+Message/Operation
+Purpose
+1.
+Developer
+ReviewValidationPage
+clickValidateReview()
+Memberikan instruksi ke sistem bahwa hasil review sudah sesuai dan siap dicairkan.
+2.
+ReviewValidationPage
+ReviewValidationController
+requestBountyPayout(projectId, reviewId)
+Meneruskan instruksi validasi dari UI ke logika bisnis.
+3
+ReviewValidationController
+ReviewResult
+markValid()
+Mengubah status review menjadi tervalidasi.
+4
+ReviewValidationController
+Project
+calculateCommission()
+Menghitung potongan komisi platform.
+5
+ReviewValidationController
+Project
+releaseBounty()
+Memerintahkan sistem pencairan dana bounty ke Expert.
+6
+ReviewValidationController
+Expert
+updateReputation()
+Memperbarui skor reputasi Expert.
+7
+ReviewValidationController
+Project
+changeProjectStatus()
+Mengubah status project menjadi Completed.
+8
+ReviewValidationController
+ReviewValidationPage
+showSuccessMessage()
+Mengirimkan pesan sukses ke boundary untuk ditampilkan ke Developer.
+9
+ReviewValidationPage
+Developer
+displayError()
+Menampilkan pesan error.
+10
+ReviewValidationPage
+Developer
+displaySuccess()
+Menampilkan pesan success.
+
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+ReviewValidationController
+ReviewResult
+isValid
+Memastikan status review berhasil diubah menjadi validated.
+2
+ReviewValidationController
+Project
+commissionAmount
+Nominal komisi.
+3
+ReviewValidationController
+Project
+isReleased(Boolean)
+Menentukan alur sukses atau exception flow.
+4
+ReviewValidationController
+Expert
+isUpdated
+Memastikan reputasi Expert berhasil diperbarui.
+5
+ProjectReviewController
+Project
+isChanged
+Memastikan status proyek berubah.
+
+6. Conditions & Combined Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Apakah pembayaran berhasil?
+[Gagal]
+[Berhasil]
+alt
+Menangani Exception Flow jika transfer dana gagal.
+
+7. Rough Interaction Flow
+Order
+Interaction
+1
+Developer → ReviewValidationPage: clickValidateReview()
+2
+ReviewValidationPage → ReviewValidationController: requestBountyPayout(projectId, reviewId)
+3
+ReviewValidationController → ReviewResult: markValid()
+4
+ReviewResult → ReviewValidationController: isValid
+5
+ReviewValidationController → Project: calculateCommission()
+6
+Project → ReviewValidationController: commissionAmount
+7
+ReviewValidationController → Project: releaseBounty()
+8
+Project → ReviewValidationController: isReleased
+9
+alt [Gagal]: ReviewValidationController → ReviewValidationPage: showErrorMessage("Sistem pembayaran mengalami gangguan")
+10
+ReviewValidationPage → Developer: displayError()
+11
+alt [Berhasil]: ReviewValidationController → Expert: updateReputation()
+12
+Expert → ReviewValidationController: isUpdated
+13
+ReviewValidationController → Project: changeProjectStatus(“Completed”)
+14
+Project → ReviewValidationController: isChanged
+15
+ReviewValidationController → ReviewValidationPage: showSuccessMessage
+16
+ReviewValidationPage → Developer: displaySuccess(“Pembayaran berhasil”)
+
+Rough Sequence Diagram:
+Developer → ReviewValidationPage: clickValidateReview()
+ReviewValidationPage → ReviewValidationController: requestBountyPayout(projectId, reviewId)
+ReviewValidationController → ReviewResult: markValid()
+ReviewResult → ReviewValidationController: isValid
+ReviewValidationController → Project: calculateCommission()
+Project → ReviewValidationController: commissionAmount
+ReviewValidationController → Project: releaseBounty()
+Project → ReviewValidationController: isReleased
+alt [Gagal]: ReviewValidationController → ReviewValidationPage: showErrorMessage("Sistem pembayaran mengalami gangguan")
+→ ReviewValidationPage → Developer: displayError()
+alt [Berhasil]: ReviewValidationController → Expert: updateReputation()
+→ Expert → ReviewValidationController: isUpdated
+→ ReviewValidationController → Project: changeProjectStatus(“Completed”)
+→ Project → ReviewValidationController: isChanged
+→ ReviewValidationController → ReviewValidationPage: showSuccessMessage
+→ ReviewValidationPage → Developer: displaySuccess(“Pembayaran berhasil”)
+8. Final UML Sequence Diagram
+
+SEQUENCE DIAGRAM UC-16
+1. Selected Use Case
+UC-16: Mengelola Mekanisme Escrow 
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isi Mahasiswa
+Use Case ID
+UC-16
+Use Case Name
+Mengelola Mekanisme Escrow
+Primary Actor
+Admin
+Goal
+Mengawasi kelancaran arus transaksi, memastikan dana bounty tertahan dengan aman, dan memverifikasi potong komisi platform.
+Precondition
+Admin sudah memiliki akses dan login ke dalam dashboard pengelola sistem.
+Trigger
+Admin membuka menu pengelolaan keuangan atau riwayat transaksi platform.
+Main Flow
+1. Admin mengakses menu log transaksi escrow.
+
+2. Sistem menampilkan daftar dana bounty yang sedang ditahan, dana yang sudah cair, beserta jumlah komisi 2,5% yang diterima platform.
+
+3. Admin memantau laporan untuk memastikan mekanisme transaksi berjalan sesuai aturan (tidak ada dana bocor sebelum divalidasi).
+Alternative Flow
+A1. Intervensi Sengketa: Jika terjadi sengketa antara Developer dan Expert yang tidak kunjung selesai, Admin dapat melakukan intervensi manual (mengembalikan dana atau mencairkan sebagian berdasarkan investigasi).
+Exception Flow
+E1. Kegagalan Memuat Data: Dashboard Admin gagal memuat riwayat transaksi dari gerbang pembayaran pihak ketiga.
+Postcondition
+Seluruh transaksi terpantau dengan transparan, dan komisi platform tercatat dengan benar.
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Admin
+Actor
+Memantau escrow dan memutuskan sengketa
+2
+FinanceDashboard
+Boundary
+Menampilkan log escrow dan aksi sengketa
+3
+EscrowController
+Control
+Mengatur pengambilan log dan resolusi sengketa.
+4
+Project
+Entity
+Menyediakan data escrow dan menangani refund/release, menandai 
+5
+Admin
+Entity
+Menyelesaikan sengketa.
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Admin
+FinanceDashboard
+openEscrowLog()
+Membuka log escrow
+2
+FinanceDashboard
+EscrowController
+getTransactionLog()
+Meminta data transaksi
+3
+EscrowController
+Project 
+getProjectList()
+Mengambil data escrow proyek
+4
+EscrowController
+FinanceDashboard
+showError("Gagal memuat riwayat transaksi") 
+Menampilkan pesan error jika data gagal dimuat. 
+5
+EscrowController
+FinanceDashboard
+displayLog(data)
+Menampilkan log transaksi.
+6
+Admin
+FinanceDashboard
+monitorTransaction()
+Memantau dashboard keuangan.
+7
+Admin
+FinanceDashboard
+investigateDispute(projectId, decision)
+Memulai intervensi manual
+8
+FinanceDashboard
+EscrowController
+processIntervention(projectId, decision)
+Meneruskan perintah keputusan.
+9
+EscrowController
+Project 
+refundBounty()
+Mengembalikan dana ke Developer. 
+10
+EscrowController
+Project 
+releaseBounty()
+Mencairkan dana ke Expert.
+11
+EscrowController
+Admin (Entity)
+resolveDispute()
+Mencatat resolusi sengketa.
+12
+EscrowController
+Project 
+changeProjectStatus()
+Memperbarui status menjadi selesai.
+13
+EscrowController
+FinanceDashboard
+displaySuccess(“Dispute resolved”)
+Menampilkan pesan sukses ke layar Admin. 
+14
+FinanceDashboard
+EscrowController
+checkDispute()
+Meminta pengecekan status sengketa.
+15
+EscrowController 
+Project
+markDisputed()
+Menahan dana dengan status Disputed sampai Admin memutuskan.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+EscrowController
+Project 
+isLoaded
+Memvalidasi keberhasilan pemuatan data.
+2
+EscrowController
+Project
+hasDispute
+Menentukan alur normal atau intervensi.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Validasi Koneksi Log
+[Gagal]
+[Berhasil]
+alt
+Mencegah tampilan kosong/crash.
+Keberadaan Sengketa
+[Tidak Ada Sengketa]
+[Ada Sengketa]
+alt
+Memisahkan pemantauan normal dari intervensi.
+Keputusan Intervensi
+[Kembalikan]
+[Cairkan]
+alt (nested)
+Mengarahkan dana berdasarkan hasil investigasi.
+
+ 
+7. Rough interaction flow
+Order
+Interaction
+1
+Admin →  FinanceDashboard: openEscrowLog() 
+2
+FinanceDashboard →  EscrowController: getTransactionLog() 
+3
+EscrowController →  Project: getProjectList() 
+4
+Project →  EscrowController: isLoaded, data
+5
+alt: [Gagal] EscrowController →  FinanceDashboard: showError("Gagal memuat riwayat transaksi") 
+6
+alt: [Berhasil] EscrowController →  FinanceDashboard : displayLog(data) 
+7
+Admin →  FinanceDashboard : monitorTransaction() 
+8
+FinanceDashboard  →  EscrowController: checkDispute() 
+9
+EscrowController →  Project :  hasDispute
+10
+alt:  [Tidak Ada Sengketa]
+11
+alt: [Ada Sengketa] EscrowController → Project: markDisputed()
+12
+Admin →  FinanceDashboard : investigateDispute(projectId, decision)
+13
+FinanceDashboard  →  EscrowController: processIntervention(projectId, decision)
+14
+alt: [Kembalikan] EscrowController →  Project: refundBounty()
+15
+EscrowController → Project: changeProjectStatus("Refunded")
+16
+alt: [Cairkan] EscrowController →  Project: releaseBounty()
+17
+EscrowController →  Admin(Entity): resolveDispute() 
+18
+EscrowController → Project: changeProjectStatus("Completed")
+19
+EscrowController →  FinanceDashboard : displaySuccess(“Dispute resolved”)
+
+  
+8. Rough Sequence Diagram
+Admin →  FinanceDashboard: openEscrowLog() 
+FinanceDashboard →  EscrowController: getTransactionLog () 
+EscrowController →  Project: getProjectList() 
+Project →  EscrowController: isLoaded, data
+alt: [Gagal] EscrowController →  FinanceDashboard: showError("Gagal memuat riwayat transaksi") 
+alt: [Berhasil] EscrowController →  FinanceDashboard : displayLog(data) 
+Admin →  FinanceDashboard : monitorTransaction() 
+FinanceDashboard  →  EscrowController: checkDispute() 
+EscrowController →  Project :  hasDispute
+alt:  [Tidak Ada Sengketa]
+alt: [Ada Sengketa] → EscrowController → Project: markDisputed()
+Admin →  FinanceDashboard : investigateDispute(projectId, decision)
+FinanceDashboard  →  EscrowController: processIntervention(projectId, decision)
+alt: [Kembalikan] EscrowController →  Project: refundBounty()
+EscrowController → Project: changeProjectStatus("Refunded")
+alt: [Cairkan] EscrowController →  Project: releaseBounty()
+EscrowController →  Admin(Entity): resolveDispute() 
+EscrowController → Project: changeProjectStatus("Completed")
+EscrowController →  FinanceDashboard : displaySuccess(“Dispute resolved”)
+
+9. Final UML Sequence Diagram
+
+
+SEQUENCE DIAGRAM UC-17
+1. Selected Use Case
+UC-17: Mengelola Data Pengguna
+2. Main, Alternative, dan Exception Flow
+Elemen
+Isian
+Use Case ID
+UC-17
+Use Case Name
+Mengelola Data Pengguna
+Primary Actor
+Admin
+Goal
+Admin dapat melihat, memverifikasi, menonaktifkan, atau menghapus akun pengguna (Developer, Expert, Perusahaan) guna menjaga integritas dan keamanan platform. 
+Precondition
+Admin sudah memiliki akses dan login ke dalam dashboard pengelola sistem. 
+Trigger
+Admin membuka menu "Manajemen Pengguna" pada dashboard admin. 
+Main Flow
+1. Admin memilih menu Manajemen Pengguna.
+2. Sistem menampilkan daftar seluruh pengguna beserta peran (Developer, Expert, Perusahaan) dan status akunnya.
+3. Admin memilih pengguna tertentu untuk melihat detail data akun.
+4. Admin melakukan tindakan pengelolaan (misalnya menonaktifkan, mengaktifkan kembali, atau menghapus akun).
+5. Sistem memperbarui status akun sesuai tindakan yang dipilih.
+6. Sistem menampilkan pesan bahwa perubahan data pengguna berhasil disimpan. 
+Alternative Flow 
+A1. Admin mencari pengguna tertentu (pada langkah 2)
+1. Admin memasukkan kata kunci nama/email pada kolom pencarian.
+2. Sistem menampilkan hasil pencarian yang sesuai.
+
+A2. Admin membatalkan tindakan (pada langkah 4)
+1. Admin mengklik tombol batal.
+2. Sistem mengembalikan Admin ke daftar pengguna tanpa perubahan data. 
+Exception
+E1. Data pengguna tidak ditemukan (pada langkah 3)
+Sistem menampilkan pesan "Data pengguna tidak ditemukan".
+
+E2. Gangguan sistem atau koneksi (pada langkah 5)
+Sistem menampilkan pesan bahwa perubahan gagal disimpan dan meminta Admin mencoba lagi. 
+Postcondition
+Data pengguna berhasil diperbarui (dinonaktifkan/diaktifkan/dihapus) dan tersimpan dengan status terbaru di sistem. 
+
+ 
+3. Participants Identification
+No.
+Participant
+Type
+Responsibility
+1
+Admin
+Actor
+Memilih dan melakukan tindakan pengelolaan pengguna.
+2
+UserManagementPage
+Boundary
+Menerima input dan menampilkan data pengguna.
+3
+UserManagementController
+Control
+Mengatur proses pengelolaan data pengguna.
+4
+Admin
+Entity
+Menjalankan operasi data pengguna:(getUserList, searchUser, changeAccountStatus).
+
+ 
+4. Messages Identification
+No.
+Sender
+Receiver
+Message / Operation
+Purpose
+1
+Admin (Actor)
+UserManagementPage
+openUserManagement()
+Memulai proses pengelolaan data pengguna.
+2
+UserManagementPage
+UserManagementController
+requestProcess()
+Meneruskan permintaan Admin kepada Controller untuk memulai proses pengelolaan pengguna.
+3
+UserManagementController
+Admin (Entity)
+getUserList()
+Meminta daftar seluruh pengguna untuk ditampilkan pada halaman manajemen pengguna.
+4
+Admin (Actor)
+UserManagementPage
+inputSearchKeyword(keyword)
+Memasukkan kata kunci berupa nama atau email untuk mencari pengguna tertentu.
+5
+UserManagementPage
+UserManagementController
+requestSearch(keyword)
+Meneruskan kata kunci pencarian kepada Controller.
+6
+UserManagementController
+Admin (Entity)
+searchUser(keyword)
+Meminta objek Admin mencari pengguna berdasarkan nama atau email yang dimasukkan.
+7
+Admin (Actor)
+UserManagementPage
+selectUser()
+Memilih salah satu pengguna dari hasil pencarian untuk melihat detail akunnya.
+8
+UserManagementPage
+UserManagementController
+requestUserDetail()
+Meminta Controller memproses permintaan detail pengguna yang dipilih.
+9
+UserManagementController
+UserManagementPage
+showNotFoundMessage()
+Menampilkan informasi bahwa data pengguna yang dicari tidak ditemukan.
+10
+UserManagementController
+UserManagementPage
+displaySearchResult()
+Menampilkan daftar pengguna yang sesuai dengan kata kunci pencarian.
+11
+Admin (Actor)
+UserManagementPage
+selectAccountAction()
+Memilih tindakan pengelolaan akun berupa menonaktifkan, mengaktifkan kembali, atau menghapus akun.
+12
+UserManagementController
+Admin (Entity)
+changeAccountStatus()
+Meminta objek Admin memproses perubahan status akun sesuai tindakan yang dipilih.
+13
+UserManagementController
+UserManagementPage
+showUserList()
+Mengirim daftar pengguna.
+14
+UserManagementPage
+Admin (Actor)
+displayUserList()
+Menampilkan daftar pengguna.
+15
+UserManagementController
+UserManagementPage
+showNotFoundMessage()
+Mengirim hasil tidak tersedianya proses pengelolaan.
+16
+UserManagementPage
+Admin (Actor)
+displayNotFoundMessage()
+Menampilkan hasil tidak tersedianya proses pengelolaan.
+17
+UserManagementController
+UserManagementPage
+showSearchResult()
+Mengirim hasil pencarian yang sesuai.
+18
+UserManagementPage
+Admin (Actor)
+displaySearchResult()
+Menampilkan hasil pencarian yang sesuai.
+19
+UserManagementController
+UserManagementPage
+showUserDetail()
+Mengirim detail akun pengguna.
+20
+UserManagementPage
+Admin (Actor)
+displayUserDetail()
+Menampilkan detail akun pengguna.
+21
+UserManagementPage
+Admin (Actor)
+returnUserList()
+Kembali ke daftar tanpa perubahan apapun.
+22
+UserManagementController
+UserManagementPage
+showError()
+Meneruskan kegagalan simpan.
+23
+UserManagementPage
+Admin (Actor)
+displayError()
+Menampilkan pesan gagal kepada Admin.
+24
+UserManagementController
+UserManagementPage
+showResult()
+Meneruskan hasil berhasil.
+25
+UserManagementPage
+Admin (Actor)
+displayResult()
+Menampilkan pesan berhasil disimpan.
+
+ 
+5. Return Messages
+No.
+Receiver of Return
+Sender of Return
+Return Value
+Why Important?
+1
+UserManagementController
+Admin (Entity)
+userList
+Menyediakan daftar pengguna yang tersedia.
+2
+UserManagementController
+Admin (Entity)
+searchResult
+Mengembalikan hasil pencarian.
+3
+UserManagementController
+Admin (Entity)
+saveStatus
+Mengembalikan status simpan.
+
+ 
+6. Conditions and Fragments
+Decision / Condition
+Guard A
+Guard B
+Fragment
+Reason
+Data pengguna ditemukan
+[Tidak Ditemukan]
+[Ditemukan]
+alt
+Memastikan data pengguna tersedia.
+Tindakan pengelolaan akun
+[Nonaktifkan/aktifkan]
+[Hapus]
+alt
+Menentukan tindakan yang dipilih Admin.
+Melanjutkan perubahan data
+[Batalkan]
+[Lanjutkan]
+alt
+Memastikan Admin jadi melakukan perubahan atau tidak.
+Perubahan berhasil disimpan
+[Gagal]
+[Berhasil]
+alt
+Memeriksa keberhasilan penyimpanan perubahan.
+
+ 
+7. Arrange Message Order
+Order
+Interaction
+1
+Admin (Actor) → UserManagementPage: openUserManagement()
+2
+UserManagementPage → UserManagementController: requestProcess()
+3
+UserManagementController → Admin (Entity): getUserList()
+4
+Admin (Entity) → UserManagementController: userList
+5
+UserManagementController → UserManagementPage: showUserList()
+6
+UserManagementPage → Admin (Actor): displayUserList()
+7
+Admin (Actor) → UserManagementPage: inputSearchKeyword(keyword)
+8
+UserManagementPage → UserManagementController: requestSearch(keyword)
+9
+UserManagementController → Admin (Entity): searchUser(keyword)
+10
+Admin (Entity) → UserManagementController: searchResult
+11
+alt [Tidak Ditemukan]: UserManagementController → UserManagementPage: showNotFoundMessage()
+12
+UserManagementPage → Admin (Actor): displayNotFoundMessage()
+13
+alt [Ditemukan]: UserManagementController → UserManagementPage: showSearchResult()
+14
+UserManagementPage → Admin (Actor): displaySearchResult()
+15
+Admin (Actor) → UserManagementPage: selectUser()
+16
+UserManagementPage → UserManagementController: requestUserDetail()
+17
+UserManagementController → UserManagementPage: showUserDetail()
+18
+UserManagementPage → Admin (Actor): displayUserDetail()
+19
+Admin (Actor) → UserManagementPage: selectAccountAction()
+20
+alt [Nonaktifkan/Aktifkan]: UserManagementPage → UserManagementController: requestAccountAction()
+21
+alt [Hapus]: UserManagementPage → UserManagementController: requestAccountAction()
+22
+alt [Batalkan]: UserManagementPage → Admin (Actor): returnUserList()
+23
+alt [Lanjutkan]: UserManagementPage → UserManagementController: requestAccountAction()
+24
+UserManagementController → Admin (Entity): changeAccountStatus()
+25
+Admin (Entity) → UserManagementController: saveStatus
+26
+alt [Gagal]: UserManagementController → UserManagementPage: showError()
+27
+UserManagementPage → Admin (Actor): displayError()
+28
+alt [Berhasil]: UserManagementController → UserManagementPage: showResult()
+29
+UserManagementPage → Admin (Actor): displayResult()
+
+  
+8. Rough Sequence Diagram
+Admin (Actor) → UserManagementPage: openUserManagement()
+UserManagementPage → UserManagementController: requestProcess()
+UserManagementController → Admin (Entity): getUserList()
+Admin (Entity) → UserManagementController: userList
+UserManagementController → UserManagementPage: showUserList()
+UserManagementPage → Admin (Actor): displayUserList()
+Admin (Actor) → UserManagementPage: inputSearchKeyword(keyword)
+UserManagementPage → UserManagementController: requestSearch(keyword)
+UserManagementController → Admin (Entity): searchUser(keyword)
+Admin (Entity) → UserManagementController: searchResult
+alt [Tidak Ditemukan]: UserManagementController → UserManagementPage: showNotFoundMessage()
+→ UserManagementPage → Admin (Actor): displayNotFoundMessage()
+alt [Ditemukan]: UserManagementController → UserManagementPage: showSearchResult()
+→ UserManagementPage → Admin (Actor): displaySearchResult()
+Admin (Actor) → UserManagementPage: selectUser()
+UserManagementPage → UserManagementController: requestUserDetail()
+UserManagementController → UserManagementPage: showUserDetail()
+→ UserManagementPage → Admin (Actor): displayUserDetail()
+Admin (Actor) → UserManagementPage: selectAccountAction()
+alt [Nonaktifkan/Aktifkan]: UserManagementPage → UserManagementController: requestAccountAction()
+alt [Hapus]: UserManagementPage → UserManagementController: requestAccountAction()
+alt [Batalkan]: UserManagementPage → Admin (Actor): returnUserList()
+alt [Lanjutkan]: UserManagementPage → UserManagementController: requestAccountAction()
+UserManagementController → Admin (Entity): changeAccountStatus()
+Admin (Entity) → UserManagementController: saveStatus
+alt [Gagal]: UserManagementController → UserManagementPage: showError()
+→ UserManagementPage → Admin (Actor): displayError()
+alt [Berhasil]: UserManagementController → UserManagementPage: showResult()
+→ UserManagementPage → Admin (Actor): displayResult()
+
+9. Final UML Sequence Diagram
+
+

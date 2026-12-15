@@ -1,0 +1,242 @@
+Functional Requirements
+Kode 
+Functional Requirements
+FR-01 
+Sistem harus memungkinkan pengguna (Developer) untuk mengunggah proyek dengan menyertakan judul proyek, tautan repository, tautan cloud sandbox, dan menahan dana imbalan (bounty) pada sistem escrow atau rekening bersama. 
+FR-02 
+Sistem harus dapat menampilkan daftar proyek yang diunggah oleh Developer di halaman showcase agar dapat dilihat oleh Expert.
+FR-03 
+Sistem harus dapat memfasilitasi Expert untuk menyaring dan memilih proyek dari halaman showcase sesuai dengan keahlian mereka (seperti HTML/CSS, JavaScript, Python, atau algoritma), lalu mengajukan klaim ulasan.
+FR-04 
+Sistem harus dapat memberikan fitur bagi Developer untuk menyetujui (approve) dan memilih Expert yang mengajukan klaim agar Expert tersebut mendapatkan akses ke proyek. 
+FR-05 
+Sistem harus dapat menerima, menyimpan, dan mengirimkan hasil ulasan asinkron dari Expert berupa anotasi, komentar, identifikasi masalah, dan saran perbaikan. 
+FR-06 
+Sistem harus dapat mencairkan dana bounty secara otomatis kepada Expert setelah Developer memvalidasi bahwa hasil review sudah sesuai. 
+FR-07 
+Sistem harus dapat memotong komisi platform sebesar 2,5% dari setiap pencairan dana bounty yang berhasil diselesaikan. 
+FR-08 
+Sistem harus dapat menyematkan proyek pengguna di posisi teratas beranda apabila pengguna menggunakan fitur visibilitas premium berbayar (Iklan Berbayar). 
+FR-09 
+Sistem harus dapat menyediakan akses perekrutan (langganan bulanan) bagi perusahaan untuk melihat portofolio talenta muda di forum. 
+FR-10
+Sistem harus dapat melakukan registrasi akun bagi Developer, Expert, dan Perusahaan.
+FR-11
+Sistem harus dapat menerima login dari berbagai Developer, Expert, Admin dan Perusahaan.
+FR-12
+Sistem harus dapat memperbarui skor reputasi Expert secara otomatis dan seketika sesaat setelah Developer memvalidasi hasil review dan mencairkan dana 
+FR-13
+Sistem harus dapat memproses transaksi pembayaran untuk pembelian fitur Visibilitas Premium (oleh Developer), pengisian saldo (top-up) oleh Developer, dan pembayaran biaya langganan bulanan (oleh Company). 
+FR-14
+Sistem harus menyediakan antarmuka atau dashboard pengelolaan bagi Admin untuk mengawasi mekanisme escrow, memantau pergerakan dana bounty, memverifikasi pemotongan komisi platform, dan memutuskan penyelesaian sengketa dengan mencairkan atau mengembalikan dan bounty.
+FR-15
+Sistem harus menyediakan fitur bagi Admin untuk mengelola data pengguna, termasuk mencari pengguna serta menonaktifkan, mengaktifkan, dan menghapus akun. 
+
+
+Identifikasi Aktor 
+No. 
+Calon Aktor 
+Tujuan Menggunakan Sistem
+1.
+Developer
+Mengunggah proyek untuk mendapatkan review, memilih Expert, menerima hasil review, serta meningkatkan visibilitas dan peluang proyeknya. 
+2.
+Expert
+Mencari proyek yang sesuai dengan keahliannya, mengajukan klaim review, memberikan hasil review, dan mendapatkan bounty. 
+3. 
+Perusahaan
+Mengakses portofolio talenta muda untuk kebutuhan perekrutan melalui layanan berlangganan. 
+4.
+Admin
+Mengelola dan mengawasi mekanisme escrow (penahanan dana), memotong komisi platform dari pencairan bounty, serta memperbarui reputasi Expert. 
+
+
+Requirement to Use Case
+Requirement 
+Actor 
+Use Case ID 
+Candidate Use Case
+FR-01 
+Developer 
+UC-01 
+  Mengunggah Proyek 
+FR-02 
+Expert 
+UC-02 
+  Melihat Showcase Proyek 
+FR-03 
+Expert 
+UC-03 
+  Mengklaim Review Proyek 
+FR-04 
+Developer 
+UC-04 
+  Menyetujui Expert 
+FR-05 
+Expert 
+UC-05 
+Mengirim Hasil Review 
+FR-06 
+Developer 
+UC-06 
+Memvalidasi Hasil Review
+FR-07 
+Developer
+UC-07 
+Memotong Komisi Platform
+FR-08 
+Developer 
+UC-08 
+Menggunakan Visibilitas Premium 
+FR-09 
+Perusahaan 
+UC-09 
+Mengakses Portofolio Talenta 
+FR-10
+Developer, Expert, Perusahaan
+UC-10
+Registrasi Akun
+FR-11
+Developer, Expert, Perusahaan
+UC-11
+Melakukan Login 
+FR-01
+Developer
+UC-12
+Mengunci Dana Bounty 
+FR-03
+Expert
+UC-13
+Menyaring Proyek 
+FR-06
+Developer
+UC-14
+Mencairkan Dana Bounty 
+FR-12
+Developer
+UC-15
+Memperbarui Reputasi 
+FR-14
+Admin
+UC-16
+Mengelola Mekanisme Escrow 
+FR-15
+Admin
+UC-17
+Mengelola Data Pengguna 
+
+
+Non-Functional Requirements
+Kode 
+Non-Functional Requirements
+NFR-01 
+Sistem harus menampilkan daftar proyek pada halaman Showcase dalam waktu ≤ 3 detik untuk 100 proyek aktif.
+NFR-02
+Sistem harus mendukung minimal 200 pengguna aktif bersamaan tanpa penurunan performa yang signifikan.
+NFR-03
+Password harus disimpan dalam bentuk hash (mis. bcrypt/argon2), bukan plaintext.
+NFR-04
+Akses ke portofolio talenta hanya boleh diberikan jika langganan Company aktif.
+NFR-05
+Komunikasi dengan Payment Gateway harus menggunakan koneksi terenkripsi (HTTPS/TLS).
+NFR-06
+Antarmuka harus responsif dan dapat diakses melalui browser desktop maupun mobile.
+NFR-07
+Pesan kesalahan harus jelas dan informatif.
+NFR-08
+Proses unggah proyek harus mencegah duplikasi (idempotency key) jika tombol kirim ditekan lebih dari sekali.
+NFR-09
+Sistem harus mencegah pencairan ganda (double payout) untuk satu bounty.
+NFR-10
+Sistem harus mampu menangani pertumbuhan data proyek, review, dan transaksi hingga 10.000 record tanpa penurunan performa signifikan.
+NFR-11
+Sistem harus memiliki ketersediaan ≥ 99% pada jam operasional.
+NFR-12
+Sistem harus menangani kegagalan koneksi basis data tanpa menyebabkan data finansial tidak konsisten.
+
+
+Business Rules
+Keuangan
+Kode
+Tipe
+Keterangan
+BR-01
+Model Pembayaran
+Seluruh transaksi penahanan dana bounty wajib menggunakan sistem saldo internal Revio dan Developer diwajibkan untuk melakukan top-up saldo terlebih dahulu sebelum dapat mengunci dana.
+BR-02
+Ketentuan Bounty
+Proyek berstatus Open hanya jika data proyek lengkap, saldo mencukupi, dan dana bounty berhasil dikunci (Locked).
+BR-03
+Pencairan Otomatis
+Dana bounty dicairkan ke Expert jika Developer memvalidasi review atau Admin memutuskan Cairkan pada sengketa. Jika sistem pembayaran terganggu, dana tetap Locked dan pencairan dicoba ulang otomatis. 
+BR-04
+Potongan Platform
+Setiap pencairan dana bounty ke Expert, sistem wajib memotong komisi platform sebesar 2,5% secara otomatis, sehingga dana yang akan diterima Expert adalah nominal bounty dikurangi 2,5%.
+BR-05
+Kebijakan Refund
+Apabila proyek dibatalkan atau terjadi sengketa yang dimenangkan oleh Developer, dana bounty akan dikembalikan 100% ke saldo Developer.
+BR-06
+Penarikan Saldo
+Expert hanya dapat menarik saldo bounty miliknya ke rekening bank eksternal setelah status transaksi bounty berstatus Success/Released.
+
+
+Klaim dan Validasi Review
+Kode
+Tipe
+Keterangan
+BR-06
+Multiplisitas Klaim
+Satu proyek dapat diklaim oleh lebih dari satu Expert, tetapi Developer hanya dapat menyetujui satu Expert untuk mereview proyek tersebut.
+BR-07
+Status Klaim
+Pengajuan klaim Expert yang tidak disetujui oleh Developer otomatis akan berstatus Rejected dan tidak mendapat akses ke repository atau sandbox proyek tersebut.
+BR-09
+Batas Waktu Review
+Expert yang telah disetujui wajib mengirimkan hasil review dalam maksimal waktu yang ditentukan oleh Developer. Jika melewati batas, klaim dapat dibatalkan secara sepihak oleh Developer.
+BR-08
+Validasi Hasil
+Developer tidak dapat mencairkan dana jika hasil review masih berstatus Draft. Review harus berstatus Submitted dan menunggu validasi Developer pada proyek yang tidak Disputed.
+
+
+Reputasi dan Visibilitas
+Kode
+Tipe
+Keterangan
+BR-09
+Mekanisme Reputasi
+Skor reputasi Expert hanya akan bertambah setelah Developer memvalidasi review dan dana bounty berhasil dicairkan. Review yang ditolak atau proyek yang dibatalkan tidak akan menambah skor reputasi.
+BR-10
+Durasi Premium
+Fitur Visibilitas Premium bersifat sementara sesuai dengan durasi paket yang dibeli oleh Developer.
+BR-11
+Prioritas Showcase
+Proyek yang sedang dalam masa aktif Visibilitas Premium akan selalu diurutkan menjadi teratas di halaman Showcase.
+
+
+Akun dan Hak Akses
+Kode
+Tipe
+Keterangan
+BR-13
+Hak Akses Portofolio
+Perusahaan hanya dapat melihat data portofolio Expert jika status langganan bulanannya aktif. Jika langganan habis, sistem wajib memblokir akses ke halaman portofolio.
+BR-14
+Integritas Akun
+Satu alamat email hanya dapat didaftarkan untuk satu akun. Seluruh pihak yang berada dalam sistem Revio menggunakan satu pintu masuk yang sama, tetapi akan diarahkan pada dashboard yang berbeda sesuai peran yang ada.
+BR-15
+Penangguhan Akun
+Akun yang melanggar aturan dapat diubah statusnya menjadi Inactive oleh Admin. Akun Inactive tidak dapat melakukan login ke dalam sistem.
+
+
+Pembayaran Layanan dan Sengketa
+Kode
+Tipe
+Keterangan
+BR-16
+Verifikasi Transaksi
+Visibilitas Premium dan langganan hanya diaktifkan jika transaksi berstatus Success. Transaksi Failed tidak mengaktifkan layanan, dan percobaan ulang membuat transaksi baru.
+BR-17
+Mekanisme Sengketa
+Saat terjadi perselisihan antara Developer dan Expert terkait hasil review atau pencairan dana, status proyek akan berubah menjadi Disputed dan hanya Admin yang berhak mengambil keputusan akhir.
+
+

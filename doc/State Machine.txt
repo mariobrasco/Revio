@@ -1,0 +1,1030 @@
+STATE MACHINE
+A. Spesifikasi Kasus dan Pemilihan Objek
+State machine dibuat untuk class pada Class Diagram yang memenuhi dua syarat: (1) memiliki atribut status yang berubah mengikuti event, dan (2) memiliki operation yang mengubah status tersebut. Dari 9 class final, 5 class memenuhi syarat. Class Project memiliki dua atribut status yang berdiri sendiri (projectStatus dan bountyStatus), sehingga dihasilkan 6 diagram.
+A1. Pemilihan objek
+Class
+Atribut status
+Dimodelkan?
+Alasan
+Project
+projectStatus
+Ya (SM-01)
+Berubah dari unggah, klaim, review, sampai selesai; diubah oleh changeProjectStatus().
+Project
+bountyStatus
+Ya (SM-02)
+Siklus dana escrow (Locked, Disputed, Released, Refunded); diubah juga oleh calculateCommission() dan resolveDispute() 
+ReviewClaim
+claimStatus
+Ya (SM-03)
+Setiap klaim punya status sendiri; diubah oleh recordClaim() dan approveClaim() (penolakan klaim lain belum punya operation, lihat D-12).
+ReviewResult
+reviewStatus
+Ya (SM-04)
+Draft, Submitted, Needs Revision, Validated, Closed; diubah oleh saveReview(), markValid(), requestRevision().
+Transaction
+transactionStatus
+Ya (SM-05)
+Pembayaran premium dan  langganan; diubah oleh processTransaction() dan verifyTransaction().
+User (dan subclass)
+accountStatus
+Ya (SM-06)
+Berubah akibat registrasi dan tindakan Admin; diubah oleh register() dan changeAccountStatus().
+Developer, Expert, Admin
+-
+Tidak
+Developer dan Expert hanya memiliki nilai numerik (balance, reputationScore); Admin tidak memiliki atribut tambahan. Tidak ada atribut status.
+Company
+subscriptionExpiry
+Tidak
+Atribut tanggal. Status aktif atau kedaluwarsa dihitung dari tanggal oleh checkSubscription(); pemicu aktivasinya sudah tercakup di SM-05.
+Project
+premiumExpiry
+Tidak
+Sama seperti subscriptionExpiry; aktivasinya tercakup di SM-05.
+Transaction 
+trancastionStatus
+
+
+Siklus pembayaran premium, langganan, dan top-up saldo: Pending, Success, Failed. 
+
+A2. Ringkasan diagram
+ID
+Objek
+State
+FR utama
+SM-01
+Project (projectStatus)
+Open, In Review, Pending Validation, Disputed,  Completed, Refunded
+FR-01, FR-03, FR-04, FR-05, FR-06, FR-14
+SM-02
+Project (bountyStatus)
+Locked, Released, Refunded, Disputed
+FR-01, FR-06, FR-07, FR-12, FR-14
+SM-03
+ReviewClaim (claimStatus)
+Pending, Approved, Rejected
+FR-03, FR-04
+SM-04
+ReviewResult (reviewStatus)
+Draft, Submitted, Needs Revision, Validated, Closed
+FR-05, FR-06, FR-14
+SM-05
+Transaction (transactionStatus)
+Pending, Success, Failed
+FR-08, FR-09, FR-13
+SM-06
+User (accountStatus)
+Active, Inactive, Deleted
+FR-10, FR-11, FR-15
+
+A3. Aturan penulisan yang dipakai
+Event adalah pemicu dari aktor atau sistem, diturunkan dari Main Flow use case dan ditulis dalam bahasa Inggris (camelCase) mengikuti penamaan operation pada Class Diagram. Operation dari Class Diagram ditulis di kolom Effect, sehingga nama event tidak sama dengan nama operation.
+Guard diambil dari tabel Guard Condition/Decision pada Activity Diagram. Satu baris hanya berisi satu kondisi, tanpa OR.
+Kegagalan validasi pada Initial (data kosong, saldo kurang) tidak membentuk objek, sehingga tidak ada transisi. Kasus ini dibahas pada Validasi Skenario.
+Event dan guard perlu dicocokkan dengan Sequence Diagram kelompok sebelum dikumpulkan.
+
+B. SM-01: Project (projectStatus)
+B1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Open
+Proyek berhasil diunggah, dana bounty terkunci, proyek tampil di showcase dan dapat menerima klaim dari Expert.
+Tidak
+In Review
+Developer sudah menyetujui satu Expert; Expert memiliki akses untuk menulis atau merevisi review.
+Tidak
+Pending Validation
+Review sudah dikirim dan menunggu pemeriksaan Developer.
+Tidak
+Disputed
+Ada sengketa, menunggu keputusan Admin
+Tidak
+Completed
+Review divalidasi (atau sengketa diputuskan Admin) dan proyek dinyatakan selesai.
+Ya
+Refunded
+Sengketa diputuskan dengan dana dikembalikan ke Developer
+Ya
+
+B2. Transition table final
+No.
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+confirmBounty()
+[Data Valid] dan [Saldo Mencukupi] 
+validateData(), lockBounty(), saveProject(); tampilkan pesan berhasil mengunggah
+Open
+FR-01, UC-01, UC-12
+2
+Open
+submitClaim()
+[Belum Diklaim]
+Klaim dicatat (lihat SM-03)
+Open
+FR-03, UC-03
+3
+Open
+approveExpert()
+[Ada Klaim] 
+approveClaim(), changeProjectStatus(In Review)
+In Review
+FR-04, UC-04
+4
+In Review
+submitReview()
+[Review Lengkap]
+changeProjectStatus(Pending Validation)
+Pending Validation
+FR-05, UC-05
+5
+Pending Validation
+returnForRevision()
+[Review Belum Sesuai]
+Picu SM-04 (requestRevision()), changeProjectStatus(In Review)
+In Review
+UC-06
+6
+Pending Validation
+validateReview()
+[Review Sesuai] dan [Sistem pembayaran normal]
+Picu SM-04 dan SM-02; changeProjectStatus(Completed)
+Completed
+FR-06, UC-06, UC-14
+7
+Pending Validation 
+retryPayout()
+[Review Divalidasi]  dan [Sistem permbayaran normal]
+Picu SM-02; changeProjectStatus(Completed)
+Completed
+UC-14
+8
+Pending Validation 
+raiseDispute()
+[Ada Sengketa] dan [Review Belum Divalidasi]
+markDisputed() (sekaligus mengubah bounyStatus di SM-02)
+Disputed
+UC-16
+9
+Disputed
+decideDispute()
+[Keputusan = Cairkan] 
+resolveDispute(), changeProjectStatus(Completed)
+Completed
+FR-14, UC-16
+10
+Disputed
+decideDispute()
+[Keputusan = Kembalikan] 
+resolveDispute(), changeProjectStatus(Refunded)
+Refunded
+FR-14, UC-16
+
+B3. Gambar UML State Machine Diagram
+[Gambar SM-01 ditempatkan di sini]
+B4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Developer mengunggah proyek dengan data lengkap dan dana cukup 
+Initial → Open
+Berhasil. Kedua guard ([Data Valid] dan [Saldo Mencukupi]) terpenuhi, dana terkunci, dan proyek tampil di showcase. 
+Developer mengunggah proyek, tetapi saldo tidak mencukupi 
+Tidak ada transisi
+Ditolak. Guard [Saldo Mencukupi] tidak terpenuhi; sistem pesan menampilkan peringatan
+Expert mengajukan klaim pada proyek Open 
+Open → Open (dua kali)
+Berhasil. Status proyek tidak berubah; klaim dicatat di SM-03. status proyek berubah setelah Developer memilih satu Expert.
+Expert mengajukan klaim pada proyek yang sudah In Review 
+Tidak ada transisi 
+Ditolak. submitClaim() hanya didefinisikan pada state Open. 
+Developer menyetujui Expert ketika sudah ada klaim 
+Open → In Review 
+Berhasil. Guard [Ada Klaim] terpenuhi dan Expert mendapat akses ke proyek. 
+Developer menyetujui Expert ketika belum ada klaim 
+Tetap Open 
+Ditolak. Guard [Ada Klaim] tidak terpenuhi. 
+Expert mengirim review yang lengkap 
+In Review → Pending Validation 
+Berhasil. Guard [Review Lengkap] terpenuhi. 
+Developer meminta revisi 
+Pending Validation → In Review 
+Berhasil. Guard [Review Belum Sesuai] terpenuhi; review menjadi Needs Revision di SM-04 dan dana tetap Locked. 
+Developer memvalidasi review dan sistem pembayaran normal 
+Pending Validation → Completed 
+Berhasil. Guard [Review Sesuai] dan [Sistem Pembayaran Normal] terpenuhi; dana dicairkan. 
+Developer memvalidasi review, tetapi sistem pembayaran terganggu 
+Pending Validation (internal) 
+Proyek tetap Pending Validation. Review sudah Validated, tetapi dana masih Locked dan menunggu retry. 
+Retry pencairan berhasil setelah gangguan 
+Pending Validation → Completed 
+Berhasil. Guard [Review Divalidasi] dan [Sistem Pembayaran Normal] terpenuhi. 
+Ada sengketa sebelum review divalidasi 
+Pending Validation → Disputed 
+Berhasil. Guard [Ada Sengketa] dan [Review Belum Divalidasi] terpenuhi; markDisputed() dijalankan. 
+Admin memutuskan sengketa 
+Disputed → Completed 
+Kembalikan → Refunded 
+Berhasil. Apa pun keputusannya, proyek berakhir di Completed, sehingga tidak perlu guard. 
+Developer mencoba memvalidasi review saat proyek Disputed 
+Tidak ada transisi 
+Ditolak. State Disputed tidak punya transisi validateReview(); hanya Admin yang dapat memutuskan. 
+
+
+C. SM-02: Project (bountyStatus)
+bountyStatus adalah atribut kedua pada class Project yang memiliki siklus sendiri namun berjalan sinkron dengan projectStatus, sehingga dimodelkan sebagai diagram terpisah. Keterkaitan keduanya dirangkum pada Bagian H.
+C1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Locked
+Dana bounty sudah dipotong dari saldo Developer dan ditahan di escrow.
+Tidak
+Disputed
+Dana ditahan selama sengketa
+Tidak
+Released
+Dana sudah ditransfer ke Expert setelah komisi platform 2,5% dipotong.
+Ya
+Refunded
+Dana dikembalikan 100% ke saldo Developer.
+Ya
+
+C2. Transition table final
+No.
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+confirmBounty()
+[Saldo Mencukupi] 
+lockBounty(); kurangi balance Developer, isi lockedDate
+Locked
+FR-01,  UC-01,UC-12
+2
+Locked
+validateReview()
+[Review Sesuai] dan [Sistem Pembayaran Normal]
+calculateCommission() 2,5%, releaseBounty(), updateReputation(); transfer sisa ke balance Expert, isi releasedDate dan commissionAmount
+Released
+FR-06, FR-07, UC-07, UC-14 [Berhasil]
+3
+Locked
+validateReview()
+[Review Sesuai] dan [Gangguan Sistem Pembayaran]
+Tampilkan pesan gangguan; jadwalkan retryPayout()
+Locked
+UC-14 [Gagal]
+4
+Locked 
+retryPayout()
+[Review Divalidasi] dan [Sistem Pembayaran Normal]
+calculateCommission() 2,5%, releaseBounty(), updateReputation(); transfer sisa ke balance Expert, isi releasedDate dan commissionAmount
+Released
+UC-14 Exception
+5
+Locked (internal) 
+retryPayout()
+[Review Divalidasi] dan [Gangguan Sistem Pembayaran]
+Jadwalkan ulang retryPayout()
+Locked
+UC-14 Exception
+6
+Locked
+raiseDispute()
+[Ada Sengketa] dan [Review Belum Divalidasi]
+markDisputed(); dana tetap ditahan
+Disputed
+FR-14, UC-16
+7
+Disputed
+decideDispute()
+[Keputusan = Cairkan]
+calculateCommission() 2,5%, releaseBounty(), resolveDispute(); reputasi tidak diperbarui
+Released
+UC-16 [Cairkan]
+8
+Disputed
+decideDispute()
+[Keputusan = Kembalikan]
+resolveDispute(), refundBounty(); kembalikan 100% ke balance Developer
+Refunded
+UC-16 [Kembalikan]
+
+C3. Gambar UML State Machine Diagram
+
+C4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Developer mengunggah proyek dengan saldo cukup
+Initial → Locked
+Berhasil. Guard [Saldo Mencukupi] terpenuhi; saldo Developer berkurang dan lockedDate terisi. 
+Developer memvalidasi review, pembayaran normal
+Locked → Released
+Berhasil. Komisi 2,5% dipotong, dana masuk ke Expert, dan reputasi Expert bertambah.
+Developer memvalidasi review, sistem pembayaran terganggu
+Locked (internal)
+Dana tetap Locked dan retry dijadwalkan (UC-14 Exception).
+Retry berhasil setelah gangguan
+Locked → Released
+Berhasil. Guard [Review Divalidasi] dan [Sistem Pembayaran Normal] terpenuhi; Developer tidak perlu memvalidasi ulang.
+Retry gagal lagi karena gangguan berlanjut
+Locked (internal)
+Dana tetap Locked dan retry dijadwalkan ulang.
+Developer meminta revisi
+Tidak ada transisi di SM-02
+Dana tetap Locked karena pencairan hanya terjadi lewat validateReview().
+Sengketa muncul sebelum review divalidasi
+Locked → Disputed
+Berhasil. Guard [Ada Sengketa] dan [Review Belum Divalidasi] terpenuhi; dana dibekukan.
+Sengketa muncul setelah review divalidasi
+Tidak ada transisi
+Ditolak. Guard [Review Belum Divalidasi] tidak terpenuhi.
+Admin memutuskan Cairkan
+Disputed → Released
+Berhasil. Komisi 2,5% dipotong; reputasi tidak bertambah karena Developer tidak memvalidasi.
+Admin memutuskan Kembalikan
+Disputed → Refunded
+Berhasil. Dana kembali 100% ke saldo Developer.
+
+
+D. SM-03: ReviewClaim (claimStatus)
+D1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Pending
+Klaim menunggu keputusan Developer
+Tidak
+Approved
+Developer memilih Expert ini; Expert mendapat akses untuk menulis review.
+Ya
+Rejected
+Klaim otomatis ditolak karena Developer menyetujui Expert lain pada proyek yang sama.
+Ya
+
+D2. Transition table final
+No.
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+submitClaim()
+[Belum Diklaim]
+recordClaim(); dievcheckOtherExpertClaim()
+Pending
+FR-03, UC-03
+2
+Pending
+approveExpert()
+[Dipilih Developer]
+approveClaim()
+Approved
+FR-04, UC-04
+3
+Pending
+approveExpert()
+[Klaim Expert Lain Disetujui]
+Ditolak otomatis oleh approveClaim()
+Rejected
+FR-04, UC-04
+
+D3. Gambar UML State Machine Diagram
+
+D4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Expert mengklaim proyek yang masih Open
+Initial → Pending
+Berhasil. Guard [Belum Diklaim] terpenuhi; klaim tercatat dan menunggu keputusan Developer.
+Expert mengklaim proyek yang sudah punya Expert disetujui
+Tidak ada transisi; objek klaim tidak dibuat
+Ditolak. Guard [Belum Diklaim] tidak terpenuhi.
+Pencatatan klaim gagal karena gangguan sistem
+Tidak ada transisi
+Objek klaim tidak dibuat; sesuai aturan A3.
+Developer menyetujui klaim Expert A
+Klaim A: Pending → Approved
+Berhasil. Guard [Dipilih Developer] terpenuhi.
+Klaim Expert B pada proyek yang sama saat A disetujui
+Klaim B: Pending → Rejected
+Berhasil. Guard [Klaim Expert Lain Disetujui] terpenuhi; B kehilangan akses.
+Klaim yang sudah Approved atau Rejected diubah lagi
+Tidak ada transisi
+Ditolak. Kedua state adalah final state.
+
+
+E. SM-04: ReviewResult (reviewStatus)
+E1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Draft
+Isian review disimpan Expert tetapi belum dikirim ke Developer.
+Tidak
+Submitted
+Review lengkap sudah dikirim dan menunggu validasi Developer (setara status proyek Pending Validation).
+Tidak
+Needs Revision
+Developer menilai review belum sesuai dan mengembalikannya ke Expert.
+Tidak
+Validated
+Developer menyatakan review sesuai.
+Ya
+Closed 
+Review ditutup lewat keputusan sengketa, tanpa validasi Developer
+Ya
+
+E2. Transition table final
+No.
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+saveDraft()
+[Tautan Dapat Diakses]
+checkProjectSource(), saveReview(Draft)
+Draft
+FR-05, UC-05
+2
+Initial
+submitReview()
+[Tautan Dapat Diakses] dan [Review Lengkap] 
+checkProjectSource().,validateCompleteness(), saveReview(Submitted), sendToDeveloper(); isi submitDate
+Submitted
+FR-05, UC-05
+3
+Draft
+saveDraft()
+-
+saveReview(Draft); 
+Draft
+UC-05 
+4
+Draft
+submitReview()
+[Review Tidak Lengkap]
+validateCompleteness(); tampilkan pesan kolom wajib diisi
+Draft
+UC-05
+5
+Draft
+submitReview()
+[Review Lengkap]
+validateCompleteness(), saveReview(Submitted). sendToDeveloper(); isi submitDate
+Submitted 
+UC-05
+6
+Submitted
+returnForRevision()
+[Review Belum Sesuai] dan [Proyek Tidak Disputed]
+requestRevision(); isi revisionNote
+Needs Revision
+UC-06 
+7
+Submitted
+validateReview()
+[Review Sesuai] dan [Proyek Tidak Disputed]
+markValid(); isi validatedDate; 
+Validated
+FR-06, FR-12, UC-06
+8
+Needs Revision
+saveDraft()
+-
+saveReview(); status tetap
+Needs Revision
+UC-05
+9
+Needs Revision
+submitReview()
+[Review Tidak Lengkap]
+validateCompleteness(); tampilkan pesan kolom wajib diisi
+Needs Revision
+UC-05
+10
+Needs Revision
+submitReview()
+[Review Lengkap] 
+validateCompleteness(), saveReview(Submitted), sendToDeveloper(); perbarui submitDate()
+Submitted
+UC-05
+11
+Submitted 
+decideDispute()
+-
+Review ditutup tanpa validasi Developer 
+Closed 
+UC-06
+
+E3. Gambar UML State Machine Diagram
+
+E4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Expert menyimpan draf dengan tautan yang dapat diakses
+Initial → Draft
+Berhasil. Guard [Tautan Dapat Diakses] terpenuhi.
+Expert menyimpan draf, tetapi tautan tidak dapat diakses
+Tidak ada transisi
+Ditolak. Guard [Tautan Dapat Diakses] tidak terpenuhi; review tidak dibuat.
+Expert memperbarui draf
+Draft → Draft
+Berhasil. Isian tersimpan dan status tetap Draft.
+Expert mengirim review yang belum lengkap dari Draft
+Draft →   Draft
+Status tetap Draft. Guard [Review Tidak Lengkap] terpenuhi; muncul pesan kolom wajib.
+Expert mengirim review lengkap dari Draft
+Draft → Submitted
+Berhasil. Guard [Review Lengkap] terpenuhi dan review dikirim ke Developer.
+Expert mengirim review lengkap langsung tanpa draf
+Initial → Submitted
+Berhasil. Guard [Tautan Dapat Diakses] dan [Review Lengkap] terpenuhi.
+Koneksi terputus saat mengirim review
+Tidak ada transisi
+Review tetap Draft dan isian aman; sesuai aturan A3.
+Developer meminta revisi
+Submitted → Needs Revision
+Berhasil. Guard [Review Belum Sesuai] dan [Proyek Tidak Disputed] terpenuhi; requestRevision() dijalankan.
+Expert mengirim ulang setelah revisi
+Needs Revision → Submitted
+Berhasil. Guard [Review Lengkap] terpenuhi.
+Developer memvalidasi review yang sudah Submitted
+Submitted → Validated
+Berhasil. Guard [Review Sesuai] dan [Proyek Tidak Disputed] terpenuhi.
+Developer memvalidasi review yang masih Draft
+Tidak ada transisi
+Ditolak. validateReview() hanya didefinisikan dari Submitted.
+Admin memutuskan sengketa
+Submitted → Closed
+Berhasil. Review ditutup tanpa validasi Developer, sehingga reputasi tidak bertambah.
+
+
+F. SM-05: Transaction (transactionStatus)
+Transaction dipakai untuk tiga jenis pembayaran: Visibilitas Premium (Developer), Langganan Bulanan (Company), dan Top-Up Saldo (Developer). Siklus statusnya sama untuk ketiganya; yang berbeda hanya efek saat Success.
+F1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Pending
+Transaksi (premium, langganan, atau top-up) dibuat dan menunggu hasil verifikasi 
+Tidak
+Success
+Pembayaran terverifikasi dan layanan diaktifkan
+Ya
+Failed
+Pembayaran gagal atau ditolak; tidak ada efek yang dijalankan.
+Ya
+
+F2. Transition table final
+No.
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+- (objek dibuat oleh processTransaction())
+-
+Isi transactionType: Premium, Langganan, atau Top-Up
+Pending
+FR-13, UC-08, UC-09, UC-12
+2
+Pending
+receivePaymentResult()
+[Pembayaran Berhasil]
+verifyTransaction(). Premium: activatePremium(). Langganan: activateSubscription().Top-Up: topUpBalance() menambah balance Developer 
+Success
+UC-08, UC-09. UC-12
+3
+Pending
+receivePaymentResult()
+[Pembayaran Gagal]
+verifyTransaction(); tampilkan pesan gagal
+Failed
+UC-09, UC-12 
+
+F3. Gambar UML State Machine Diagram
+
+F4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Developer membeli visibilitas premium
+Initial → Pending
+Berhasil. Objek Transaction bertipe Premium dibuat oleh processTransaction().
+Pembayaran premium terverifikasi
+Pending → Success
+Berhasil. Guard [Pembayaran Berhasil] terpenuhi; activatePremium() dijalankan dan proyek tampil teratas.
+Perusahaan membayar langganan
+Initial → Pending
+Berhasil. Transaction bertipe Langganan dibuat.
+Pembayaran langganan terverifikasi
+Pending → Success
+Berhasil. activateSubscription() dijalankan dan akses portofolio terbuka.
+Saldo Developer kurang saat mengunci bounty, lalu Developer memilih top-up 
+Initial → Pending 
+Berhasil. Transaction bertipe Top-Up dibuat (UC-12 Alternative Flow). 
+Pembayaran top-up terverifikasi 
+Pending → Success 
+Berhasil. topUpBalance() menambah saldo, lalu alur kembali ke pengecekan saldo dan guard [Saldo Mencukupi] di SM-01 dan SM-02 dapat terpenuhi. 
+Pembayaran top-up gagal 
+Pending → Failed 
+Berhasil. Saldo tidak berubah dan muncul pesan gagal. 
+Pembayaran premium, langganan, atau top-up yang gagal 
+Pending → Failed 
+Berhasil. Layanan tidak aktif dan saldo tidak berubah. 
+Transaksi yang sudah Success atau Failed diverifikasi ulang 
+Tidak ada transisi 
+Ditolak. Kedua state adalah final state. 
+
+
+G. SM-06: User (accountStatus)
+Berlaku untuk semua subclass User (Developer, Expert, Company, Admin). Akun Admin dibuat oleh sistem, bukan lewat register().
+G1. Identifikasi state
+State
+Makna / kondisi objek
+Dapat berakhir?
+Active
+Akun aktif dan dapat login
+Tidak
+Inactive
+Akun dinonaktifkan Admin, tidak bisa login
+Tidak
+Deleted
+Akun dihapus Admin.
+Ya
+
+G2. Transition table final
+No
+Current State
+Event
+Guard
+Effect
+Next State
+Acuan
+1
+Initial
+registerAccount()
+[Data Valid] dan [Email Belum Terdaftar] 
+checkEmailExists(), register(); arahkan ke login
+Active
+FR-10, UC-10
+2
+Initial
+- 
+(akun Admin dibuat sistem)
+-
+Inisialisasi akun Admin
+Active
+FR-11, UC-11
+3
+Active
+submitLogin()
+[Kredensial Valid
+login(); arahkan ke dashboard
+Active
+FR-11, UC-11 
+4
+Active 
+submitLogin()
+[Password Salah]
+Tampilkan pesan error
+Active 
+FR-11, UC-11 
+5
+Active
+deactivateAccount()
+[Pengguna Ditemukan] dan [Lanjutkan]
+changeAccountStatus(Inactive) oleh Admin
+Inactive
+UC-17
+6
+Inactive
+activateAccount()
+[Pengguna Ditemukan] dan [Lanjutkan]
+changeAccountStatus(Active) oleh Admin
+Active
+UC-17
+7
+Active
+deleteAccount()
+[Pengguna Ditemukan] dan [Lanjutkan]
+changeAccountStatus(Delete) oleh Admin
+Deleted 
+UC-17
+8
+Inactive
+deleteAccount()
+[Pengguna Ditemukan] dan [Lanjutkan]
+changeAccountStatus(Deleted) oleh Admin
+Deleted
+UC-17
+9
+Inactive
+subminLogin()
+[Pengguna Ditemukan] dan [Lanjutkan]
+Tampilkan pesan aku nonaktif
+Inactive 
+UC-17
+
+G3. Gambar UML State Machine Diagram
+[Gambar SM-06 ditempatkan di sini]
+G4. Validasi skenario
+Skenario uji
+Expected transition / perilaku
+Hasil dan alasan
+Pengguna registrasi dengan data valid dan email baru
+Initial → Active
+Berhasil. Guard [Data Valid] dan [Email Belum Terdaftar] terpenuhi; pengguna diarahkan ke login.
+Pengguna registrasi dengan email yang sudah terdaftar
+Tidak ada transisi
+Ditolak. Guard [Email Belum Terdaftar] tidak terpenuhi.
+Akun Admin dibuat oleh sistem
+Initial → Active
+Berhasil. Akun Admin tidak melalui registrasi.
+Pengguna aktif login dengan kredensial benar
+Active (internal)
+Berhasil. Masuk ke dashboard; status tidak berubah.
+Pengguna aktif login dengan password salah
+Active (internal)
+Login gagal. Muncul pesan error dan status tetap Active.
+Terjadi service error saat login
+Tidak ada transisi
+Login tidak diproses; sesuai aturan A3.
+Admin menonaktifkan akun
+Active → Inactive
+Berhasil. Guard [Pengguna Ditemukan] dan [Lanjutkan] terpenuhi.
+Pengguna dengan akun Inactive mencoba login
+Inactive (internal)
+Login ditolak dengan pesan akun nonaktif.
+Admin mengaktifkan kembali akun
+Inactive → Active
+Berhasil. Pengguna bisa login lagi.
+Admin menghapus akun
+Active atau Inactive → Deleted
+Berhasil. Guard [Pengguna Ditemukan] dan [Lanjutkan] terpenuhi.
+Admin membatalkan aksi pada dialog konfirmasi
+Tidak ada transisi
+Status tidak berubah. Guard [Lanjutkan] tidak terpenuhi.
+
+
+H. Sinkronisasi Antar State Machine
+Satu proses bisnis menggerakkan beberapa state machine sekaligus. Tabel berikut memastikan perubahan state pada tiap diagram saling konsisten pada alur utama.
+No.
+Event
+SM-01 Project
+SM-02 Bounty
+SM-03 Claim
+SM-04 Review
+1
+confirmBounty()
+Initial → Open 
+Initial → Locked
+-
+-
+2
+submitClaim()
+Open → Open
+-
+Initial → Pending
+-
+3
+approveExpert()
+Open → In Review
+-
+Pending → Approved (klaim lain → Rejected)
+-
+4
+saveDraft()
+In Review 
+-
+-
+Initial → Draft, atau internal 
+5
+submitReview()
+In Review → Pending Validation 
+-
+-
+Draft / Needs Revision → Submitted 
+6
+returnForRevision()
+Pending Validation → In Review 
+Tetap Locked 
+-
+Submitted → Needs Revision 
+7
+validateReview(), pembayaran normal
+Pending Validation → Completed 
+Locked → Released 
+-
+Submitted → Validated 
+8
+validateReview(), gangguan 
+Tetap Pending Validation 
+Tetap Locked 
+-
+Submitted → Validated 
+9
+retryPayout() berhasil 
+Pending Validation → Completed 
+Locked → Released 
+-
+Tetap Validated 
+10
+raiseDispute() 
+Pending Validation → Disputed 
+Locked → Disputed 
+-
+Tetap Submitted 
+11
+decideDispute(), Cairkan 
+Disputed → Completed 
+Disputed → Released 
+-
+Submitted → Closed 
+12
+decideDispute(), Kembalikan 
+Disputed → Refunded 
+Disputed → Refunded 
+-
+Submitted → Closed 
+
+SM-05 dan SM-06 tidak ikut tabel ini. SM-05 berjalan pada pembelian premium, pembayaran langganan, dan top-up saldo. Untuk top-up, transaksi yang Success menambah balance Developer sehingga guard [Saldo Mencukupi] pada confirmBounty() di SM-01 dan SM-02 dapat terpenuhi. SM-06 menjadi prasyarat: pengguna berstatus Inactive atau Deleted tidak bisa memicu event apa pun di SM-01 sampai SM-04 karena tidak bisa login. 
+I. Requirement Traceability dan Konsistensi
+Requirement
+Acuan Use Case
+Transisi pada State Machine
+Konsisten?
+FR-01
+UC-01, UC-12
+SM-01 No. 3
+Ya
+FR-02
+UC-02
+SM-01 state Open 
+Konsisten. UC-02 hanya membaca data dan tidak mengubah status 
+FR-03
+UC-03, UC-13 
+SM-03 No. 1; SM-01 internal di Open 
+Ya
+FR-04
+UC-04
+SM-01 No. 2; SM-03 No. 2–3 
+Ya
+FR-05
+UC-05
+SM-01 No. 4 
+Ya
+FR-06
+UC-06, UC-14
+SM-01 No. 5–7; SM-02 No. 2–5
+Ya, Konsisten dengan catatan D-13" 
+FR-07
+UC-07
+SM-02 No. 2, 4, 7
+Konsisten. UC-07 tidak punya Sequence sendiri; komisi muncul di Sequence UC-06 dan UC-14 
+FR-08
+UC-08
+SM-05 No. 1–2 
+Ya (Sekuen UC-08 sudah memakai processTransaction()) 
+FR-09
+UC-09
+SM-05 No. 1–3 
+Ya
+FR-10
+UC-10
+SM-06 No. 1
+Ya
+FR-11
+UC-11
+SM-06 internal di Active dan Inactive; No. 2 
+Sebagian: Lihat D-15 
+FR-12
+UC-15
+SM-02 No. 2,4 (updateReputation) 
+Konsisten. UC-15 tidak punya Sequence sendiri; reputasi diperbarui di Sequence UC-06 dan UC-14 
+FR-13
+UC-08, UC-09, UC-12
+SM-05 seluruhnya 
+Ya
+FR-14
+UC-16
+SM-01 No. 8–10; SM-02 No. 6–8 
+Ya, Konsisten dengan catatan D-10, D-14, dan D-16 (D-17 lama sudah menjadi D-16 setelah digeser) 
+FR-15
+UC-17
+SM-06 No. 3–6 
+Ya 
+
+
+J. Temuan Audit dan Saran Perbaikan
+Temuan ini muncul saat menyusun state machine dari FR, Use Case Description, Activity, Class Diagram, dan Sequence Diagram. Temuan yang tercantum adalah yang masih terbuka pada file sumber saat ini. 
+ID
+Ketidaksesuaian yang ditemukan
+Severity
+Saran tindakan
+D-01
+Pada tabel Requirement to Use Case, FR-13 (pembayaran) tidak punya baris Use Case (UC-08 dipetakan ke FR-08 dan UC-09 ke FR-09). UC-07 (FR-07) dan UC-15 (FR-12) belum punya Use Case Description.
+Medium
+Tambahkan FR-13 pada baris UC-08 dan UC-09. Lengkapi deskripsi UC-07 dan UC-15, atau nyatakan keduanya bagian dari UC-06 dan UC-14.
+D-02
+UC-03 Alternative Flow dan decision Activity UC-03 ("Apakah proyek sudah dikerjakan oleh Expert lain? [Sudah]/[Belum]") menyiratkan hanya satu klaim, padahal BR-07 dan multiplicity Project - ReviewClaim mengizinkan banyak klaim dengan satu yang disetujui. Model ini menafsirkannya sebagai sudah disetujui untuk Expert lain.
+Medium
+Konfirmasi tafsiran ini; ubah kalimat UC-03 dan label decision Activity menjadi "sudah disetujui untuk Expert lain".
+D-03
+Class Diagram belum mendaftar nilai status. changeProjectStatus() hanya menyebut Pending Validation dan Completed, padahal model memakai Open, In Review, Disputed, dan Refunded, dan Sekuen UC-16 memakai Refunded. Nilai reviewStatus (Closed), bountyStatus, claimStatus, transactionStatus, accountStatus (Active, Inactive, Deleted), resolutionDecision (Release, Refund), dan transactionType (Premium, Subscription, Top-Up) juga belum didefinisikan.
+Medium
+Tambahkan daftar nilai semua atribut status, resolutionDecision, dan transactionType pada Class Diagram.
+D-04
+Status review disebut Submitted (tanggung jawab ReviewResult) sekaligus Pending Validation (operation saveReview()).
+Low
+Samakan: Submitted untuk review, Pending Validation untuk proyek.
+D-05
+Bounty hanya bisa Released atau Refunded lewat validasi atau sengketa. BR-05 menyebut pembatalan proyek, tetapi tidak ada Use Case, Sequence, maupun operation pembatalan. Jika tidak ada Expert yang mengklaim atau Developer ingin membatalkan, dana terkunci tanpa batas.
+High
+Tentukan aturan kedaluwarsa atau pembatalan proyek, tambahkan Use Case-nya, lalu tambahkan transisi Open ke Cancelled (SM-01) dan Locked ke Refunded (SM-02).
+D-06
+UC-08 E3 menyebut pengembalian dana jika aktivasi premium gagal setelah pembayaran berhasil, tetapi Transaction tidak punya state Refunded.
+Medium
+Tambahkan state Refunded (Success ke Refunded) atau hapus klausa pengembalian dana dari UC-08 E3.
+D-07
+UC-16 Alternative Flow mengizinkan Admin mencairkan sebagian dana, tetapi Sekuen UC-16 hanya punya keputusan [Kembalikan] dan [Cairkan], dan Project hanya menyimpan resolutionDecision tanpa nominal yang dicairkan. Aturan komisi untuk pencairan sebagian juga belum jelas.
+Medium
+Tambahkan atribut nominal pencairan dan cabang [Cairkan Sebagian] di Sekuen UC-16, atau batasi keputusan Admin menjadi cairkan penuh atau kembalikan penuh dan ubah kalimat UC-16.
+D-08
+UC-06 (catat dana bounty) dan UC-14 (transfer dana) saling tumpang tindih, begitu juga UC-01 dan UC-12 (sama-sama validateData, showPaymentDetails, confirmPayment, lockBounty). Model ini menjadikannya satu event validateReview() untuk UC-06 dan UC-14, dan satu event confirmBounty() untuk UC-01 dan UC-12.
+Low
+Gabungkan kedua pasang use case atau jelaskan hubungan include.
+D-09
+UC-11 tidak mengatur login akun Inactive (BR-16). Model ini menolak login (SM-06).
+Low
+Tambahkan alternative flow di UC-11.
+D-10
+Sekuen UC-16 mengubah status proyek menjadi Refunded pada keputusan [Kembalikan] dan Completed pada [Cairkan], tetapi teks UC-16 tidak menyebut status proyek dan Class changeProjectStatus() tidak mencantumkan Refunded. Model ini mengikuti Sekuen: Disputed ke Refunded pada Kembalikan.
+Medium
+Tambahkan Refunded pada nilai projectStatus di Class dan postcondition UC-16. Atau, jika proyek yang dananya dikembalikan dianggap tetap selesai, ubah Sekuen UC-16 menjadi Completed untuk kedua keputusan.
+D-11
+Sekuen UC-09 memanggil Company.activateSubscription(), tetapi Class Company hanya punya checkSubscription() dan searchTalent(). Belum ada operation yang mengubah subscriptionExpiry.
+Medium
+Tambahkan activateSubscription() pada Company, atau tetapkan bahwa verifyTransaction() yang memperbarui subscriptionExpiry.
+D-12
+SM-03 menolak otomatis klaim Expert lain saat Developer menyetujui satu Expert (BR-08), tetapi approveClaim() hanya didefinisikan sebagai mengubah status klaim menjadi disetujui. Tidak ada operation untuk status Rejected.
+Medium
+Perluas deskripsi approveClaim() agar menolak klaim lain pada proyek yang sama, atau tambahkan operation rejectClaim() pada ReviewClaim.
+D-13
+Sekuen UC-06 cabang [Belum Sesuai] hanya memanggil ReviewResult.requestRevision() dan tidak mengubah status proyek, sedangkan model memindahkan proyek dari Pending Validation ke In Review saat revisi diminta.
+Medium
+Tambahkan pesan ReviewValidationController ke Project: changeProjectStatus("In Review") setelah requestRevision(). Atau tetapkan proyek tetap Pending Validation selama revisi dan hapus transisi returnForRevision() di SM-01.
+D-14
+Sekuen UC-16 cabang [Cairkan] memanggil releaseBounty() tanpa calculateCommission(), padahal BR-04 dan FR-07 mewajibkan komisi 2,5% pada setiap pencairan (Sekuen UC-06 dan UC-14 sudah memanggilnya).
+Medium
+Tambahkan pesan EscrowController ke Project: calculateCommission() sebelum releaseBounty() pada cabang [Cairkan].
+D-15
+FR-11 menyebut login Admin, tetapi tabel Requirement to Use Case dan aktor UC-11 hanya memuat Developer, Expert, dan Perusahaan. SM-06 memodelkan akun Admin dibuat sistem.
+Medium
+Tambahkan Admin ke aktor FR-11 dan UC-11 (termasuk identifikasi peran pada langkah 6), atau hapus Admin dari FR-11.
+D-16
+Tidak ada Use Case yang memungkinkan Developer atau Expert mengajukan sengketa. Di Sekuen UC-16, sengketa hanya terdeteksi saat Admin memanggil checkDispute(), dan hasDispute berasal dari Project tanpa operation atau atribut yang menyimpan laporan sengketa. markDisputed() dipanggil setelah hasDispute sudah bernilai benar.
+Medium
+Tambahkan Use Case Mengajukan Sengketa untuk Developer atau Expert, atau tetapkan sengketa dilaporkan di luar sistem dan dicatat Admin lewat markDisputed().
+D-17
+UC-14 Exception menyebut dana terlambat masuk, dan model memakai retryPayout() (percobaan ulang otomatis). Namun Sekuen UC-14 hanya punya fragment [Gagal]/[Berhasil] tanpa pesan pengulangan, dan UC-14 tidak menyebut pengulangan otomatis.
+Medium
+Tambahkan kalimat pengulangan otomatis pada UC-14 Exception dan cabang retry di Sekuen UC-14. Atau hapus retryPayout() dan biarkan dana tertahan sampai Admin menindak.
+D-18
+BR-09 (batas waktu review; klaim dapat dibatalkan sepihak oleh Developer) tidak punya Use Case, Sequence, maupun atribut batas waktu di Class. Klaim Approved tidak punya transisi pembatalan.
+Low
+Tambahkan Use Case pembatalan klaim, atribut batas waktu, dan operation pembatalan, atau nyatakan di luar cakupan.
+D-19
+BR-06 (penarikan saldo Expert ke rekening bank) tidak punya FR, Use Case, maupun operation.
+Low
+Tambahkan FR dan Use Case penarikan saldo, atau nyatakan di luar cakupan.
+
+
+
+

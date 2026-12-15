@@ -1,0 +1,522 @@
+UC-01: Mengunggah Proyek
+Elemen
+Isi Kelompok
+Use Case ID
+UC-01
+Use Case Name
+  Mengunggah Proyek
+Primary Actor
+Developer
+Goal
+Developer mengunggah proyek yang dimilikinya melalui sistem.
+Precondition
+Developer telah login dan memiliki akun Revio yang aktif.
+Trigger
+Developer memilih fitur “Mengunggah Proyek” pada halaman utama.
+Main Flow
+Developer memilih fitur Mengunggah Proyek
+Sistem menampilkan fitur unggah proyek.
+Developer memasukkan judul proyek, tautan repository, tautan cloud sandbox, dan nominal dana bounty.
+Sistem menahan dana imbalan (bounty) pada sistem escrow atau rekening bersama. 
+Sistem menampilkan pesan validasi status unggahan proyek.
+Alternative Flow 
+Jika proyek tidak berhasil terunggah:
+Sistem menampilkan pesan “Gagal mengunggah proyek”. Developer dapat mengulang mengunggah proyek kembali.
+Exception
+Terdapat data yang kosong:
+Sistem menampilkan peringatan pada kolom yang kosong.
+Postcondition
+Proyek berhasil terunggah dengan status berhasil.
+
+
+UC-02: Melihat Showcase Proyek
+Elemen
+Isi Kelompok
+Use Case ID
+UC-02
+Use Case Name
+Melihat Showcase Proyek
+Primary Actor
+Expert 
+Goal
+Memungkinkan Expert untuk melihat proyek yang telah diunggah oleh Developer pada halaman utama showcase agar dapat memilih proyek yang ingin direview.
+Precondition
+Expert telah login dan memiliki akun Revio yang aktif.
+Trigger
+Expert memilih menu Showcase pada sistem.
+Main Flow
+Expert memilih menu Showcase.
+Sistem menampilkan proyek yang telah diunggah oleh Developer dan sesuai dengan keahlian Expert tersebut.
+Expert melihat informasi mengenai proyek tersebut.
+Alternative Flow 
+Tidak ada proyek yang sesuai dengan keahlian Expert:
+Sistem menampilkan pesan “Tidak ada proyek yang sesuai dengan keahlian Anda saat ini”.
+Exception
+Sistem gagal memuat  data dari database:
+Sistem menampilkan pesan “Gagal memuat showcase”.
+Postcondition
+Expert berhasil melihat informasi proyek yang sesuai dengan keahliannya di Showcase.
+
+
+
+UC-03: Mengklaim Review Proyek
+Elemen
+Isi Kelompok
+Use Case ID
+UC-03
+Use Case Name
+ Mengklaim Review Proyek 
+Primary Actor
+Expert
+Goal
+Expert dapat mengajukan klaim untuk melakukan review pada proyek yang sesuai dengan keahlianya.
+Precondition
+Expert sudah memiliki akun dan sudah login serta terdapat proyek yang tersedia pada showcase.
+Trigger
+Expert memilih proyek yang ingin direview.
+Main Flow
+Expert melihat daftar proyek pada showcase.
+Expert memilih proyek yang sesuai dengan keahliannya.
+Expert mengajukan klaim review proyek.
+Alternative Flow 
+Jika proyek sudah diklaim oleh Expert lain, Expert memilih proyek lain yang masih ada.
+Exception
+Sistem gagal memproses pengajuan klaim review.
+Postcondition
+Klaim review berhasil tercatat dan proyek masuk ke proses persetujuan.
+
+
+UC-04: Menyetujui Expert
+Elemen
+Isi Kelompok
+Use Case ID
+UC-04
+Use Case Name
+Menyetujui Expert
+Primary Actor
+Developer 
+Goal
+Developer dapat menyetujui Expert yang mengajukan klaim review pada proyeknya.
+Precondition
+Developer mempunyai akun dan sudah login serta terdapat Expert yang telah mengajukan klaim review pada proyek.
+Trigger
+Developer memilih Expert yang mengajukan klaim review dan menyetujui Expert tersebut.
+Main Flow
+Developer melihat daftar Expert yang mengajukan klaim review.
+Developer memilih Expert yang akan melakukan review.
+Developer menyetujui Expert yang dipilih.
+Sistem memberikan akses kepada Exert untuk melakukan review produk.
+Alternative Flow 
+Jika tidak ada Expert yang mengajukan klaim review, maka Developer tidak dapat melakukan persetujuan klaim review.
+Exception
+Sistem gagal memproses persetujuan Expert karena terjadi gangguan sistem.
+Postcondition
+Expert yang disetujui mendapatkan akses untuk melakukan review proyek.
+
+
+UC-05: Mengirim Hasil Review
+Elemen
+Isi Kelompok
+Use Case ID
+UC-05
+Use Case Name
+Mengirim Hasil Review
+Primary Actor
+Expert
+Goal
+Menyampaikan hasil ulasan atas proyek yang diklaim agar dapat diterima Developer dan Expert berhak mendapatkan bounty.
+Precondition
+Expert sudah login, klaim review Expert telah disetujui Developer (UC-04), dan Expert memiliki akses ke proyek tersebut.
+Trigger
+Expert membuka proyek yang telah disetujui dan mengklik tombol "Tulis Review". 
+Main Flow
+Expert membuka proyek dan menekan tombol “Tulis Review”
+Sistem menampilkan detail proyek beserta tautan repository dan cloud sandbox.
+Expert meninjau proyek secara asinkron melalui repository dan sandbox.
+Expert menginput hasil review berupa anotasi, komentar, identifikasi masalah, dan saran perbaikan.
+Expert mengklik tombol "Kirim Review".
+Sistem memvalidasi kelengkapan hasil review.
+Sistem menyimpan hasil review dan mengubah status proyek menjadi "Menunggu Validasi".
+Sistem mengirimkan hasil review beserta notifikasi kepada Developer.
+Sistem menampilkan pesan bahwa review berhasil dikirim. 
+Alternative Flow 
+A1. Menyimpan sebagai draf (pada langkah 3)
+Expert mengklik "Simpan Draf".
+Sistem menyimpan isian review tanpa mengirimkannya ke Developer.
+Expert dapat melanjutkan penulisan di lain waktu (kembali ke langkah 3).
+
+A2. Expert membatalkan (pada langkah 2–4)
+Expert menutup halaman atau mengklik tombol kembali.
+Sistem mengembalikan Expert ke halaman proyek tanpa mengirim review. 
+Exception
+E1. Hasil review tidak lengkap (pada langkah 5)
+Sistem menampilkan pesan bahwa kolom wajib (misalnya komentar atau saran perbaikan) harus diisi.
+Alur kembali ke langkah 3 Main Flow.
+
+E2. Tautan repository atau sandbox tidak dapat diakses (pada langkah 2)
+Sistem menampilkan pesan bahwa sumber proyek tidak dapat dibuka.
+Expert dapat mencoba lagi nanti atau melaporkan kendala kepada Developer.
+
+E3. Gangguan sistem atau koneksi (pada langkah 6)
+Sistem menampilkan pesan bahwa pengiriman gagal dan meminta Expert mencoba lagi.
+Isian review tetap tersimpan sebagai draf. 
+Postcondition
+Hasil review tersimpan, Developer menerima review, dan status proyek menjadi "Menunggu Validasi".
+
+
+UC-06: Memvalidasi Hasil Review
+Elemen
+Isi Kelompok
+Use Case ID
+UC-06
+Use Case Name
+Memvalidasi Hasil Review 
+Primary Actor
+Developer 
+Goal
+Developer dapat memverifikasi hasil review yang diberikan oleh Expert.
+Precondition
+Developer sudah login dan Expert sudah mengirimkan hasil review proyek.
+Trigger
+Developer menerima dan membuka hasil review dari Expert.
+Main Flow
+Developer melihat review yang dikirim Expert.
+Developer memeriksa hasil review.
+Developer memvalidasi hasill review.
+Sistem memcatat dana bounty kepada Expert.
+Alternative Flow 
+Jika hasil review belum sesuai, Developer meminta Expert melakukan perbaikan review. 
+Exception
+Jika hasil review tidak dapat diakses karena terjadi gangguan sistem, proses validasi tidak dapat dilakukan. 
+Postcondition
+Hasil review telah divalidasi dan dana bounty dicairkan kepada Expert. 
+
+
+
+UC-08: Menggunakan Visibilitas Premium
+Elemen
+Isi Kelompok
+Use Case ID
+UC-08
+Use Case Name
+Menggunakan Visibilitas Premium
+Primary Actor
+Developer
+Goal
+Meningkatkan visibilitas proyek dengan menyematkannya di posisi teratas beranda agar lebih mudah ditemukan Expert. 
+Precondition
+Developer sudah login dan memiliki minimal satu proyek yang telah diunggah (UC-01). 
+Trigger
+Developer mengklik tombol "Promosikan Proyek" atau "Visibilitas Premium". 
+Main Flow
+Sistem menampilkan daftar proyek milik Developer.
+Developer memilih proyek yang ingin dipromosikan.
+Sistem menampilkan pilihan paket visibilitas premium beserta durasi dan biayanya.
+Developer memilih paket.
+Sistem menampilkan ringkasan pesanan dan metode pembayaran.
+Developer mengonfirmasi dan melakukan pembayaran.
+Sistem memverifikasi pembayaran.
+Sistem menyematkan proyek di posisi teratas beranda selama durasi paket.
+Sistem menampilkan pesan bahwa visibilitas premium telah aktif. 
+Alternative Flow 
+A1. Developer membatalkan (pada langkah 2–6)
+Developer mengklik tombol kembali atau membatalkan pesanan.
+Sistem mengembalikan Developer ke halaman. sebelumnya tanpa memproses pembayaran.
+
+A2. Proyek sudah dalam masa premium (pada langkah 2)
+Sistem menampilkan informasi masa aktif premium yang tersisa.
+Developer dapat memilih memperpanjang durasi (lanjut ke langkah 3) atau membatalkan (A1). 
+Exception
+E1. Belum ada proyek yang diunggah (pada langkah 1)
+Sistem menampilkan pesan bahwa belum ada proyek yang dapat dipromosikan.
+Sistem menawarkan pengalihan ke UC-01 Mengunggah Proyek.
+
+E2. Pembayaran gagal (pada langkah 7)
+Sistem menampilkan pesan bahwa pembayaran gagal atau ditolak.
+Proyek tidak disematkan dan Developer dapat mencoba lagi (kembali ke langkah 5).
+
+E3. Gangguan sistem atau koneksi (pada langkah 8)
+Sistem menampilkan pesan bahwa proses gagal.
+Jika pembayaran sudah berhasil, sistem mencatat transaksi dan mencoba mengaktifkan ulang atau mengembalikan dana. 
+Postcondition
+Pembayaran tercatat dan proyek tersemat di posisi teratas beranda selama masa premium.
+
+
+
+UC-09: Mengakses Portofolio Talenta
+Elemen
+Isi Kelompok
+Use Case ID
+UC-09
+Use Case Name
+Mengakses Portofolio Talenta
+Primary Actor
+Perusahaan 
+Goal
+Melihat portofolio talenta muda di forum untuk kebutuhan perekrutan. 
+Precondition
+Perusahaan sudah login. 
+Trigger
+Perusahaan mengklik menu "Talenta" atau "Rekrutmen". 
+Main Flow
+Sistem memeriksa status langganan bulanan Perusahaan.
+Sistem memverifikasi bahwa langganan masih aktif.
+Sistem menampilkan daftar talenta muda beserta ringkasan portofolionya.
+Perusahaan melihat daftar talenta. 
+Perusahaan memilih talenta yang ingin dilihat.
+Sistem menampilkan portofolio lengkap talenta tersebut (proyek, keahlian, dan riwayat review). 
+Alternative Flow 
+A1. Langganan belum aktif atau sudah berakhir (pada langkah 2)
+Sistem menampilkan informasi paket langganan bulanan.
+Perusahaan memilih paket dan melakukan pembayaran.
+Sistem mengaktifkan langganan, lalu alur lanjut ke langkah 3 Main Flow.
+Exception
+E1. Pembayaran langganan gagal (pada A1)
+Sistem menampilkan pesan bahwa pembayaran gagal.
+Langganan tidak diaktifkan dan akses ke portofolio tetap ditolak.
+
+E2. Belum ada talenta yang dapat ditampilkan (pada langkah 3)
+Sistem menampilkan pesan bahwa data talenta belum tersedia.
+
+E3. Gangguan sistem atau koneksi (pada langkah 3–5)
+Sistem menampilkan pesan bahwa data gagal dimuat dan meminta Perusahaan mencoba lagi. 
+Postcondition
+Perusahaan berhasil mengakses dan melihat rekam jejak portofolio lengkap dari talenta muda di forum. Status langganan bulanan Perusahaan divalidasi dan tercatat aktif di dalam sistem.
+
+
+UC-10: Registrasi Akun
+Elemen
+Isi Kelompok
+Use Case ID
+UC-10
+Use Case Name
+Registrasi Akun
+Primary Actor
+Developer, Expert, Perusahaan 
+Goal
+Membuat akun baru pada platform Revio agar dapat login dan menggunakan fitur sesuai peran masing-masing. 
+Precondition
+Aktor belum memiliki akun dengan email yang akan didaftarkan dan sedang tidak dalam keadaan login. 
+Trigger
+Aktor mengklik tombol "Daftar" (Register) pada halaman utama aplikasi. 
+Main Flow
+Sistem menampilkan halaman registrasi.
+Aktor memilih peran akun (Developer, Expert, atau Perusahaan).
+Aktor menginput data akun: nama, email, password, dan konfirmasi password.
+Aktor mengklik tombol "Daftar".
+Sistem memvalidasi kelengkapan dan format data yang diinput.
+Sistem memeriksa bahwa email belum terdaftar.
+Sistem menyimpan akun baru beserta perannya, dengan password disimpan dalam bentuk terenkripsi (hash).
+Sistem menampilkan pesan bahwa registrasi berhasil.
+Sistem mengarahkan aktor ke halaman login (UC-11). 
+Alternative Flow 
+A1. Aktor sudah memiliki akun (pada langkah 1–3)
+Sistem mengarahkan aktor ke halaman login (UC-11).
+Exception
+E1. Data tidak lengkap atau tidak valid (pada langkah 5)
+Sistem menampilkan pesan kesalahan sesuai masalahnya, misalnya kolom wajib kosong, format email salah, password kurang dari batas minimal, atau konfirmasi password tidak sama.
+Alur kembali ke langkah 3 Main Flow.
+
+E2. Email sudah terdaftar (pada langkah 6)
+Sistem menampilkan pesan bahwa email sudah digunakan.
+Aktor dapat memakai email lain (kembali ke langkah 3) atau memilih login (A1).
+
+E3. Gangguan sistem atau koneksi (pada langkah 7)
+Sistem menampilkan pesan bahwa proses gagal dan meminta aktor mencoba lagi nanti.
+Data akun tidak disimpan. 
+Postcondition
+Akun baru tersimpan di sistem dengan peran yang dipilih, dan aktor dapat login menggunakan email dan password yang didaftarkan.
+
+
+UC-11: Melakukan Login
+Elemen
+Isi Kelompok
+Use Case ID
+UC-11
+Use Case Name
+Melakukan Login
+Primary Actor
+Developer, Expert, Perusahaan
+Goal
+Masuk ke akun yang telah terdaftar agar dapat mengakses fitur sesuai peran masing-masing dengan data yang tetap aman.  
+Precondition
+Aktor sudah memiliki akun terdaftar (UC-10 Registrasi Akun) dan belum dalam keadaan login.  
+Trigger
+Aktor mengklik tombol "Login" pada halaman utama aplikasi. 
+Main Flow
+Sistem menampilkan halaman login.
+Aktor menginput email yang telah didaftarkan.
+Aktor menginput password yang telah didaftarkan.
+Aktor mengklik tombol "Login".
+Sistem memverifikasi email dan password dengan data akun yang tersimpan.
+Sistem membuat sesi login dan mengidentifikasi peran aktor (Developer, Expert, atau Perusahaan).
+Sistem mengarahkan aktor ke halaman beranda/dashboard sesuai perannya. 
+Alternative Flow 
+A1. Field kosong (pada langkah 4)
+Aktor mengklik "Login" tanpa mengisi email dan/atau password.
+Sistem menampilkan
+ pesan validasi bahwa kolom wajib diisi.
+Alur kembali ke langkah 2 Main Flow.
+
+A2. Aktor membatalkan login (pada langkah 2–4)
+Aktor mengklik tombol kembali atau menutup halaman login.
+Sistem mengembalikan aktor ke halaman utama tanpa membuat sesi. 
+Exception
+E1. Email atau password salah / tidak terdaftar (pada langkah 5)
+Sistem menampilkan pesan error: "Email atau password salah".
+Aktor tetap berada di halaman login dan dapat mencoba kembali.
+
+E2. Gangguan sistem atau koneksi (pada langkah 5)
+Sistem menampilkan pesan bahwa layanan sedang bermasalah dan meminta aktor mencoba lagi nanti. 
+Postcondition
+Aktor berhasil masuk, sesi login aktif, dan aktor berada di halaman sesuai perannya.
+
+
+UC-12: Mengunci Dana Bounty
+Elemen
+Isi Kelompok
+Use Case ID
+UC-12
+Use Case Name
+Mengunci Dana Bounty
+Primary Actor
+Developer
+Goal
+Memastikan dana imbalan (bounty) tertahan secara aman di sistem rekening bersama (escrow) sebelum proses review dimulai. 
+Precondition
+Developer sedang dalam proses mengunggah proyek (UC-01) dan telah menentukan nominal bounty yang akan diberikan.
+Trigger
+Developer menyelesaikan isian unggah proyek dan melanjutkan ke proses pembayaran/konfirmasi. 
+Main Flow
+Sistem menampilkan rincian tagihan dana bounty.
+Developer melakukan konfirmasi dan mengalokasikan dana ke sistem escrow platform.
+Sistem memverifikasi dana masuk dan mengunci dana tersebut.
+Alternative Flow 
+Jika saldo Developer tidak mencukupi, sistem meminta Developer melakukan pengisian saldo terlebih dahulu.
+Exception
+Koneksi ke sistem pembayaran terputus sehingga dana gagal dikunci. 
+Postcondition
+Dana bounty terkunci dengan aman di escrow dan proyek berhasil ditampilkan di halaman showcase. 
+
+
+UC-13: Menyaring Proyek
+Elemen
+Isi Kelompok
+Use Case ID
+UC-13
+Use Case Name
+Menyaring Proyek 
+Primary Actor
+Expert
+Goal
+Memudahkan Expert dalam memfilter dan menemukan proyek yang relevan dengan spesialisasi keahlian mereka (misal: HTML/CSS, Python, atau Algoritma). 
+Precondition
+Expert sudah berhasil login dan sedang berada di halaman showcase proyek (UC-02).
+Trigger
+Expert mengklik atau memilih opsi filter kategori/keahlian di halaman showcase. 
+Main Flow
+Expert memilih kriteria spesifik pada menu filter keahlian.
+Sistem memproses permintaan filter.
+Sistem memperbarui antarmuka untuk hanya menampilkan daftar proyek yang sesuai dengan kriteria yang dipilih.
+Alternative Flow 
+Jika tidak ada proyek yang cocok dengan filter, sistem menampilkan seluruh daftar proyek secara default. 
+Exception
+Sistem gagal memuat daftar hasil saringan karena gangguan database. 
+Postcondition
+Halaman showcase menampilkan daftar proyek yang sudah tersaring sesuai keahlian Expert. 
+
+
+UC-14: Mencairkan Dana Bounty
+Elemen
+Isi Kelompok
+Use Case ID
+UC-14
+Use Case Name
+Mencairkan Dana Bounty 
+Primary Actor
+Developer
+Goal
+Mengirimkan imbalan kepada Expert secara otomatis sebagai bentuk kompensasi atas ulasan yang telah disetujui.
+Precondition
+Developer sudah login dan Expert telah mengirimkan hasil review proyek 
+Trigger
+Developer menekan tombol persetujuan (validasi) bahwa hasil review sudah sesuai dan memecahkan masalah.
+Main Flow
+1. Developer memvalidasi hasil review.
+2. Sistem memproses instruksi pencairan.
+3. Sistem mentransfer dana bounty dari sistem escrow ke akun Expert setelah dipotong komisi platform.
+Alternative Flow 
+Jika hasil review dirasa tidak memuaskan, Developer tidak menekan tombol validasi, dan sistem akan menahan pencairan hingga ada revisi (jika disepakati).
+Exception
+Sistem pembayaran mengalami gangguan internal sehingga dana terlambat masuk ke akun Expert.
+Postcondition
+Dana bounty masuk ke akun Expert dan proyek dinyatakan selesai.  
+
+
+UC-16: Mengelola Mekanisme Escrow
+Elemen
+Isi Kelompok
+Use Case ID
+UC-16
+Use Case Name
+Mengelola Mekanisme Escrow
+Primary Actor
+Admin
+Goal
+Mengawasi kelancaran arus transaksi, memastikan dana bounty tertahan dengan aman, dan memverifikasi potong komisi platform.
+Precondition
+Admin sudah memiliki akses dan login ke dalam dashboard pengelola sistem.
+Trigger
+Admin membuka menu pengelolaan keuangan atau riwayat transaksi platform.
+Main Flow
+Admin mengakses menu log transaksi escrow.
+Sistem menampilkan daftar dana bounty yang sedang ditahan, dana yang sudah cair, beserta jumlah komisi 2,5% yang diterima platform.
+Admin memantau laporan untuk memastikan mekanisme transaksi berjalan sesuai aturan (tidak ada dana bocor sebelum divalidasi).
+Alternative Flow 
+Jika terjadi sengketa antara Developer dan Expert yang tidak kunjung selesai, Admin dapat melakukan intervensi manual (mengembalikan dana atau mencairkan sebagian berdasarkan investigasi). 
+Exception
+Dashboard Admin gagal memuat riwayat transaksi dari gerbang pembayaran pihak ketiga. 
+Postcondition
+Seluruh transaksi terpantau dengan transparan, dan komisi platform tercatat dengan benar. 
+
+
+UC-17: Mengelola Data Pengguna
+Elemen
+Isi Kelompok
+Use Case ID
+UC-17
+Use Case Name
+Mengelola Data Pengguna
+Primary Actor
+Admin
+Goal
+Admin dapat melihat, memverifikasi, menonaktifkan, atau menghapus akun pengguna (Developer, Expert, Perusahaan) guna menjaga integritas dan keamanan platform. 
+Precondition
+Admin sudah memiliki akses dan login ke dalam dashboard pengelola sistem. 
+Trigger
+Admin membuka menu "Manajemen Pengguna" pada dashboard admin. 
+Main Flow
+Admin memilih menu Manajemen Pengguna.
+Sistem menampilkan daftar seluruh pengguna beserta peran (Developer, Expert, Perusahaan) dan status akunnya.
+Admin memilih pengguna tertentu untuk melihat detail data akun.
+Admin melakukan tindakan pengelolaan (misalnya menonaktifkan, mengaktifkan kembali, atau menghapus akun).
+Sistem memperbarui status akun sesuai tindakan yang dipilih.
+Sistem menampilkan pesan bahwa perubahan data pengguna berhasil disimpan. 
+Alternative Flow 
+A1. Admin mencari pengguna tertentu (pada langkah 2)
+Admin memasukkan kata kunci nama/email pada kolom pencarian.
+Sistem menampilkan hasil pencarian yang sesuai.
+
+A2. Admin membatalkan tindakan (pada langkah 4)
+Admin mengklik tombol batal.
+Sistem mengembalikan Admin ke daftar pengguna tanpa perubahan data. 
+Exception
+E1. Data pengguna tidak ditemukan (pada langkah 3)
+Sistem menampilkan pesan "Data pengguna tidak ditemukan".
+
+E2. Gangguan sistem atau koneksi (pada langkah 5)
+Sistem menampilkan pesan bahwa perubahan gagal disimpan dan meminta Admin mencoba lagi. 
+Postcondition
+Data pengguna berhasil diperbarui (dinonaktifkan/diaktifkan/dihapus) dan tersimpan dengan status terbaru di sistem. 
+
+

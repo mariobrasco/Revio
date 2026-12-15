@@ -1,0 +1,405 @@
+Candidate Class Identification
+No.
+Noun/Concept
+Candidate Class
+Keep/ Remove
+Reason
+1
+Pengguna akun
+User
+Keep
+Superclass abstrak yang menampung data akun yang sama untuk semua peran (ID, nama, email, password, status akun). Satu akun hanya memiliki satu peran (UC-10, UC-11, UC-17).
+2
+Developer
+Developer
+Keep
+Subclass User. Mengunggah proyek, menyetujui Expert, memvalidasi review, dan memiliki saldo (UC-01, UC-04, UC-06, UC-12).
+3
+Expert
+Expert
+Keep
+Subclass User. Memiliki keahlian, skor reputasi, dan saldo; mengklaim proyek dan mengirim review (UC-03, UC-05, UC-15).
+4
+Perusahaan
+Company
+Keep
+Subclass User. Memiliki langganan bulanan dan mengakses portofolio talenta (UC-09).
+5
+Admin
+Admin
+Keep
+Subclass User. Mengelola data pengguna dan escrow serta memutuskan sengketa (UC-16, UC-17).
+6
+Proyek
+Project
+Keep
+Entitas inti yang diunggah, ditampilkan, diklaim, dan direview (UC-01, UC-02).
+7
+Klaim review
+ReviewClaim
+Keep
+Satu proyek bisa diklaim banyak Expert, tiap klaim punya status sendiri (UC-03, UC-04).
+8
+Hasil review
+ReviewResult
+Keep
+Punya isi dan status validasi sendiri, dan satu klaim bisa menghasilkan beberapa review (UC-05, UC-06).
+9
+Dana bounty / escrow
+Escrow
+Remove
+Relasi 1..1 dengan Project dan siklus hidupnya sama, jadi cukup atribut dan operasi Project.
+10
+Pembayaran / transaksi
+Transaction
+Keep
+Developer dan Company punya banyak pembayaran (premium, langganan, top-up) yang perlu dicatat (FR-13, UC-12).
+11
+Komisi platform
+PlatformCommission
+Remove
+Hanya nominal potongan 2,5% (FR-07), jadi atribut commissionAmount pada Project.
+12
+Visibilitas premium
+PremiumVisibility
+Remove
+Hanya masa tayang, jadi atribut premiumExpiry pada Project.
+13
+Langganan bulanan
+Subscription
+Remove
+Hanya masa berlaku, jadi atribut subscriptionExpiry pada Company.
+14
+Keahlian / kategori
+Skill
+Remove
+Hanya label teks, jadi atribut skillCategory (Project) dan skills (Expert).
+15
+Sengketa
+Dispute
+Remove
+Hanya alternative flow UC-16, jadi nilai "Disputed" pada bountyStatus Project.
+16
+Skor reputasi, saldo
+Reputation, Balance
+Remove
+Hanya satu nilai milik pengguna, jadi atribut reputationScore pada Expert dan balance pada Developer dan Expert.
+17
+Anotasi, komentar, identifikasi masalah, saran perbaikan, draf
+Annotation, Comment, Draft
+Remove
+Hanya bagian isi dari satu review, jadi atribut ReviewResult.
+18
+Tautan repository dan sandbox
+Link
+Remove
+Hanya data teks, jadi atribut repositoryLink dan sandboxLink pada Project.
+19
+Showcase, portofolio talenta
+Showcase, Portfolio
+Remove
+Hanya tampilan dari data Project dan ReviewResult yang sudah ada, bukan data baru.
+20
+Gerbang pembayaran
+PaymentGateway
+Remove
+Sistem eksternal di luar batas sistem Revio.
+21
+Notifikasi, pesan, beranda, dashboard, menu, tombol, filter
+UI Element
+Remove
+Elemen antarmuka, bukan objek domain. Filter menjadi operasi getProjectList().
+22
+Log transaksi, sesi login, database
+TransactionLog, Session, Database
+Remove
+Laporan turunan atau komponen infrastruktur, bukan objek domain.
+
+
+
+Final Classes & Responsibilities
+No
+Final Class
+Responsibility
+1
+User
+Superclass abstrak. Menyimpan data akun yang dimiliki semua peran (ID, nama, email, password, status akun) serta menangani registrasi dan login. Satu akun hanya memiliki satu peran.
+2
+Developer
+Subclass User. Menyimpan saldo dan menangani top-up saldo. Sebagai pemilik proyek, Developer mengunggah proyek, menyetujui Expert, dan memvalidasi review.
+3
+Expert
+Subclass User. Menyimpan daftar keahlian, skor reputasi, dan saldo hasil bounty, serta memperbarui reputasi setelah review divalidasi.
+4
+Company
+Subclass User. Menyimpan masa langganan bulanan, memeriksa status langganan, dan mengambil portofolio talenta.
+5
+Admin
+Subclass User. Mengelola akun pengguna (daftar, pencarian, aktif/non aktif/hapus) dan memantau escrow serta memutuskan sengketa.
+6
+Project
+Menyimpan data proyek (judul, tautan, keahlian, status review, masa premium) beserta dana bounty (status dana, komisi 2,5%, penguncian, pencairan, pengembalian, dan keputusan sengketa Admin). Ditampilkan dan disaring di showcase, serta menjadi pusat relasi klaim dan transaksi.
+7
+ReviewClaim
+Mencatat pengajuan klaim Expert pada proyek dan status persetujuannya oleh Developer.
+8
+ReviewResult
+Menyimpan isi review, memvalidasi kelengkapan, mengelola status (draft, submitted, validated, needs revision), dan mengirimkannya ke Developer.
+9
+Transaction
+Mencatat dan memverifikasi pembayaran visibilitas premium, langganan bulanan, dan top-up saldo, termasuk durasi paketnya.
+
+
+
+Attribute Identification
+Class
+Attribute
+User (abstract)
+- userId: integer
+- name: String
+- email: String
+- password: String (hash)
+- accountStatus: String
+Developer
+- balance: double
+Expert
+- skills: String
+- reputationScore: double
+- balance: double
+- portfolioFile: String
+- portfolioUploadDate: date
+Company
+- subscriptionExpiry: date
+Admin
+(tidak ada atribut tambahan)
+Project
+- projectId: integer
+- title: String
+- repositoryLink: String
+- sandboxLink: String
+- skillCategory: String
+- bountyAmount: double
+- projectStatus: String
+- bountyStatus: String
+- uploadDate: date
+- premiumExpiry: date
+- lockedDate: date
+- releasedDate: date
+- commissionAmount: double
+- resolutionDecision: String
+- resolvedBy: integer
+- resolvedDate: date
+- resolutionNote: String
+ReviewClaim
+- claimId: integer
+- claimDate: date
+- claimStatus: String
+ReviewResult
+- reviewId: integer
+- annotation: String
+- comment: String
+- problemIdentification: String
+- improvementSuggestion: String
+- reviewStatus: String
+- submitDate: date
+- validatedDate: date
+- revisionNote: String
+Transaction
+- transactionId: integer
+- transactionType: String
+- amount: double
+- paymentMethod: String
+- transactionStatus: String
+- transactionDate: date
+- durationDays: integer
+
+
+
+Operation Identification
+Class
+Operation
+Purpose/Responsibility
+User
++ register()
+Membuat akun baru dengan password terenkripsi. Peran ditentukan oleh subclass yang dipilih (Developer, Expert, atau Company); akun Admin dibuat oleh sistem (UC-10).
++ checkEmailExists()
+Memeriksa apakah email sudah terdaftar sebelum akun dibuat (UC-10).
++ login()
+Memverifikasi email dan password, membuat sesi, dan mengarahkan sesuai role pengguna (UC-11).
+Developer
++ topUpBalance()
+Menambah saldo Developer setelah transaksi top-Up terverifikasi (UC-12). 
+Expert
++ updateReputation()
+Memperbarui skor reputasi Expert setelah review divalidasi (UC-15).
++ withdrawBalance()
+Mengambil uang dari dalam app ke rekening bank asli.
++ getPortfolio()
+Mengambil isi Portfolio dari si Expert
+Company
++ checkSubscription()
+Memeriksa apakah langganan Company masih aktif sebelum mengakses portofolio talenta (UC-09).
++ searchTalent()
+Mencari daftar talenta (Expert) beserta portofolio review-nya untuk Company (UC-09).
+Admin
++ changeAccountStatus()
+Mengaktifkan, menonaktifkan, atau menghapus akun oleh Admin (UC-17).
++ getUserList()
+Mengambil daftar pengguna untuk dikelola Admin (UC-17).
++ searchUser()
+Mencari pengguna berdasarkan nama, email, atau tipe pengguna (UC-17).
++ resolveDispute()
+Memfasilitasi intervensi manual saat terjadi konflik atau ketidaksepakatan antara Developer dan Expert terkait hasil review dan pencairan dana bounty yang tertahan di escrow.
+Project
++ validateData()
+Memeriksa kelengkapan judul dan tautan proyek (UC-01).
++ saveProject()
+Menyimpan proyek dan menampilkannya di showcase setelah dana terkunci (UC-01, UC-12).
++ getProjectList()
+Mengambil daftar proyek untuk showcase, termasuk yang disaring berdasarkan keahlian (UC-02, UC-13), dan untuk dashboard Admin dengan filter bountyStatus (UC-16).
++ checkProjectSource()
+Memeriksa apakah tautan repository dan sandbox dapat diakses (UC-05).
++ changeProjectStatus()
+Memperbarui status proyek, misalnya Pending Validation atau Completed (UC-05, UC-14).
++ activatePremium()
+Menyematkan proyek di posisi teratas beranda sampai premiumExpiry (UC-08).
++ lockBounty()
+Memverifikasi saldo dan menahan dana bounty saat proyek diunggah; bountyStatus menjadi Locked (UC-12).
++ calculateCommission()
+Menghitung komisi 2,5% (konstanta, FR-07) dari bountyAmount (UC-07).
++ releaseBounty()
+Mentransfer bounty ke Expert setelah dipotong komisi; bountyStatus menjadi Released (UC-14).
++ refundBounty()
+Mengembalikan dana ke Developer atas keputusan Admin; bountyStatus menjadi Refunded (UC-16).
++ markDisputed()
+Menahan dana dengan status Disputed sampai Admin memutuskan (UC-16).
+ReviewClaim
++ checkOtherExpertClaim()
+Memeriksa apakah proyek sudah diklaim atau disetujui untuk Expert lain (UC-03).
++ recordClaim()
+Mencatat pengajuan klaim (UC-03).
++ getClaimList()
+Mengambil daftar Expert yang mengajukan klaim pada proyek (UC-04).
++ approveClaim()
+Mengubah status klaim menjadi disetujui dan memberi Expert akses proyek (UC-04).
+ReviewResult
++ validateCompleteness()
+Memeriksa kolom wajib sebelum review dikirim (UC-05).
++ saveReview()
+Menyimpan review sebagai Draft atau Submitted, status menjadi Pending Validation (UC-05).
++ sendToDeveloper()
+Mengirim hasil review beserta notifikasi ke Developer (UC-05).
++ markValid()
+Menetapkan review sebagai tervalidasi (UC-06).
++ requestRevision()
+Mengembalikan review ke Expert untuk diperbaiki (UC-06, alternative flow).
+Transaction
++ processTransaction()
+Memproses pembayaran premium, langganan, atau top-up saldo dan mencatat durasi paketnya (FR-13, UC-12).
++ verifyTransaction()
+Memverifikasi keberhasilan pembayaran (UC-08, UC-09, UC-12).
+
+
+
+Relationships & Multiplicity
+Relationship
+No.
+Class A
+Relationship
+Class B
+Reason
+1
+Developer
+Generalization
+User
+Developer adalah jenis User (UC-10, UC-11).
+2
+Expert
+Generalization
+User
+Expert adalah jenis User (UC-10, UC-11).
+3
+Company
+Generalization
+User
+Company adalah jenis User (UC-10, UC-11).
+4
+Admin
+Generalization
+User
+Admin adalah jenis User (UC-11, UC-17).
+5
+Developer
+Association
+Project
+Developer mengunggah proyek (UC-01).
+6
+Expert
+Association
+ReviewClaim
+Expert mengajukan klaim review (UC-03).
+7
+Project
+Association
+ReviewClaim
+Klaim diajukan pada proyek dan dipilih Developer (UC-03, UC-04).
+8
+ReviewClaim
+Association
+ReviewResult
+Review ditulis Expert yang klaimnya disetujui (UC-05, UC-06).
+9
+Developer
+Association
+Transaction
+Developer melakukan pembayaran premium atau top-up saldo (FR-13, UC-12).
+10
+Company
+Association
+Transaction
+Company melakukan pembayaran langganan bulanan (FR-13). Setiap Transaction terkait dengan tepat satu pembayar (Developer atau Company).
+11
+Project
+Association
+Transaction
+Pembayaran premium ditujukan untuk proyek tertentu (UC-08).
+
+ 
+Multiplicity
+Relationship
+Multiplicity A
+Multiplicity B
+Interpretation
+Developer - Project
+1
+0..*
+Satu Developer dapat mengunggah banyak proyek atau belum sama sekali.
+Expert - ReviewClaim
+1
+0..*
+Satu Expert dapat mengajukan banyak klaim atau belum sama sekali.
+Project - ReviewClaim
+1
+0..*
+Satu proyek dapat menerima banyak klaim, tetapi hanya satu yang disetujui.
+ReviewClaim - ReviewResult
+1
+0..*
+Satu klaim yang disetujui dapat menghasilkan beberapa review (draft atau revision).
+Developer - Transaction
+1
+0..*
+Satu Developer dapat melakukan banyak transaksi (premium, top-up) atau belum sama sekali.
+Company - Transaction
+1
+0..*
+Satu Company dapat melakukan banyak transaksi langganan atau belum sama sekali.
+Project - Transaction
+0..1
+0..*
+Transaksi langganan dan top-up tidak terkait proyek, sedangkan transaksi premium terkait satu proyek.
+
+ 
+
+
+

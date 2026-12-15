@@ -1,0 +1,302 @@
+Skenario / aspek
+Risiko atau dampak
+Mitigasi / keputusan desain
+Koneksi terputus saat pengunggahan proyek (UC-01)
+1. Urutan pada Sequence UC-01 adalah validateData(), lockBounty(), processTransaction(), lalu saveProject(). Jika koneksi putus sebelum saveProject() selesai, dana bounty sudah terkunci (SM-02: Locked) tetapi proyek belum tersimpan (SM-01 belum menjadi Open).
+2. Developer melihat pesan "Gagal mengunggah proyek" lalu mengulang unggah (Alternative Flow UC-01), sehingga dana berpotensi terkunci dua kali atau proyek tercatat ganda.
+1. Satu transaksi atomik: proyek berstatus Open hanya jika [Data Valid], [Dana Terkunci], dan [Penyimpanan Berhasil] terpenuhi (SM-01 transisi 1). Jika salah satu gagal, lakukan rollback dan kembalikan dana.
+2. Cegah unggah ganda dengan idempotency key pada permintaan unggah dan tombol kirim yang dinonaktifkan selama proses berjalan.
+3. Seragamkan urutan antar diagram: Sequence UC-01 mengunci bounty sebelum transaksi, sedangkan Sequence UC-12 memproses pembayaran dulu baru lockBounty().
+Koneksi ke Payment Gateway terputus saat penguncian dana bounty (UC-12)
+1. Exception UC-12: koneksi ke gerbang pembayaran terputus sehingga dana gagal dikunci. Pada Sequence UC-12, kondisi ini muncul sebagai paymentTimeout dan pembayaran dibatalkan.
+2. Timeout tidak membuktikan pembayaran gagal. Dana bisa sudah dipotong di Payment Gateway tetapi respons tidak sampai, sehingga Transaction belum diperbarui dan lockBounty() tidak dijalankan.
+3. Failed adalah final state (SM-05), sehingga mencoba ulang membuat Transaction baru dan menimbulkan risiko pembayaran ganda.
+1. Transaction tetap berstatus Pending sampai verifyPayment() menerima hasil dari Payment Gateway (SM-05 transisi 2 dan 3). Status tidak langsung diubah menjadi Failed saat timeout.
+2. Terima callback atau webhook dari Payment Gateway dan lakukan pengecekan status berkala untuk Transaction yang masih Pending.
+3. Kurangi balance Developer dan jalankan lockBounty() hanya setelah pembayaran terverifikasi (SM-02 transisi 1), dengan idempotency key agar percobaan ulang tidak menagih dua kali.
+Koneksi terputus saat pencairan bounty (UC-14)
+1. Urutan Sequence UC-14: markValid(), calculateCommission(), releaseBounty(), processTransaction(), updateReputation(), changeProjectStatus(). Fragment alt hanya menangani kegagalan releaseBounty().
+2. Jika koneksi putus setelah releaseBounty() tetapi sebelum changeProjectStatus(), bountyStatus sudah Released sementara projectStatus masih Pending Validation. Ini bertentangan dengan tabel sinkronisasi state machine (langkah 5b).
+3. FR-12 mewajibkan reputasi diperbarui seketika setelah validasi dan pencairan, sehingga kegagalan di langkah akhir dapat membuat skor Expert tidak sesuai.
+1. Jalankan langkah setelah markValid() dalam satu transaksi ACID (pencairan, komisi 2,5%, log transaksi, reputasi, status proyek) dan rollback jika ada langkah yang gagal.
+2. Jika gangguan terjadi pada sistem pembayaran, ikuti SM-02 transisi 3: status tetap Locked, tampilkan pesan gangguan, dan coba ulang pencairan secara otomatis. Dana tetap aman di escrow.
+3. Tambahkan fragment alt untuk kegagalan processTransaction(), updateReputation(), dan changeProjectStatus() pada Sequence UC-14.
+Koneksi terputus saat pembayaran premium atau langganan (UC-08, UC-09)
+1. Pembayaran sudah Success di Payment Gateway tetapi aktivasi (activatePremium() atau pembaruan subscriptionExpiry) belum berjalan, sehingga pengguna membayar tanpa mendapat layanan.
+2. Audit state machine kelompok (temuan D-06) mencatat Transaction belum memiliki state Refunded, padahal UC-08 E3 menyebut pengembalian dana jika aktivasi gagal.
+1. Jalankan verifikasi pembayaran dan aktivasi dalam satu transaksi, serta ulangi aktivasi untuk Transaction berstatus Success yang belum teraktivasi.
+2. Putuskan salah satu: tambahkan state Refunded (Success ke Refunded) pada SM-05, atau hapus klausa pengembalian dana dari UC-08 E3.
+3. Tampilkan pesan pembayaran gagal dan pastikan proyek tidak disematkan serta akses tidak diaktifkan jika status Failed (SM-05 transisi 3).
+
+
+
+Deployment Diagram
+
+Audit artefak pertemuan
+Komponen P10
+Interface / layanan
+Teknologi atau asumsi
+Web Application
+Antarmuka registrasi, login, pengelolaan proyek, showcase, review, pembayaran, portofolio, escrow, dan manajemen pengguna. 
+Web-based application, HTML, CSS, JavaScript (asumsi).
+Authentication & User Management
+IRegistration, IAuthentication, IUserManagement, IUserBalance.
+Backend Java/JVM, autentikasi berbasis token (asumsi).
+Project Management
+IProjectUpload, IProject.
+Backend Java/JVM, REST API (asumsi).
+Showcase & Project 
+Filtering
+IShowcase, membutuhkan IProject dan IAuthentication.
+Backend Java/JVM, REST API (asumsi).
+Review Claim & Approval
+IReviewClaim, membutuhkan IProject dan INotification.
+Backend Java/JVM, REST API (asumsi).
+Review Management & Validation
+IReviewManagement, membutuhkan IReviewClaim, IProject, IEscrow, INotification, IReputation.
+Backend Java/JVM, validasi review berbasis business rules (asumsi).
+Escrow & Bounty Management
+IEscrow, IEscrowAdmin, membutuhkan IPayment dan IUserBalance.
+Backend Java/JVM, saldo internal Revio (asumsi).
+Payment & Transaction Management
+IPayment, membutuhkan IPaymentGateway.
+Backend Java/JVM, HTTPS API Payment Gateway (asumsi).
+Premium Visibility Management
+IPremiumVisibility, membutuhkan IProject dan IPayment.
+Backend Java/JVM, REST API (asumsi).
+Talent Portfolio & Subscription
+ITalentPortfolio, ISubscription, membutuhkan IPayment, IReviewManagement, IAuthentication.
+Backend Java/JVM, REST API (asumsi).
+Reputation Management
+IReputation, membutuhkan IUserManagement dan IReviewManagement.
+Backend Java/JVM, perhitungan skor reputasi (asumsi).
+Notification Service
+INotification, membutuhkan IAuthentication.
+Backend Java/JVM, layanan notifikasi melalui email atau in-app (asumsi).
+
+
+Identifikasi node dan execution environment
+No
+Nama node
+Jenis / Stereotype
+Execution environment
+Alasan pemilihan
+1
+Client PC / Laptop
+<<device>>
+<<executionEnvironment>> Web Browser (Chrome, Edge, Safari, Firefox)
+Digunakan oleh Developer, Expert, Perusahaan, dan Admin untuk seluruh fitur.
+2
+Client Mobile Device 
+<<device>>
+<<executionEnvironment>> Mobile Web Browser
+Digunakan oleh Developer, Expert, dan Perusahaan untuk memantau notifikasi, status klaim, status transaksi, dan showcase.
+3
+Application Server 
+<<device>> (cloud compute / VPS)
+<<executionEnvironment>> JVM 
+Node utama yang menjalankan seluruh logika bisnis backend Revio.
+4
+Database Server 
+<<device>> (Managed DB Server)
+<<executionEnvironment>> DBMS (PostgreSQL / MysSQL)
+Menyimpan seluruh data persistem sistem secara terpusat dan terstruktur.
+5
+Payment Gateway
+<<node>> (External System)
+<<executionEnvironment>> Payment API Service (Midtrans / Xendit / Stripe)
+Sistem eksternal di luar batas sistem Revio yang memproses pembayaran top-up saldo, visibilitas premium, dan langganan perusahaan. Penguncian bounty memakai saldo internal Revio. 
+6
+Notification Provider
+<<node>> (External System)
+<<executionEnvironment>> Email / Push Notification Service (SMTP / Firebase / SendGrid)
+Sistem eksternal pendukung untuk mengirimkan notifikasi pemberitahuan terkait persetujuan klaim serta pengiriman revisi dan hasil review.
+
+
+Identifikasi artifact dan mapping
+Artifact
+Komponen P10 yang dimuat
+Deployment target (node)
+Dasar dari artefak kelompok
+revio-web (HTML, CSS, JavaScript)
+Web Application
+Application Server (disajikan ke Web Browser di Client PC / Laptop dan Client Mobile Device)
+Class boundary pada Sequence Diagram: RegisterPage, LoginPage, ProjectPage, PaymentPage, ShowcasePage, ApprovalPage, ReviewValidationPage, PremiumPage, TalentPage, FinanceDashboard, UserManagementPage
+revio-api.jar
+Authentication & User Management, Project Management, Showcase & Project Filtering, Review Claim & Approval, Review Management & Validation, Escrow & Bounty Management, Payment & Transaction Management, Premium Visibility Management, Talent Portfolio & Subscription, Reputation Management, Notification Service
+Application Server
+Class control pada Sequence Diagram:
+RegisterController, LoginController, ProjectController, ShowcaseController, FilterController, ClaimController, ApprovalController, ReviewController, ReviewValidationController, PremiumController, TalentController, EscrowController, UserManagementController
+revio-db-schema.sql
+Data persisten dari 9 class final: User, Developer, Expert, Company, Admin, Project, ReviewClaim, ReviewResult, Transaction
+Database Server
+Class Diagram final dan State Machine SM-01 sampai SM-06
+application.properties
+Konfigurasi koneksi ke Database Server, Payment Gateway, dan Notification Provider
+Application Server
+Keputusan desain deployment.
+
+
+Communication path dan protokol
+Node asal 
+Node tujuan
+Protokol / koneksi
+Data yang dipertukarkan
+Client PC / Laptop
+Application Server 
+HTTPS (REST API / JSON over TLS)
+Kredensial login dan registrasi, input unggah proyek, filter showcase, pengajuan dan persetujuan klaim, isi hasil review, konfirmasi pembayaran, serta aksi manajemen Admin. 
+Client Mobile Device 
+Application Server 
+HTTPS (REST API / JSON over TLS)
+Request halaman antarmuka responsif, status notifikasi, daftar showcase proyek, dan data sesi pengguna.
+Application Server 
+Database Server 
+DB Protocol (TCP/IP - PostgreSQL Wire Protocol / JDBC)
+Query baca/tulis (CRUD) data akun pengguna, saldo, daftar proyek, status escrow. Klaim review, hasil review, skor reputasi, dan log transaksi
+Application Server 
+Payment Gateway
+HTTPS (REST API + Webhook)
+Request pembuatan tagihan pembayaran (top-up, visibilitas premium, langganan bulanan) serta callback/webhook status verifikasi pembayaran berhasil atau gagal.
+Application Server 
+Notification Provider
+HTTPS / SMTP (API Request)
+ID penerima, email atau token perangkat, serta isi notifikasi persetujuan klaim, pengiriman review, atau permintaan revisi.
+
+
+UML Deployment Diagram
+Traceability dan validasi
+Requirement
+Component P10
+Artifact P11
+Node
+Valid?
+FR-01 – Mengunggah proyek dan penguncian dana bounty
+Project Management, Escrow & Bounty Management
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-02 – Melihat showcase proyek
+Showcase & Project Filtering, Project Management
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-03 – Mengklaim review proyek
+Showcase & Project Filtering, Review Claim & Approval
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-04 – Menyetujui Expert
+Review Claim & Approval, Notification Service
+revio-api.jar
+Application Server, Database Server, Notification Provider 
+Ya
+FR-05 – Mengirim hasil review
+Review Management & Validation, Notification Service
+revio-api.jar
+Application Server, Database Server, Notification Provider 
+Ya
+FR-06 – Memvalidasi hasil review
+Review Management & Validation, Escrow & Bounty Management
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-07 – Memotong komisi platform
+Escrow & Bounty Management
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-08 – Menyematkan proyek di posisi teratas beranda (visibilitas premium)
+Premium Visibility Management, Project Management, Payment & Transaction Management
+revio-api.jar
+Application Server, Database Server, Payment Gateway
+Ya
+FR-09 – Akses perekrutan berlangganan bulanan bagi perusahaan
+Talent Portfolio & Subscription, Payment & Transaction Management
+revio-api.jar
+Application Server, Database Server, Payment Gateway
+Ya
+FR-10 – Registrasi akun Developer, Expert, dan Perusahaan
+Authentication & User Management
+revio-api.jar
+Application Server, Database Server
+Ya
+FR-11 – Login Developer, Expert, dan Perusahaan
+Authentication & User Management
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-12 – Memperbarui skor reputasi Expert
+Reputation Management, Review Management & Validation
+revio-api.jar
+Application Server, Database Server 
+Ya
+FR-13 – Memproses pembayaran premium dan langganan
+Payment & Transaction Management, Premium Visibility Management, Talent Portfolio & Subscription
+revio-api.jar
+Application Server, Database Server, Payment Gateway
+Ya
+FR-14 – Dashboard Admin untuk mengawasi escrow dan komisi
+Escrow & Bounty Management, Payment & Transaction Management
+revio-web, revio-api.jar
+Application Server, Database Server, Payment Gateway
+Ya
+FR-15 – Mengelola data pengguna
+Authentication & User Management 
+revio-api.jar
+Application Server, Database Server 
+Ya
+
+
+Analisis kualitas dan kegagalan
+Skenario / aspek
+Risiko atau dampak
+Mitigasi / keputusan desain
+Database server tidak dapat diakses
+Kegagalan operasional sistem: Application Server dan antarmuka web tetap berjalan, tetapi pengguna tidak dapat login, mendaftar, melihat showcase, maupun mengajukan klaim karena seluruh data bergantung pada basis data. 
+Risiko inkonsistensi data finansial: terputusnya koneksi basis data pada saat lockBounty(), releaseBounty(), atau calculateCommission() berpotensi menyebabkan saldo pengguna terpotong tanpa pembaruan status proyek maupun transaksi. 
+Hilangnya hasil review yang sedang dikirim: Hasil review lengkap yang dikirimkan Expert ketika basis data tidak dapat diakses berisiko hilang apabila tidak ditangani dengan semestinya.
+Database Transaction (ACID) & Rollback: menerapkan transaksi atomik pada penguncian dan pencairan dana escrow. Operasi penulisan tidak dianggap berhasil sebelum memperoleh konfirmasi commit dari DBMS. Jika koneksi terputus, sistem melakukan rollback otomatis. 
+Gracefull Error Handling & Fallback UI: Backend menangkap connection timeout exception dan mengembalikan pesan kesalahan yang jelas (misalnya “gagal memuat showcase”), serta menyimpan sementara input review expert di local storage browser sebagai draf.
+Rekomendasi pengembangan: database replication dan automated backup untuk mencegah kehilangan data permanen. 
+Application Server tidak tersedia 
+Seluruh layanan backend Revio tidak dapat diakses. Pengguna tidak dapat login, mengunggah proyek, mengajukan klaim, mengirim review, memproses pembayaran, maupun mengakses portofolio. 
+Rekomendasi pengembangan: menggunakan lebih dari satu instance Application Server dengan Load Balancer dan mekanisme failover. 
+Koneksi terputus saat pengunggahan proyek (UC-01)
+Urutan pada Sequence UC-01 adalah validateData(), lockBounty(), lalu saveProject(). Jika koneksi putus sebelum saveProject() selesai, dana bounty sudah terkunci (SM-02: Locked) tetapi proyek belum tersimpan (SM-01 belum menjadi Open). 
+Developer melihat pesan "Gagal mengunggah proyek" lalu mengulang unggah (Alternative Flow UC-01), sehingga dana berpotensi terkunci dua kali atau proyek tercatat ganda. 
+Satu transaksi atomik: proyek berstatus Open hanya jika [Data Valid] dan [Dana Mencukupi] terpenuhi (SM-01 transisi 1). Jika penguncian atau penyimpanan gagal, lakukan rollback dan kembalikan dana. 
+Cegah unggah ganda dengan idempotency key dan nonaktifkan tombol kirim selama proses berjalan. 
+Koneksi ke Payment Gateway terputus saat penguncian dana bounty (UC-12)
+Jika koneksi ke Database Server terputus saat penguncian, saldo Developer berpotensi terpotong tetapi bounty belum berstatus Locked. Percobaan ulang juga berisiko memotong saldo dua kali. 
+Potong saldo Developer dan jalankan lockBounty() dalam satu transaksi (SM-02 transisi 1). Jika gagal, lakukan rollback, tampilkan pesan "Gagal mengunci dana", dan gunakan idempotency key agar percobaan ulang tidak memotong saldo dua kali. 
+Koneksi terputus saat pencairan bounty (UC-14)
+Urutan Sequence UC-14: markValid(), calculateCommission(), releaseBounty(), updateReputation(), changeProjectStatus(). Fragment alt hanya menangani kegagalan releaseBounty(). 
+Jika koneksi putus setelah releaseBounty() tetapi sebelum changeProjectStatus(), bountyStatus sudah Released sementara projectStatus masih Pending Validation. Ini bertentangan dengan tabel sinkronisasi state machine (baris 7). 
+FR-12 mewajibkan reputasi diperbarui seketika setelah validasi dan pencairan, sehingga kegagalan di langkah akhir dapat membuat skor Expert tidak sesuai. 
+Jalankan langkah setelah markValid() dalam satu transaksi ACID (pencairan, komisi 2,5%, reputasi, status proyek) dan rollback jika ada langkah yang gagal. 
+Jika sistem pembayaran terganggu, ikuti SM-02 transisi 3: status tetap Locked, tampilkan pesan gangguan, dan jalankan retryPayout(). Dana tetap aman di escrow. 
+Tambahkan fragment alt untuk kegagalan updateReputation() dan changeProjectStatus() pada Sequence UC-14. 
+Koneksi terputus saat pembayaran premium atau langganan (UC-08, UC-09)
+Pembayaran sudah Success di Payment Gateway tetapi aktivasi (activatePremium() atau pembaruan subscriptionExpiry) belum berjalan, sehingga pengguna membayar tanpa mendapat layanan. 
+Audit state machine kelompok (temuan D-06) mencatat Transaction belum memiliki state Refunded, padahal UC-08 E3 menyebut pengembalian dana jika aktivasi gagal. 
+Jalankan verifikasi pembayaran dan aktivasi dalam satu transaksi, serta ulangi aktivasi untuk Transaction berstatus Success yang belum teraktivasi. 
+Putuskan salah satu: tambahkan state Refunded (Success ke Refunded) pada SM-05, atau hapus klausa pengembalian dana dari UC-08 E3. 
+Tampilkan pesan pembayaran gagal dan pastikan proyek tidak disematkan serta akses tidak diaktifkan jika status Failed (SM-05 transisi 3). 
+Komunikasi Client-Server Tidak Aman
+Penyadapan dan pencurian data: kredensial, token, dan data transaksi dicuri melalui man-in-the-middle atau XSS. 
+Manipulasi dan pemalsuan request: payload review atau klaim diubah, atau webhook pembayaran dipalsukan. 
+Penyalahgunaan endpoint: brute force pada login dan spam pengiriman review. 
+Wajibkan HTTPS/TLS 1.2+ dengan HSTS, simpan token di HttpOnly dan Secure Cookie.
+Validasi dan sanitasi input di server, verifikasi signature webhook Payment Gateway/ Notifikasi, sembunyikan API key di secret manager.
+Terapkan rate limiting dan WAF (Web Application Firewall) di API Gateway, gunakan parameterized query untuk mencegah injeksi.
+Pengguna Serentak Meningkat
+Server dan database yang overload menyebabkan thread starvation, timeout, dan lock contention pada transaksi escrow atau bounty. 
+Inkonsistensi data finansial: klaim ganda, bounty terkunci ganda, atau saldo tidak sinkron akibat race condition.
+Payment Gateway terkena rate limit, notifikasi menumpuk, dan query showcase membebani database. 
+Terapkan connection pooling, optimistic atau pessimistic locking, dan idempotency key pada lockBounty() dan releaseBounty(). 
+Gunakan circuit breaker dan retry backoff ke API eksternal. 
+Rekomendasi pengembangan: horizontal scaling di belakang Load Balancer, read replica, message queue untuk notifikasi, dan cache showcase di Redis. 
+
+
+

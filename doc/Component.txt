@@ -1,0 +1,1276 @@
+Component Diagram : Review Claim & Approval
+1. Audit dan pemetaan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-03
+UC-03 Mengklaim Review Proyek / ReviewClaim
+Review Claim & Approval
+Mencatat klaim dan memeriksa proyek sudah diklaim atau disetujui.
+FR-04
+UC-04 Menyetujui Expert / ReviewClaim
+Review Claim & Approval
+Menampilkan daftar klaim, menyetujui Experti. Klaim lain otomatis Rejected.
+FR-02, FR-03
+UC-03 langkah daftar proyek / Project
+Project Management
+Menyediakan daftar proyek lewat getProjectList().
+FR-04
+UC-04 postcondition 
+Notification Service 
+Memberi tahu Expert klaimnya disetujui (sendApprovalNotification, Sequence UC-04). 
+FR-05 
+UC-05 precondition / ReviewClaim 
+Review Claim & Approval 
+Review hanya boleh ditulis Expert yang klaimnya disetujui, diperiksa lewat getClaimList(). 
+
+ 
+2. Identifikasi komponen dan tanggung jawab
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Review Claim & Approval
+Memproses klaim dan persetujuan
+ReviewClaim
+Klaim punya status dan aturan sendiri (SM-03)
+Project Management
+Menyimpan data proyek
+Project
+Pemilik data proyek
+Review Management & Validation
+
+
+
+
+
+
+Notification Service
+Mengirim pemberitahuan terkait proses review.
+-
+Layanan pendukung
+
+ 
+3. Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IReviewClaim:
+checkOtherExpertClaim(), recordClaim(), getClaimList(), approveClaim(), 
+Review Claim & Approval
+Web Application; Review Management & Validation (getClaimList())
+UC-03 dan UC-04 Review Management memakainya untuk memeriksa klaim yang disetujui (precondition UC-05).
+IProject:
+getProjectList()
+Project Management
+Review Claim & Approval
+UC-03: mengambil daftar proyek yang ditampilkan kepada Expert.
+INotification:
+sendRNotification()
+Notification Service
+Review Claim & Approval
+UC-04: memberi tahu Expert setelah klaim disetujui.
+
+
+4. Menggambar UML Component Diagram
+5. Penjelasan diagram yang dibuat
+Web Application → Review Claim & Approval
+Web Application memanggil interface IReviewClaim. Saat Expert mengajukan klaim, ia memanggil checkOtherExpertClaim() lalu recordClaim(). Saat Developer menyetujui Expert, ia memanggil getClaimList() lalu approveClaim().
+Review Claim & Approval → Project Management
+Review Claim & Approval memanggil IProject melalui getProjectList() untuk memuat daftar proyek yang dapat diklaim.
+Review Claim & Approval → Notification Service
+Setelah Developer menyetujui klaim, Review Claim & Approval memanggil INotification melalui sendApprovalNotification() supaya Expert mengetahui klaimnya disetujui.
+Review Management & Validation → Review Claim & Approval
+Sebelum Expert menulis review, Review Management memanggil IReviewClaim melalui getClaimList() untuk memastikan klaim Expert tersebut sudah disetujui.
+Kondisi alternatif:
+[Proyek sudah diklaim atau disetujui untuk Expert lain] → klaim tidak dicatat.
+[Tidak ada klaim] → persetujuan tidak dilanjutkan.
+[Klaim lain pada proyek yang sama] → otomatis menjadi Rejected saat satu Expert disetujui (BR-08).
+
+ 
+6. Analisis skenario
+Skenario: Expert mengklaim proyek (UC-03), lalu Developer menyetujui klaim tersebut (UC-04).
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Review Claim & Approval
+Project Management
+IProject / getProjectList()  
+2
+Web Application 
+Review Claim & Approval
+IReviewClaim / checkOtherExpertClaim()
+3
+Web Application 
+Review Claim & Approval
+IReviewClaim / recordClaim() 
+4
+Web Application 
+Review Claim & Approval
+IReviewClaim / getClaimList()
+5
+Web Application 
+Review Claim & Approval
+IReviewClaim / approveClaim() 
+6
+Review Claim & Approval
+Notification Service
+INotification / sendNotification() 
+7
+Review Management & Validation
+Review Claim & Approval
+IReviewClaim / getClaimList() 
+
+ 
+
+Component Diagram : Review Management & Validation
+Cakupan: UC-05 Mengirim Hasil Review dan UC-06 Memvalidasi Hasil Review, termasuk pemicu pencairan bounty (UC-14) dan pembaruan reputasi (UC-15). Terkait FR-05, FR-06, FR-12.
+1. Audit dan pemetaan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-05
+UC-05 Mengirim Hasil Review / ReviewResult
+Review Management & Validation
+Memvalidasi kelengkapan, menyimpan review sebagai draf atau terkirim, kirim ke Developer beserta notifikasi.
+FR-05
+UC-05 langkah memeriksa tautan dan mengubah status / Project
+Project Management
+Memeriksa tautan dan memperbarui status proyek.
+FR-05
+UC-05 Mengirim Hasil Review / ReviewResult
+Notification Service 
+sendToDeveloper() "mengirim hasil review beserta notifikasi"; bagian notifikasinya diteruskan lewat sendNotification(). 
+FR-05
+UC-05 Precondition / ReviewClaim
+Review Claim & Approval
+Klaim Expert sudah disetujui.
+FR-06
+UC-06 Memvalidasi Hasil Review / ReviewResult
+Review Management & Validation
+Menetapkan review tervalidasi (markValid) atau mengembalikannya untuk diperbaiki (requestRevision).
+FR-06, FR-07
+UC-14 Mencairkan Dana Bounty, UC-07 Memotong Komisi Platform / Project
+Escrow & Bounty Management
+Menghitung komisi 2,5% dan mencairkan bounty setelah review divalidasi.
+FR-12
+UC-15 Memperbarui Reputasi / Expert
+Reputation Management
+Memperbarui skor reputasi Expert setelah validasi dan dana cair.
+
+ 
+2. Identifikasi komponen dan tanggung jawab
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Review Management & Validation
+Menulis, memvalidasi, mengirim review; memicu pencairan 
+ReviewResult
+Status dan validasi review punya siklus hidup sendiri, terpisah dari klaim dan dana.
+Review Claim & Approval
+Penyedia layanan
+ReviewClaim
+Komponen 1
+Project Management
+Penyedia layanan
+Project
+Komponen 5
+Escrow & Bounty Management
+Penyedia layanan
+Project (atribut dan operasi bounty)
+Komponen 3 
+Reputation Management
+Penyedia layanan
+Expert 
+Komponen 11 
+Notification Service 
+Penyedia layanan
+
+
+Komponen 8
+
+ 
+3. Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IReviewManagement:
+validateCompleteness()
+saveReview()
+sendToDeveloper()
+markValid()
+requestRevision()
+getReviewDetails()
+Review Management & Validation
+Web Application 
+UC-05 dan UC-06. Dipanggil dari halaman review Expert dan halaman validasi Developer.
+IReviewClaim:
+getClaimList() 
+Review Claim & Approval
+Review Management & Validation
+Precondition UC-05: klaim harus sudah disetujui.
+IProject:
+checkProjectSource()
+changeProjectStatus()
+Project Management
+Review Management & Validation
+UC-05,UC-06, UC-14
+IEscrow:
+calculateCommission()
+releaseBounty()
+Escrow & Bounty Management
+Review Management & Validation
+UC-06 dan UC-14: 
+IReputation:
+updateReputation()
+Reputation Management
+Review Management & Validation
+UC-06 dan UC-14 
+INotification:
+sendNotification()
+Notification Service
+Review Management & Validation
+sendToDeveloper() (Class ReviewResult, UC-05) 
+
+ 
+4. Menggambar UML Component Diagram
+5. Penjelasan diagram yang dibuat
+Web Application → Review Management & Validation
+Web Application memanggil IReviewManagement. Expert memakai validateCompleteness() dan saveReview() untuk menyimpan atau mengirim review. Developer memakai getReviewDetails(), lalu markValid() atau requestRevision().
+Review Management & Validation → Review Claim & Approval
+Memanggil IReviewClaim melalui getClaimList() untuk memeriksa klaim Expert sudah disetujui.
+Review Management & Validation → Project Management
+Memanggil IProject: checkProjectSource() untuk memeriksa tautan proyek, dan changeProjectStatus() untuk mengubah status (Pending Validation saat review dikirim, Completed setelah dana cair).
+Review Management & Validation → Notification Service
+Saat review dikirim, sendToDeveloper() memanggil INotification supaya Developer mendapat pemberitahuan.
+Review Management & Validation → Escrow & Bounty Management
+Setelah review divalidasi, memanggil IEscrow melalui calculateCommission() lalu releaseBounty() untuk mencairkan dana ke Expert.
+Review Management & Validation → Reputation Management
+Setelah dana berhasil cair, memanggil IReputation melalui updateReputation().
+Kondisi alternatif:
+[Tautan tidak dapat diakses] → review tidak dibuat.
+[Review tidak lengkap] → tetap draf dengan pesan kolom wajib.
+[Review belum sesuai] → requestRevision(), proyek kembali ke In Review (D-13).
+[Pembayaran terganggu] → reputasi dan status Completed ditunda sampai retryPayout() berhasil.
+6. Analisis skenario
+Skenario: Expert mengirim hasil review (UC-05), lalu Developer memvalidasi dan bounty dicairkan (UC-06, UC-14).
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Review Management & Validation
+Review Claim & Approval
+IReviewClaim / getClaimList() 
+2
+Review Management & Validation
+Project Management
+IProject / checkProjectSource() 
+3
+Web Application
+Review Management & Validation
+IReviewManagement / validateCompleteness() 
+4
+Web Application 
+Review Management & Validation
+IReviewManagement / saveReview()
+5
+Review Management & Validation
+Project Management
+IProject / changeProjectStatus(“Pending Validation“)
+6
+Review Management & Validation
+Notification Service
+INotification / sendNotification()
+7
+Web Application 
+Review Management & Validation
+IReviewManagement / getReviewDetails()
+8
+Web Application 
+Review Management & Validation
+IReviewManagement / markValid() atau requestRevision()
+9
+Review Management & Validation
+Escrow & Bounty Management
+IEscrow / calculateCommission() 
+10
+Review Management & Validation
+Escrow & Bounty Management
+IEscrow / releaseBounty() 
+11
+Review Management & Validation
+Reputation Management
+IReputation / updateReputation() 
+12
+Review Management & Validation
+Project Management
+IProject / changeProjectStatus(“Completed”)
+
+ 
+Component Diagram : Escrow & Bounty Management
+Cakupan: UC-12 Mengunci Dana Bounty, UC-14 Mencairkan Dana Bounty, UC-07 Memotong Komisi Platform, dan UC-16 Mengelola Mekanisme Escrow. Terkait FR-01, FR-06, FR-07, FR-14.
+1. Audit dan pemetaan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-01
+UC-01 Mengunggah Proyek UC-12 Mengunci Dana Bounty / Project (lockBounty)
+Escrow & Bounty Management
+Memverifikasi saldo dan menahan dana; Locked. confirmBounty()
+FR-06
+UC-14 Mencairkan Dana Bounty / Project (releaseBounty)
+Escrow & Bounty Management
+Mentransfer bounty ke Expert setelah komisi; Released. validateReview()
+FR-07
+UC-07 Memotong Komisi Platform / Project (calculateCommission)
+Escrow & Bounty Management
+Menghitung komisi 2,5% 
+FR-14
+UC-16 Mengelola Mekanisme Escrow / Admin, Project
+Escrow & Bounty Management
+Admin memantau dana. Menandai sengketa, memutuskan (markDsipute, refundBounty, resolveDispute). SM-01/02
+FR-13
+UC-12 / Transaction 
+Payment & Transaction Management
+Top-up saat saldo kurang. SM-05 tipe Top-Up
+BR-01
+Developer.balance
+Authentication & User Management
+Saldo Developer dibaca oleh lockBounty() dan ditambah lewat topUpBalance(). 
+
+ 
+2. Identifikasi komponen dan tanggung jawab
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Escrow & Bounty Management
+Mengunci, menghitung komisi, mencairkan, dan mengembalikan dana bounty; menyediakan data escrow bagi dashboard Admin.
+Project (atribut dan operasi bounty), Admin (resolveDispute)
+Aturan dana (komisi, status dana, sengketa) berubah dengan alasan berbeda dari data proyek.
+Project Management
+Memicu penguncian dana saat proyek diunggah.
+Project
+Komponen 5
+Payment & Transaction Management
+Memproses dan memverifikasi pembayaran, termasuk koneksi ke sistem pembayaran serta mencatat transaksi.
+Transaction
+Komponen 9
+Authentication & User Management
+Mengelola akun pengguna dan saldo Developer 
+Developer
+Komponen 4
+
+ 
+3. Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IEscrow:
+lockBounty()
+calculateCommission()
+releaseBounty()
+
+
+Escrow & Bounty Management
+Project Management; Review Management & Validation
+UC-01, UC-12, UC-06, UC-14
+IEscrowAdmin:
+getProjectList(), checkDispute(), markDispute(), refundBounty(), resolveDispute()
+Escrow & Bounty Management
+Web Application (dashboard Admin)
+UC-16 (FR-14): Admin memantau escrow dan memutuskan sengketa.
+IProject: getProjectList(), changeProjectStatus()
+Project Management
+Escrow & Bounty Management
+Sequence UC-16
+IUserBalance: topUpBalance()
+Authentication & User Management
+Escrow & Bounty Management
+UC-12 Alternative Flow; akses saldo Developer 
+IPayment:
+processTransaction()
+verifyTransaction()
+Payment & Transaction Management
+Escrow & Bounty Management
+Hanya top-up 
+
+
+
+ 
+4. Menggambar UML Component Diagram
+
+5. Penjelasan diagram yang dibuat
+Project Management → Escrow & Bounty Management
+Saat Developer mengonfirmasi pembayaran, Project Management memanggil IEscrow melalui lockBounty(). Operasi ini memeriksa saldo Developer lalu menahan dana.
+Review Management & Validation → Escrow & Bounty Management
+Setelah validasi, memanggil IEscrow melalui calculateCommission() dan releaseBounty() untuk mentransfer dana ke Expert setelah komisi 2,5%.
+Web Application → Escrow & Bounty Management
+Admin memakai IEscrowAdmin: getProjectList() melihat log escrow, checkDispute() memeriksa sengketa, markDisputed() membekukan dana, lalu refundBounty() atau releaseBounty() dan resolveDispute() memutuskan sengketa.
+Escrow & Bounty Management → Project Management
+Setelah keputusan sengketa, memanggil IProject melalui changeProjectStatus() (Completed atau Refunded).
+Escrow & Bounty Management → Payment & Transaction Management
+Jika saldo kurang, top-up diproses lewat IPayment: processTransaction() lalu verifyTransaction().
+Escrow & Bounty Management → Authentication & User Management
+Setelah pembayaran top-up terverifikasi, memanggil IUserBalance melalui topUpBalance() untuk menambah saldo Developer.
+Kondisi alternatif:
+[Saldo tidak mencukupi] → alur top-up (garis 5 dan 6), lalu pengecekan saldo diulang.
+[Top-up gagal] → saldo tidak berubah dan alur berhenti.
+[Gagal kunci] → dana tidak terkunci.
+[Ada sengketa] → dana dibekukan sampai Admin memutuskan [Cairkan] atau [Kembalikan].
+6. Analisis skenario
+Skenario: dana bounty dikunci saat proyek diunggah (UC-12), dicairkan setelah review divalidasi (UC-14), dan dipantau Admin (UC-16).
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Project Management
+Escrow & Bounty Management
+IEscrow / lockBounty() 
+2
+Escrow & Bounty Management
+Authentication & User Management
+IUserBalance / topUpBalance()
+3
+Escrow & Bounty Management
+Payment & Transaction Management
+IPayment / processTransaction(), verifyTransaction()
+4
+Review Management & Validation
+Escrow & Bounty Management
+IEscrow / calculateCommission(),  releaseBounty() 
+5
+Web Application 
+Escrow & Bounty Management
+IEscrowAdmin / getProjectList(), checkDispute().
+6
+Web Application 
+Escrow & Bounty Management
+IEscrowAdmin / markDisputed()
+7
+Web Application 
+Escrow & Bounty Management
+IEscrowAdmin / refundBounty() atau releaseBounty(), lalu resolveBounty()
+8
+Escrow & Bounty Management
+Escrow & Bounty Management
+IProject / changeProjectStatus()
+
+ 
+Component Diagram: Authentication & User Management
+
+1.  Audit dan Pemetaan Kebutuhan
+Requirement
+Use Case / Class Terkait
+Komponen Penanggung Jawab
+Alasan
+FR-10
+UC-10 Registrasi Akun / User, Developer, Expert, Company
+Authentication & User Management
+Menangani pembuatan akun baru, pemeriksaan email, validasi data, dan penyimpanan akun berdasarkan peran pengguna.
+FR-11
+UC-11 Melakukan Login / User
+Authentication & User Management
+Menangani verifikasi kredensial pembuatan sesi login, serta identifikasi peran pengguna.
+FR-15
+UC-17 Mengelola Data Pengguna / User, Admin
+Authentication & User Management
+Menangani pengambilan daftar pengguna, pencarian pengguna, serta perubahan status akun oleh Admin.
+BR-01
+Developer.balance
+Authentication & User Management
+Pemilik saldo Developer (topUpBalance). 
+FR-09
+Expert (getPortPolio)
+Authentication & User Management
+Portofolio Expert untuk Talent Portfolio. 
+
+
+2. Identifikasi Komponen dan Tanggung Jawab
+No.
+komponen
+Tanggung Jawab utama
+Class/artefak terkait
+Alasan pemisahan
+1
+Authentication & User Management 
+Menangani registrasi, login, pengelolaan akun oleh Admin, saldo Developer, dan portofolio Expert. Tiga bagian internal digambar sebagai satu komponen. 
+User, Developer, Expert, Company, Admin 
+Semua berpusat pada akun dan identitas pengguna 
+
+
+3. Interface dan Dependency
+Interface & Operasi
+Provided By
+Required By
+Alasan / Use Case
+IRegistration: checkEmailExists(), register()
+Authentication & User Management
+Web Application
+Dibutuhkan untuk memeriksa ketersediaan email dan menyimpan akun baru berdasarkan peran pengguna (UC-10).
+IAuthentication: login()
+Authentication & User Management
+Web Application
+Dibutuhkan untuk memverifikasi email dan password serta mengarahkan pengguna sesuai perannya (UC-11).
+IUserManagement: getUserList(), searchUser(), changeAccountStatus()
+Authentication & User Management
+Web Application (dashboard Admin)
+Dibutuhkan Admin untuk melihat daftar pengguna, mencari pengguna, dan mengubah status akun (UC-1
+IUserBalance: topUpBalance()
+Authentication & User Management
+Escrow & Bounty Management
+UC-12
+IExpertProfile: getPortfolio() 
+Authentication & User Management
+Talent Portpolio & Subscription
+UC-09
+
+
+4. Menggambar UML Component Diagram
+
+5. Jelaskan Diagram yang dibuat
+Web Application → Authentication & User Management (registrasi)
+Memanggil IRegistration: checkEmailExists() memeriksa email, lalu register() menyimpan akun.
+Web Application → Authentication & User Management (login)
+Memanggil IAuthentication melalui login() untuk memverifikasi kredensial.
+Web Application → Authentication & User Management (administrasi)
+Admin memanggil IUserManagement: getUserList(), searchUser(), dan changeAccountStatus() untuk menonaktifkan, mengaktifkan, atau menghapus akun.
+Escrow & Bounty Management → Authentication & User Management
+Memanggil IUserBalance melalui topUpBalance() untuk menambah saldo Developer.
+Talent Portfolio & Subscription → Authentication & User Management
+Memanggil IExpert melalui getPortfolio() untuk mengambil portofolio Expert.
+Reputation Management → Authentication & User Management
+Memanggil IExpert melalui updateReputation() untuk memperbarui reputationScore Expert.
+Kondisi alternatif:
+[Email sudah terdaftar] → akun tidak dibuat.
+[Password salah] → login gagal dengan pesan error.
+[Akun Inactive] → login ditolak (BR-16).
+[Admin membatalkan aksi] → status akun tidak berubah.
+6. Analisis Skenario 
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface/operasi
+1
+Web Application 
+Authentication & User Management 
+IRegistration / checkEmailExists()
+2
+Web Application 
+Authentication & User Management 
+IRegistration / register()
+3
+Web Application 
+Authentication & User Management 
+IAuthentication / login()
+4
+Web Application (Dashboard Admin) 
+Authentication & User Management 
+IUserManagement / getUserList(), searchUser()
+6
+Web Application (Dashboard Admin) 
+Authentication & User Management 
+IUserManagement / changeAccountStatus()
+7
+Escrow & Bounty Management
+Authentication & User Management 
+IUserBalance / topUpBalance() 
+8
+Talent Portfolio & Subscription 
+Authentication & User Management 
+IExpertProfile / getPortfolio() 
+
+
+
+Component Diagram: Project Management
+
+1.  Audit dan Pemetaan Kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-01
+UC-01 Mengunggah Proyek / Project
+Project Management
+Proses penguncian dana dilakukan oleh Escrow. Project Management hanya meminta layanan lockBounty() ketika proyek diunggah.
+FR-01
+UC-12 Mengunci Dana Bounty / Project
+Escrow & Bounty Management
+Mengelola proses pengunggahan proyek, mulai dari validasi data hingga penyimpanan data proyek.
+FR-02, FR-03
+UC-02, UC-03, UC-13 / Project 
+Project Management
+Menyediakan data proyek yang telah diunggah agar dapat ditampilkan pada halaman showcase.
+FR-05, FR-06
+UC-05 Mengirim Hasil Review dan UC-06 Memvalidasi Hasil Review / Project
+Project Management
+Menyediakan layanan pemeriksaan sumber proyek dan perubahan status proyek yang dibutuhkan selama proses review.
+FR-08 
+UC-08 / Project (activatePremium) 
+Premium Visibility Management 
+Operasi premium dipegang komponen 10. 
+
+
+2. Identifikasi Komponen dan Tanggung Jawab
+Komponen
+Tanggung jawab utama
+Class/artefak terkait
+Alasan pemisahan
+Project Management
+Mengelola proses pengunggahan proyek, memvalidasi data proyek, dan menyimpan proyek yang berhasil diunggah dan kelola status proyek.
+Project (data dan status), ProjectController, ProjectPage 
+Proses pengunggahan memiliki alur validasi dan penyimpanan data yang berbeda dari proses menampilkan proyek.
+
+
+3. Interface dan Dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IProjectUpload: validateData() saveProject()
+Project Upload Management
+Web Application 
+untuk memvalidasi dan menyimpan data proyek yang diunggah Developer (FR-01). 
+IProject: getProjectList(), checkProjectSource(), changeProjectStatus()  
+Project Management
+Review Claim & Approval; Review Management & Validation; Showcase & Project Filtering; Premium Visibility Management; Escrow & Bounty Management 
+UC-02/03/05/06/08/13/16 
+IEscrow: lockBounty()
+Escrow & Bounty Management
+Project Management
+Untuk mengunci dana bounty 
+
+
+4. Menggambar UML Component Diagram
+
+5. Jelaskan Diagram yang dibuat
+Web Application → Project Management
+Developer mengunggah proyek lewat IProjectUpload: validateData() memeriksa kelengkapan data, lalu saveProject() menyimpan proyek.
+Project Management → Escrow & Bounty Management
+Setelah Developer mengonfirmasi dana, Project Management memanggil IEscrow melalui lockBounty() sebelum proyek disimpan.
+Review Claim & Approval, Review Management & Validation, Showcase & Project Filtering, dan Premium Visibility Management → Project Management
+Keempatnya memanggil IProject: getProjectList() (klaim, showcase, premium), serta checkProjectSource() dan changeProjectStatus() (review).
+Escrow & Bounty Management → Project Management
+Memanggil IProject melalui getProjectList() dan changeProjectStatus() untuk log escrow dan status setelah sengketa. Hubungan ini berlawanan arah dengan garis 2, dengan interface berbeda dan disengaja.
+Kondisi alternatif:
+[Data tidak valid] → proyek tidak disimpan.
+[Saldo tidak mencukupi] atau [gagal kunci] → proyek tidak masuk status Open.
+
+6. Analisis Skenario 
+Langkah
+Komponen Pemanggil
+Komponen penyedia layanan
+Interface / Operasi
+1
+Web Application 
+Project Management
+IProjectUpload / validateData(), saveProject()
+2
+Project Management
+Escrow & Bounty Management
+IEscrow / lockBounty()
+3
+Showcase & Project Filtering
+Project Management
+IProject / getProjectList()
+4
+Review Claim & Approval
+Project Management
+IProject / getProjectList()
+5
+Premium Visibility Management
+Project Management
+IProject / getProjectList()
+6
+ Review Management & Validation
+Project Management
+IProject / checkProjectSource(), changeProjectStatus()  
+7
+Escrow & Bounty Management 
+Project Management
+IProject / changeProjectStatus()
+
+
+Component Diagram: Showcase & Project Filtering
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class Terkait
+Komponen Penanggung Jawab
+Alasan
+FR-02
+UC-02 Melihat Showcase Proyek/ Project, Expert
+Showcase & Project Filtering 
+Menampilkan daftar proyek Developer di showcase untuk Expert.
+FR-03
+UC-13 Menyaring Proyek/ Project, Expert
+Showcase & Project Filtering 
+Filter berdasarkan keahlian Expert di halaman showcase.
+FR-02, FR-03
+FR-02, FR-03 / Project
+Project Management
+Data proyek yang sudah disaring berdasarkan keahlian 
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class/Artefak terkait
+Alasan pemisahan
+Showcase & Project Filtering
+Menampilkan dan menyaring proyek, menangani kondisi kosong atau gagal memuat 
+ShowcaseController, FilterController, ShowcasePage 
+Logika tampilan sering berubah tanpa menyentuh data proyek 
+Project Management
+Penyedia data proyek 
+Project 
+Komponen 5 
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required
+Alasan/FR
+IShowcase: requestShowcase(), requestFilter()
+Showcase & Project Filtering
+Web Application
+Sequence UC-02, UC-13 
+IProject: getProjectList()
+Project Management
+Showcase & Project Filtering
+UC-02, UC-13 
+
+
+Gambar diagram UML
+
+
+Jelaskan diagram yang dibuat
+Web Application → Showcase & Project Filtering
+Web Application memanggil IShowcase: requestShowcase() saat Expert membuka showcase, dan requestFilter() saat Expert memilih kriteria filter.
+Showcase & Project Filtering → Project Management
+Showcase memanggil IProject melalui getProjectList() dengan keahlian atau kategori sebagai parameter. Penyaringan dilakukan di operasi itu.
+Kondisi alternatif:
+[Tidak ada proyek yang cocok dengan filter] → ditampilkan daftar default.
+[Gagal memuat data] → ditampilkan pesan kesalahan.
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Web Application
+Showcase & Project Filtering
+IShowcase / 
+requestShowcase()
+2
+Showcase & Project Filtering
+Project Management
+IProject / getProjectList()
+3
+Web Application
+Showcase & Project Filtering
+IShowcase /  requestFilter()
+4
+Showcase & Project Filtering
+Project Management
+IProject / getProjectList(category)
+5
+Showcase & Project Filtering
+Project Management
+IProject / getProjectList() (daftar default if filter kosong)
+
+
+Component Diagram: Talent Portfolio & Subscription
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class Terkait
+Komponen Penanggung Jawab
+Alasan
+FR-09
+UC-09 Mengakses Portofolio Talenta/ Company, Expert
+Talent Portfolio & Subscription; Authentication & User Management 
+Aturan langganan dan akses portofolio talenta berada dalam satu domain bisnis
+FR-13
+UC-09 / Transaction
+Payment & Transaction Management 
+Pembayaran langganan. SM-05 tipe Langganan. 
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class/Artefak terkait
+Alasan pemilihan
+Talent Portfolio & Subscription
+Mengelola langganan Company dan menampilkan talenta
+Company (subscriptionExpiry), 
+Aturan langganan akses talenta satu domain.
+Payment & Transaction Management 
+Penyedia Layanan
+Transaction 
+Komponen 9
+Authentication & User Management 
+Penyedia Layanan
+Expert 
+Komponen 4
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required
+Alasan/FR
+ITalentPortfolio: searchTalent()
+Payment & Transaction Management
+Web Application
+Mancari daftar portofolio talenta (FR-09)
+ISubscription:
+checkSubscription, activateSubscription()
+Talent Portfolio & Subscription
+Web Application
+Memeriksa dan mengaktifkan langganan 
+IPayment:
+processTransaction(), verifyTransaction()
+Payment & Transaction Management
+Talent Portfolio & Subscription
+Mengelola langganan
+IExpertProfile: getPortfolio()
+Authentication & User Management 
+Talent Portfolio & Subscription
+Riwayat review dalam portofolio (FR-09)
+
+
+Gambar diagram UML
+
+Jelaskan diagram yang dibuat
+Web Application → Talent Portfolio & Subscription
+Perusahaan memanggil ISubscription melalui checkSubscription() untuk memeriksa langganan, dan ITalentPortfolio melalui searchTalent() untuk mencari talenta.
+Talent Portfolio & Subscription → Payment & Transaction Management
+Jika langganan belum aktif, memanggil IPayment: processTransaction() lalu verifyTransaction().
+Talent Portfolio & Subscription → Authentication & User Management
+Memanggil IExpert melalui getPortfolio() untuk menampilkan portofolio talenta.
+Setelah pembayaran terverifikasi, komponen mengaktifkan langganan sendiri lewat activateSubscription() dan memperbarui masa berlaku.
+Kondisi alternatif:
+[Langganan aktif] → langsung searchTalent().
+[Langganan tidak aktif] → pembayaran diproses dulu.
+[Pembayaran gagal] → langganan tidak aktif dengan pesan gagal..
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Web Application
+Talent Portfolio & Subscription
+ISubscription / 
+checkSubscription
+2
+Talent Portfolio & Subscription
+Payment & Transaction Management
+IPayment / 
+processTransaction(), verifyTransaction()
+3
+Talent Portfolio & Subscription
+(internal)
+activateSubscription() jika [Berhasil]
+4
+Web Application
+Talent Portfolio & Subscription
+ITalentPortfolio / searchTalent()
+5
+Talent Portfolio & Subscription
+Authentication & User Management 
+IExpertProfile / getPortfolio()
+
+
+Component Diagram: Notification Service
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class Terkait
+Komponen Penanggung Jawab.
+Alasan
+FR-05
+UC-05 Mengirim Hasil Review/ ReviewResult(sendToDeveloper())
+Review Management & Validation
+Review disimpan Review Management, notifikasi ke Developer dikirim Notification Service
+FR-04
+UC-04 postcondition 
+Notification Service 
+Memberi tahu Expert klaimnya disetujui 
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class/Artefak terkait
+Alasan pemilihan
+Notification Service 
+Mengirim pemberitahuan persetujuan klaim 
+ReviewResult.sendToDeveloper()
+Pengiriman notifikasi dapat diganti menjadi email atau di dalam aplikasi tanpa mengubah logika review
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required
+Alasan/FR
+INotification:
+sendNotification()
+Notification Service
+Review Claim & Approval; Review Management & Validation
+Mengirim notifikasi hasil review dan validasi (FR-05, FR-06)
+
+
+Gambar diagram UML
+
+Jelaskan diagram yang dibuat
+Review Claim & Approval → Notification Service
+Setelah persetujuan klaim, memanggil INotification melalui sendApprovalNotification() untuk memberi tahu Expert.
+Review Management & Validation → Notification Service
+Saat review dikirim, memanggil INotification melalui sendToDeveloper() untuk memberi tahu Developer.
+Notification Service tidak memanggil komponen lain, karena penerima dan isi pesan dikirim lewat parameter.
+
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Review Claim & Approval
+Notification Service
+INotification / sendNotification()
+2
+Review Management & Validation
+Notification Service
+INotification / sendNotification()
+
+
+Component Diagram: Payment & Transaction Management 
+Cakupan: UC-08 Menggunakan Visibilitas Premium, UC-09 Mengakses Portofolio Talenta, dan UC-12 Mengunci Dana Bounty. Terkait FR-13 serta proses transaksi pembayaran pada FR-01, FR-06, dan FR-13.
+
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-13
+UC-08 Menggunakan Visibilitas Premium / Transaction
+Payment & Transaction Management
+Memproses dan memverifikasi pembayaran paket visibilitas premium.
+FR-13
+UC-09 Mengakses Portofolio Talenta / Transaction, Company
+Payment & Transaction Management
+Memproses pembayaran langganan bulanan perusahaan dan mencatat transaksi.
+FR-13
+UC-12 alternatif flow / Transaction
+Payment & Transaction Management
+Top-up saldo Developer
+Aturan transaksi
+Transaction
+Payment & Transaction Management
+Menyimpan riwayat transaksi pembayaran, jenis transaksi, nominal, metode, status, dan tanggal transaksi.
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Payment & Transaction Management
+Memproses dan memverifikasi pembayaran, menghubungkan sistem dengan gerbang pembayaran eksternal, serta mencatat riwayat transaksi.
+Transaction
+Seluruh aktivitas pembayaran memiliki proses pencatatan dan verifikasi yang digunakan oleh beberapa komponen.
+Premium Visibility Management
+Meminta pemrosesan pembayaran untuk pembelian paket premium.
+Project, Transaction
+Membutuhkan layanan pembayaran untuk mengaktifkan visibilitas premium.
+Talent Portfolio & Subscription
+Meminta pemrosesan pembayaran untuk mengaktifkan langganan bulanan perusahaan.
+Company, Transaction
+Membutuhkan layanan pembayaran untuk mengaktifkan akses portofolio talenta.
+Escrow & Bounty Management
+Meminta pemrosesan dan verifikasi transaksi penguncian maupun pencairan dana bounty.
+Project, Transaction
+Pengelolaan escrow membutuhkan pencatatan transaksi keuangan.
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / Use Case
+IPayment: processTransaction() verifyTransaction()
+Payment & Transaction Management
+Premium Visibility Management
+Memproses dan memverifikasi pembayaran paket premium (UC-08, FR-13).
+IPayment: processTransaction() verifyTransaction()
+Payment & Transaction Management
+Talent Portfolio & Subscription
+Memproses pembayaran dan memverifikasi langganan bulanan perusahaan (UC-09, FR-13).
+IPayment: processTransaction() verifyTransaction()
+Payment & Transaction Management
+Escrow & Bounty Management
+Mencatat dan memverifikasi transaksi penguncian serta pencairan bounty (UC-12, UC-14).
+
+
+Gambar diagram UML
+
+Jelaskan diagram yang dibuat
+Premium Visibility Management → Payment & Transaction Management
+Memanggil IPayment untuk pembelian premium: processTransaction() membuat transaksi berstatus Pending, lalu verifyTransaction() menentukan hasilnya.
+Talent Portfolio & Subscription → Payment & Transaction Management
+Memanggil IPayment dengan alur sama untuk pembayaran langganan.
+Escrow & Bounty Management → Payment & Transaction Management
+Memanggil IPayment dengan alur sama hanya untuk top-up saldo. Penguncian dan pencairan bounty tidak dicatat sebagai Transaction.
+
+Pengecekan ke penyedia pembayaran eksternal berada di dalam verifyTransaction(), jadi tidak digambar.
+Kondisi alternatif:
+[Pembayaran berhasil] → status Success, komponen pemanggil menjalankan efeknya.
+[Pembayaran gagal] → status Failed, tidak ada efek.
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Premium Visibility Management
+Payment & Transaction Management
+IPayment / processTransaction(), verifyTransaction()
+2
+Talent Portfolio & Subscription
+Payment & Transaction Management
+IPayment / processTransaction(), verifyTransaction()
+3
+Escrow & Bounty Management
+Payment & Transaction Management
+IPayment / processTransaction(), verifyTransaction()
+
+
+Component Diagram: Premium Visibility Management
+Cakupan: UC-08 Menggunakan Visibilitas Premium. Terkait FR-08 dan FR-13. 
+
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-08
+UC-08 Menggunakan Visibilitas Premium / Project
+Premium Visibility Management
+Mengaktifkan visibilitas premium agar proyek ditampilkan pada posisi teratas beranda selama masa paket.
+FR-08
+UC-08 / Project
+Premium Visibility Management
+Mengelola masa aktif premium proyek melalui atribut premiumExpiry.
+FR-13
+UC-08 / Transaction
+Payment & Transaction Management
+Memproses dan memverifikasi pembayaran pembelian paket premium.
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Premium Visibility Management
+Mengelola proses pembelian paket premium, memeriksa status premium proyek, dan mengaktifkan visibilitas proyek sesuai durasi paket.
+Project (premiumExpiry, activatePremium()), PremiumController, PremiumPage
+Aturan aktivasi premium memiliki alur bisnis tersendiri dan berbeda dari pengelolaan proyek biasa.
+Payment & Transaction Management
+Memproses dan memverifikasi pembayaran paket premium.
+Transaction
+Proses pembayaran digunakan bersama oleh beberapa fitur sehingga tidak perlu dibuat ulang pada komponen premium.
+Project Management
+Menyediakan data proyek milik Developer dan menyimpan informasi proyek.
+Project
+Menjadi pemilik data proyek yang digunakan untuk menentukan proyek yang akan dipromosikan.
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IPremiumVisibility: activatePremium() 
+Premium Visibility Management
+Web Application
+Mengaktifkan visibilitas premium dan memeriksa masa aktif proyek (UC-08, FR-08).
+IProject: getProjectList()
+Project Management
+Premium Visibility Management
+Mengambil daftar proyek milik Developer yang akan dipromosikan (UC-08).
+IPayment: processTransaction() verifyTransaction()
+Payment & Transaction Management
+Premium Visibility Management
+Memproses dan memverifikasi pembayaran paket premium (UC-08, FR-13).
+
+
+Gambar diagram UML
+
+Jelaskan diagram yang dibuat
+Web Application → Premium Visibility Management
+Developer memulai pembelian lewat IPremiumVisibility melalui activatePremium().
+Premium Visibility Management → Project Management
+Memanggil IProject melalui getProjectList() untuk mengambil proyek milik Developer yang akan dipromosikan.
+Premium Visibility Management → Payment & Transaction Management
+Memanggil IPayment: processTransaction() lalu verifyTransaction() untuk membayar paket.
+Setelah pembayaran berhasil, komponen menyematkan proyek di posisi teratas dan memperbarui premiumExpiry (BR-12, BR-13).
+Kondisi alternatif:
+[Developer belum punya proyek] → alur berhenti dengan informasi.
+[Pembayaran gagal] → proyek tidak disematkan.
+[Aktivasi gagal setelah pembayaran berhasil] → pengembalian dana belum dimodelkan (D-06).
+
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Web Application
+Premium Visibility Management
+IPremiumVisibility / activatePremium()
+2
+Premium Visibility Management
+Project Management
+IProject / getProjectList()
+4
+Premium Visibility Management
+Payment & Transaction Management
+IPayment / processTransaction(), verifyTransaction()
+5
+Premium Visibility Management
+Premium Visibility Management
+Menyematkan proyek, memperbarui premiumExpiry jika [Berhasil] 
+
+
+Component Diagram: Reputation Management 
+Cakupan: UC-15 Memperbarui Reputasi Expert. Terkait FR-12. 
+
+Audit dan pemerataan kebutuhan
+Requirement
+Use Case / Class terkait
+Komponen penanggung jawab
+Alasan
+FR-12
+UC-15 Memperbarui Reputasi / Expert
+Reputation Management
+Memperbarui skor reputasi Expert setelah hasil review berhasil divalidasi oleh Developer.
+FR-06
+UC-06 Memvalidasi Hasil Review / ReviewResult
+Review Management & Validation
+Menjadi pemicu pembaruan reputasi setelah review ditetapkan berstatus tervalidasi.
+FR-12
+UC-15 / Expert 
+Reputation Management
+Menyimpan dan memperbarui nilai reputasi yang dimiliki Expert.
+Aturan bisnis
+UC-06 dan UC-15 / Expert
+Reputation Management
+Memastikan pembaruan reputasi dilakukan setelah proses validasi review berhasil.
+
+
+Identifikasi komponen dan tanggung jawab 
+Komponen
+Tanggung jawab utama
+Class / artefak terkait
+Alasan pemisahan
+Reputation Management
+Memperbarui skor reputasi Expert setelah hasil review divalidasi oleh Developer.
+Expert (reputationScore, updateReputation())
+Aturan reputasi dapat berubah tanpa memengaruhi proses pengiriman dan validasi review.
+Review Management & Validation
+Memvalidasi hasil review dan memicu pembaruan reputasi setelah validasi berhasil.
+ReviewResult
+Komponen ini menjadi pemanggil layanan reputasi, tetapi tidak mengelola skor reputasi secara langsung.
+Authentication & User Management
+Mengelola data akun pengguna, termasuk data Expert.
+User, Expert
+Menjadi pengelola identitas dan data akun pengguna yang digunakan oleh komponen lain.
+
+
+Interface dan dependency
+Interface & operasi
+Provided by
+Required by
+Alasan / FR
+IReputation: updateReputation()
+Reputation Management
+Review Management & Validation
+Memperbarui skor reputasi Expert setelah hasil review berhasil divalidasi (UC-06, UC-15, FR-12).
+IExpert: updateReputation()
+Authentication & User Management
+Reputation Management
+Menyediakan operasi pada class Expert untuk memperbarui atribut reputationScore.
+IReviewManagement: markValid()
+Review Management & Validation
+Web Application
+Menetapkan status hasil review menjadi tervalidasi sebelum pembaruan reputasi dilakukan (UC-06).
+
+
+Gambar diagram UML
+
+Jelaskan diagram yang dibuat
+Web Application → Review Management & Validation
+Developer memvalidasi review lewat IReviewManagement melalui markValid().
+Review Management & Validation → Reputation Management
+Setelah releaseBounty() berhasil, Review Management memanggil IReputation melalui updateReputation().
+Reputation Management → Authentication & User Management
+Reputation Management memeriksa syarat pembaruan, lalu memanggil IExpert melalui updateReputation(). Operasi ini milik class Expert yang berada di Authentication, dan mengubah atribut reputationScore.
+Hasil kembali: nilai isUpdated dikembalikan dari Authentication ke Reputation Management, lalu ke Review Management.
+Kondisi alternatif:
+[Review belum valid] → pembaruan tidak dilanjutkan.
+[Pembayaran gagal] → pembaruan ditunda sampai retryPayout() berhasil.
+[isUpdated = false] → dicatat sebagai kegagalan pembaruan.
+[Pencairan lewat sengketa, keputusan Cairkan] → komponen tidak dipanggil, karena Developer tidak memvalidasi review (BR-11).
+
+Analisis skenario
+Langkah
+Komponen pemanggil
+Komponen penyedia layanan
+Interface / operasi
+1
+Web Application
+Review Management & Validation
+IReviewManagement / markValid()
+2
+Review Management & Validation
+Review Management & Validation
+ReviewResult / markValid()
+3
+Review Management & Validation
+Reputation Management
+IReputation / updateReputation()
+4
+Reputation Management
+Authentication & User Management
+IExpert / updateReputation()
+5
+Authentication & User Management
+Authentication & User Management
+Memperbarui atribut reputationScore
+6
+Reputation Management
+Review Management & Validation
+Return isUpdated
+
+
+
+
