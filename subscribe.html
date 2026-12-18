@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id" data-type="software">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="page-type" content="software">
+    <meta name="site-kind" content="software">
+    <title>Berlangganan Akses Talenta &middot; Revio</title>
+    <meta name="description" content="Berlangganan untuk membuka direktori Expert, laporan audit lengkap, performa review, dan kontak langsung talenta di Revio.">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        .hidden { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    </style>
+</head>
+<body>
+    <a href="#mainContent" class="rv-skip-link">Langsung ke konten utama</a>
+    <div id="publicNavbarHost"></div>
+
+    <main id="mainContent">
+        <section class="rv-band-alabaster" style="padding:56px 0 88px;">
+            <div class="rv-wrap space-y-10" id="subscribeHost">
+                <div class="rv-light-card text-sm text-slate-500">Memuat halaman berlangganan…</div>
+            </div>
+        </section>
+    </main>
+
+    <div id="publicFooterHost"></div>
+
+    <script type="module">
+        import { watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import { subscribeCompany } from "./js/services.js";
+        import {
+            renderPublicNavbar, renderPublicFooter, consumeFlashToast,
+            setFlashToast, showToast
+        } from "./js/ui.js";
+        import {
+            SUBSCRIPTION_PLANS, PAYMENT_METHODS, escapeHtml, formatRupiah,
+            formatDate, isCompanyRole, isSubscriptionActive, remainingDays
+        } from "./js/domain.js";
+
+        consumeFlashToast();
+        renderPublicNavbar({ activePath: "", userProfile: null });
+        renderPublicFooter();
+
+        const host = document.getElementById("subscribeHost");
+        let selectedPlan = SUBSCRIPTION_PLANS[0].id;
+        let selectedMethod = PAYMENT_METHODS[0];
+
+        const BENEFITS = [
+            ["Performa review terukur", "Rata-rata Depth Score, tren kualitas, kecepatan pengerjaan, ketepatan waktu, dan tingkat revisi setiap Expert."],
+            ["Laporan audit lengkap", "Anotasi baris kode, identifikasi masalah, saran perbaikan, dan tautan fork sandbox. Bukan sekadar judul proyek."],
+            ["Kontak langsung", "Email, nomor telepon (jika diisi), dan tautan portofolio Expert. Anda menghubungi mereka sendiri di luar Revio."],
+            ["CV dan laporan kandidat", "Buka CV PDF Expert dan cetak ringkasan kandidat untuk dibahas bersama tim."]
+        ];
+
+        function render(profile) {
+            const active = isSubscriptionActive(profile);
+            const company = profile.company_name || profile.name;
+
+            host.innerHTML = `
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:start;">
+                    <div class="space-y-6">
+                        <div class="space-y-3">
+                            <h1 class="rv-display-h2 text-[#0F172A]">Lihat bukti kerja talenta sebelum Anda menghubungi mereka</h1>
+                            <p class="text-sm text-slate-600 leading-relaxed" style="max-width:54ch;">
+                                ${escapeHtml(company)}, langganan membuka seluruh riwayat review Expert di Revio. Setelah itu Anda memutuskan sendiri siapa yang layak dihubungi.
+                            </p>
+                        </div>
+                        ${active ? `
+                            <div class="rv-light-card space-y-2" style="border-color:#A7F3D0;">
+                                <p class="text-sm font-bold text-[#047857]">Langganan Anda aktif sampai ${escapeHtml(formatDate(profile.subscription_expiry))} (${remainingDays(profile.subscription_expiry)} hari lagi)</p>
+                                <p class="text-xs text-slate-600">Memperpanjang akan menambah masa aktif dari tanggal berakhir saat ini.</p>
+                                <a href="workspace-company.html" class="rv-btn rv-btn-obsidian rv-btn-sm">Buka Workspace Perusahaan</a>
+                            </div>` : ""}
+                        <dl class="space-y-4">
+                            ${BENEFITS.map(([t, d]) => `
+                                <div style="padding-top:14px;border-top:1px solid var(--rv-stone-border);">
+                                    <dt class="font-heading font-bold text-sm text-[#0F172A]">${t}</dt>
+                                    <dd class="text-sm text-slate-600 mt-1 leading-relaxed" style="max-width:56ch;">${d}</dd>
+                                </div>`).join("")}
+                        </dl>
+                    </div>
+
+                    <form id="subscribeForm" class="rv-light-card space-y-6" novalidate>
+                        <fieldset class="space-y-3">
+                            <legend class="font-heading font-extrabold text-base text-[#0F172A] mb-2">Pilih paket</legend>
+                            ${SUBSCRIPTION_PLANS.map((p) => `
+                                <label style="display:block;cursor:pointer;">
+                                    <input type="radio" name="plan" value="${p.id}" class="sr-only" ${p.id === selectedPlan ? "checked" : ""}>
+                                    <span data-plan-card="${p.id}" style="display:block;border:1.5px solid ${p.id === selectedPlan ? "#0D0D0E" : "#E2E8F0"};border-radius:14px;padding:16px;background:${p.id === selectedPlan ? "#FFFFFF" : "#FAFAF9"};">
+                                        <span style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+                                            <strong class="font-heading text-sm text-[#0F172A]">${escapeHtml(p.name)}</strong>
+                                            <span class="font-mono tabular-nums font-bold text-[#0F172A]">${formatRupiah(p.price)}</span>
+                                        </span>
+                                        <span class="block text-xs text-slate-500 mt-1">${p.days} hari${p.badge ? " &middot; " + escapeHtml(p.badge) : ""}</span>
+                                        <span class="block text-xs text-slate-600 mt-2 leading-relaxed">${escapeHtml(p.desc)}</span>
+                                    </span>
+                                </label>`).join("")}
+                        </fieldset>
+
+                        <div class="space-y-2">
+                            <label for="payMethod" class="block text-xs font-bold text-[#0F172A]">Metode pembayaran</label>
+                            <select id="payMethod" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
+                                ${PAYMENT_METHODS.map((m) => `<option value="${escapeHtml(m)}" ${m === selectedMethod ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}
+                            </select>
+                        </div>
+
+                        <label class="flex items-start gap-2 text-xs text-slate-600" style="cursor:pointer;">
+                            <input type="checkbox" id="simFail" style="margin-top:2px;">
+                            <span>Simulasikan pembayaran gagal (hanya untuk pengujian)</span>
+                        </label>
+
+                        <div id="subscribeError" class="hidden text-xs font-semibold" style="color:#BE123C;" role="alert"></div>
+
+                        <button type="submit" id="subscribeBtn" class="rv-btn rv-btn-obsidian w-full">${active ? "Perpanjang langganan" : "Bayar dan buka akses"}</button>
+                        <p class="text-xs text-slate-500 text-center">Pembayaran saat ini masih mode simulasi.</p>
+                    </form>
+                </div>
+            `;
+
+            const form = document.getElementById("subscribeForm");
+            form.querySelectorAll('input[name="plan"]').forEach((r) => {
+                r.addEventListener("change", () => {
+                    selectedPlan = r.value;
+                    form.querySelectorAll("[data-plan-card]").forEach((c) => {
+                        const on = c.getAttribute("data-plan-card") === selectedPlan;
+                        c.style.borderColor = on ? "#0D0D0E" : "#E2E8F0";
+                        c.style.background = on ? "#FFFFFF" : "#FAFAF9";
+                    });
+                });
+                r.addEventListener("focus", () => {
+                    form.querySelector(`[data-plan-card="${r.value}"]`).style.outline = "2px solid #2563EB";
+                });
+                r.addEventListener("blur", () => {
+                    form.querySelector(`[data-plan-card="${r.value}"]`).style.outline = "";
+                });
+            });
+            document.getElementById("payMethod").addEventListener("change", (e) => (selectedMethod = e.target.value));
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const btn = document.getElementById("subscribeBtn");
+                const errEl = document.getElementById("subscribeError");
+                errEl.classList.add("hidden");
+                btn.disabled = true;
+                const label = btn.textContent;
+                btn.textContent = "Memproses pembayaran…";
+                try {
+                    const plan = SUBSCRIPTION_PLANS.find((p) => p.id === selectedPlan);
+                    await subscribeCompany(profile, plan, selectedMethod, document.getElementById("simFail").checked);
+                    setFlashToast(`Langganan ${plan.name} aktif. Akses talenta terbuka.`);
+                    window.location.href = "workspace-company.html";
+                } catch (err) {
+                    errEl.textContent = err.message;
+                    errEl.classList.remove("hidden");
+                    btn.disabled = false;
+                    btn.textContent = label;
+                    showToast(err.message, "err");
+                }
+            });
+        }
+
+        watchAuthProfile((_u, profile) => {
+            renderPublicNavbar({ activePath: "", userProfile: profile });
+            if (!isFirebaseConfigured()) {
+                host.innerHTML = `<div class="rv-light-card text-sm text-slate-600">Isi <code>js/firebase-config.js</code> terlebih dahulu.</div>`;
+                return;
+            }
+            if (!profile) {
+                setFlashToast("Masuk sebagai Perusahaan untuk berlangganan.", "err");
+                window.location.href = "login.html";
+                return;
+            }
+            if (!isCompanyRole(profile.role)) {
+                host.innerHTML = `<div class="rv-light-card space-y-3"><p class="text-sm text-slate-700">Langganan hanya tersedia untuk akun Perusahaan.</p><a href="index.html" class="rv-btn rv-btn-obsidian rv-btn-sm">Kembali ke beranda</a></div>`;
+                return;
+            }
+            render(profile);
+        });
+    </script>
+</body>
+</html>

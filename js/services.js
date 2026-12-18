@@ -1676,26 +1676,29 @@ export async function deleteExpertPdf(expert) {
 /* ==========================================================================
    Company Actions (UC-09)
    ========================================================================== */
-export async function subscribeCompany(company, paymentMethod, simulateFail = false) {
+export async function subscribeCompany(company, plan, paymentMethod, simulateFail = false) {
     requireFirebase();
+    if (!plan || !plan.days || !plan.price) throw new Error("Paket langganan tidak valid.");
+
     const tx = await recordTransaction({
         userId: company.id,
-        userName: company.name,
+        userName: company.company_name || company.name,
         type: "Langganan Bulanan",
-        amount: MONTHLY_SUBSCRIPTION_PRICE,
+        amount: plan.price,
         paymentMethod,
-        durationDays: 30,
+        durationDays: plan.days,
         simulateFailure: simulateFail,
-        notes: "Langganan Akses Portofolio Talenta (30 Hari)"
+        notes: `${plan.name} (${plan.days} hari)`
     });
 
     if (tx.transaction_status !== "Success") {
-        throw new Error("Pembayaran langganan gagal atau ditolak. Akses portofolio tetap dikunci.");
+        throw new Error("Pembayaran langganan gagal atau ditolak. Akses talenta tetap dikunci.");
     }
 
     const baseMs = checkSubscription(company) ? toDate(company.subscription_expiry).getTime() : Date.now();
-    const nextExpiry = Timestamp.fromMillis(baseMs + 30 * 86400000);
-    await updateDoc(doc(db, "users", company.id), { subscription_expiry: nextExpiry });
+    await updateDoc(doc(db, "users", company.id), {
+        subscription_expiry: Timestamp.fromMillis(baseMs + plan.days * 86400000)
+    });
 }
 
 export async function fetchCompanyTalents(skill = "all", qText = "") {

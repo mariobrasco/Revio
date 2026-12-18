@@ -218,3 +218,59 @@ export function deadlineUrgency(deadlineTs) {
   if (left <= 48 * 3600000) return "warn";
   return "ok";
 }
+
+export function isCompanyRole(role) {
+  return role === "Company" || role === "Perusahaan";
+}
+
+// items: review_results tervalidasi + { category, depth, accepted_at, review_deadline } dari projects
+export function computeTalentStats(items) {
+  const list = [...items].sort((a, b) => toMillis(a.validated_date) - toMillis(b.validated_date));
+  const count = list.length;
+  const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0);
+  const depths = list.map((r) => Number(r.depth ?? depthScore(r)));
+
+  let trend = null; // separuh audit terbaru vs separuh awal, butuh minimal 4 audit
+  if (count >= 4) {
+    const h = Math.floor(count / 2);
+    trend = Math.round(avg(depths.slice(-h)) - avg(depths.slice(0, h)));
+  }
+
+  const days = [];
+  let onTimeCount = 0;
+  let onTimeSample = 0;
+  list.forEach((r) => {
+    const submit = toMillis(r.submit_date);
+    const accepted = toMillis(r.accepted_at);
+    const deadline = toMillis(r.review_deadline);
+    if (submit && accepted && submit >= accepted) days.push((submit - accepted) / 86400000);
+    if (submit && deadline) {
+      onTimeSample += 1;
+      if (submit <= deadline) onTimeCount += 1;
+    }
+  });
+
+  const revisedCount = list.filter((r) => String(r.revision_note || "").trim()).length;
+
+  const cats = {};
+  list.forEach((r, i) => {
+    (cats[r.category || "Lainnya"] ||= []).push(depths[i]);
+  });
+  const byCategory = Object.entries(cats)
+    .map(([category, arr]) => ({ category, count: arr.length, avg: Math.round(avg(arr)) }))
+    .sort((a, b) => b.count - a.count || b.avg - a.avg);
+
+  return {
+    count,
+    avgDepth: Math.round(avg(depths)),
+    trend,
+    avgDays: days.length ? avg(days) : null,
+    daysSample: days.length,
+    onTimeRate: onTimeSample ? onTimeCount / onTimeSample : null,
+    onTimeCount,
+    onTimeSample,
+    revisionRate: count ? revisedCount / count : null,
+    revisedCount,
+    byCategory
+  };
+}

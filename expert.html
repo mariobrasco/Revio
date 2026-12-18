@@ -6,7 +6,7 @@
     <meta name="page-type" content="software">
     <meta name="site-kind" content="software">
     <title>Profil Expert &middot; Revio</title>
-    <meta name="description" content="Portofolio publik, skor reputasi, dan riwayat code review tervalidasi milik Expert di Revio.">
+    <meta name="description" content="Profil publik, skor reputasi, dan ringkasan riwayat code review tervalidasi milik Expert di Revio.">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,257 +14,184 @@
     <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-    <a href="#mainContent" class="rv-skip-link">Langsung ke profil Expert</a>
+<a href="#mainContent" class="rv-skip-link">Langsung ke profil Expert</a>
+<div id="publicNavbarHost"></div>
 
-    <div id="publicNavbarHost"></div>
+<main id="mainContent">
+    <div id="expertProfileHost">
+        <section style="padding:64px 0;">
+            <div class="rv-wrap">
+                <div class="rv-light-card text-sm text-slate-500">Memuat profil publik Expert…</div>
+            </div>
+        </section>
+    </div>
+</main>
 
-    <main id="mainContent">
-        <div id="expertProfileHost">
-            <section style="padding:64px 0;">
-                <div class="rv-wrap">
-                    <div class="rv-light-card text-sm text-slate-500">Memuat profil publik Expert…</div>
+<div id="publicFooterHost"></div>
+
+<script type="module">
+    import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+    import { escapeHtml, formatDate, toMillis, depthScore, isCompanyRole, isSubscriptionActive } from "./js/domain.js";
+    import { renderPublicNavbar, renderPublicFooter, statusChipHtml, consumeFlashToast } from "./js/ui.js";
+
+    consumeFlashToast();
+    renderPublicNavbar({ activePath: "browse.html", userProfile: null });
+    renderPublicFooter();
+
+    const host = document.getElementById("expertProfileHost");
+    let expertData = null; // { ex, reviews } dimuat sekali
+    let viewer = null;
+
+    const searchId = new URLSearchParams(window.location.search).get("id");
+    const hashId = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("id");
+    const expertId = searchId || hashId || sessionStorage.getItem("revio_last_expert_id");
+
+    function notFound(title, body) {
+        host.innerHTML = `
+            <section style="padding:72px 0;"><div class="rv-wrap" style="max-width:640px;">
+                <div class="rv-light-card text-center space-y-4">
+                    <h1 class="font-heading font-extrabold text-2xl text-[#0F172A]">${title}</h1>
+                    ${body ? `<p class="text-sm text-slate-600">${body}</p>` : ""}
+                    <a href="browse.html?tab=experts" class="rv-btn rv-btn-obsidian rv-btn-sm">Buka Direktori Expert</a>
+                </div>
+            </div></section>`;
+    }
+
+    // Tombol utama bergantung pada siapa yang melihat
+    function accessCta() {
+        const id = encodeURIComponent(expertData.ex.id);
+        if (viewer && isCompanyRole(viewer.role)) {
+            return isSubscriptionActive(viewer)
+                ? { href: `talent-detail.html?id=${id}`, label: "Lihat Detail Lengkap", full: true }
+                : { href: "subscribe.html", label: "Berlangganan untuk Melihat Detail", full: false };
+        }
+        if (viewer?.role === "Admin") return { href: `talent-detail.html?id=${id}`, label: "Lihat Detail Lengkap", full: true };
+        if (viewer?.role === "Developer" || viewer?.role === "Expert") return null;
+        return { href: "register.html?role=Company", label: "Daftar sebagai Perusahaan", full: false };
+    }
+
+    function render() {
+        if (!expertData) return;
+        const { ex, reviews } = expertData;
+        const skills = Array.isArray(ex.skills) ? ex.skills : [];
+        const cta = accessCta();
+        const unlocked = cta?.full === true;
+        const encodedId = encodeURIComponent(ex.id);
+        const isDev = viewer?.role === "Developer";
+        const backHref = isDev ? "workspace-developer.html" : "browse.html?tab=experts";
+        const backLabel = isDev ? "← Kembali ke Workspace Developer" : "← Kembali ke Direktori Expert";
+        const avgDepth = reviews.length
+            ? Math.round(reviews.reduce((s, r) => s + Number(r.depth_score || 0), 0) / reviews.length)
+            : 0;
+
+        host.innerHTML = `
+            <section class="rv-band-obsidian" style="padding:48px 0 56px;" data-enter>
+                <div class="rv-wrap space-y-6">
+                    <div><a href="${backHref}" style="font-size:13px;font-weight:700;color:#A1A1AA;" class="hover:text-white">${backLabel}</a></div>
+                    <div class="rv-two-col-hero">
+                        <div class="space-y-4 rv-stagger-1">
+                            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                                ${statusChipHtml("Verified Code Reviewer", "emerald")}
+                                ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
+                            </div>
+                            <h1 class="font-heading font-extrabold text-white" style="font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-0.035em;">${escapeHtml(ex.name)}</h1>
+                            <p style="font-size:16px;color:#D4D4D8;line-height:1.5;">${escapeHtml(ex.portfolio_headline || "Software & Architecture Reviewer di Revio")}</p>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">
+                                ${skills.map((s) => `<span style="padding:5px 14px;border-radius:9999px;background:#161618;border:1px solid #27272A;font-size:12px;font-weight:700;color:#E4E4E7;">${escapeHtml(s)}</span>`).join("")}
+                            </div>
+                        </div>
+                        <div class="rv-dark-card space-y-4 rv-stagger-2">
+                            <div style="display:flex;justify-content:space-between;font-size:13.5px;"><span style="color:#A1A1AA;">Audit tervalidasi</span><strong class="font-mono tabular-nums text-white">${reviews.length} proyek</strong></div>
+                            <div style="display:flex;justify-content:space-between;font-size:13.5px;"><span style="color:#A1A1AA;">Skor reputasi</span><strong class="font-mono tabular-nums" style="color:#FCD34D;">${Number(ex.reputation_score || 0)} poin</strong></div>
+                            <div style="display:flex;justify-content:space-between;font-size:13.5px;"><span style="color:#A1A1AA;">Rata-rata Depth Score</span><strong class="font-mono tabular-nums text-white">${reviews.length ? avgDepth : "-"}</strong></div>
+                            ${cta ? `<div style="padding-top:6px;"><a href="${cta.href}" class="rv-btn ${cta.full ? "rv-btn-cobalt" : "rv-btn-light"} rv-btn-sm w-full">${cta.label}</a></div>` : ""}
+                        </div>
+                    </div>
                 </div>
             </section>
-        </div>
-    </main>
 
-    <div id="publicFooterHost"></div>
-
-    <script type="module">
-        import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { escapeHtml, formatDate, depthScore } from "./js/domain.js";
-        import {
-            renderPublicNavbar,
-            renderPublicFooter,
-            statusChipHtml,
-            consumeFlashToast
-        } from "./js/ui.js";
-
-        consumeFlashToast();
-        let activeViewer = null;
-        renderPublicNavbar({ activePath: "browse.html", userProfile: null });
-        renderPublicFooter();
-
-        watchAuthProfile((_u, profile) => {
-            activeViewer = profile;
-            renderPublicNavbar({ activePath: "browse.html", userProfile: profile });
-        });
-
-        async function loadExpertProfile() {
-            const host = document.getElementById("expertProfileHost");
-            const searchId = new URLSearchParams(window.location.search).get("id");
-            const hashId = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("id");
-            const cachedId = sessionStorage.getItem("revio_last_expert_id");
-            const expertId = searchId || hashId || cachedId;
-
-            if (!expertId || !isFirebaseConfigured()) {
-                host.innerHTML = `
-                    <section style="padding:72px 0;">
-                        <div class="rv-wrap" style="max-width:640px;">
-                            <div class="rv-light-card text-center space-y-4">
-                                <h1 class="font-heading font-extrabold text-2xl text-[#0F172A]">Profil Expert Tidak Ditemukan</h1>
-                                <p class="text-sm text-slate-600">Telusuri direktori talenta terkurasi untuk melihat portofolio reviewer.</p>
-                                <a href="browse.html?tab=experts" class="rv-btn rv-btn-obsidian rv-btn-sm">Buka Direktori Expert</a>
-                            </div>
+            <section class="rv-band-alabaster" style="padding:56px 0 88px;">
+                <div class="rv-wrap rv-two-col-body">
+                    <aside class="rv-light-card space-y-4">
+                        <h2 class="font-heading font-extrabold text-base text-[#0F172A]">Tentang Expert</h2>
+                        <p class="text-xs text-slate-600">Spesialisasi: <strong class="text-[#0F172A]">${skills.length ? escapeHtml(skills.join(", ")) : "Umum"}</strong></p>
+                        ${ex.portfolio_bio ? `<p class="text-sm text-slate-600 leading-relaxed pt-3 border-t border-slate-200 whitespace-pre-line">${escapeHtml(ex.portfolio_bio)}</p>` : ""}
+                        <div class="pt-3 border-t border-slate-200 space-y-2">
+                            <p class="text-xs font-bold text-[#0F172A]">Kontak, CV, dan laporan lengkap</p>
+                            <p class="text-xs text-slate-600 leading-relaxed">${unlocked
+                                ? "Tersedia di halaman detail lengkap."
+                                : "Hanya terbuka untuk Perusahaan dengan langganan aktif."}</p>
+                            ${cta && cta.href ? `<a href="${cta.href}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">${cta.label}</a>` : ""}
                         </div>
-                    </section>
-                `;
-                return;
-            }
+                    </aside>
 
-            sessionStorage.setItem("revio_last_expert_id", expertId);
-
-            try {
-                const userSnap = await getDoc(doc(db, "users", expertId));
-                if (!userSnap.exists() || userSnap.data().role !== "Expert") {
-                    host.innerHTML = `
-                        <section style="padding:72px 0;">
-                            <div class="rv-wrap" style="max-width:640px;">
-                                <div class="rv-light-card text-center space-y-4">
-                                    <h1 class="font-heading font-extrabold text-2xl text-[#0F172A]">Akun Expert Tidak Tersedia</h1>
-                                    <a href="browse.html?tab=experts" class="rv-btn rv-btn-obsidian rv-btn-sm">Kembali ke Direktori</a>
+                    <div class="space-y-5">
+                        <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Riwayat code review tervalidasi (${reviews.length})</h2>
+                        ${reviews.length ? reviews.map((rev) => `
+                            <article class="rv-light-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                                <div>
+                                    <h3 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(rev.project_title || "Audit repositori tervalidasi")}</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(rev.skill_category || "Software")} &middot; divalidasi ${escapeHtml(formatDate(rev.validated_date))}</p>
                                 </div>
-                            </div>
-                        </section>
-                    `;
-                    return;
-                }
+                                ${statusChipHtml(`Depth Score ${Number(rev.depth_score || 0)}/100`, "emerald")}
+                            </article>`).join("") +
+                            `<p class="text-xs text-slate-500">Isi laporan (anotasi kode, masalah, dan saran perbaikan) hanya terlihat oleh Perusahaan berlangganan.</p>`
+                          : `<div class="rv-light-card text-sm text-slate-600">Belum ada audit tervalidasi yang ditampilkan pada profil ini.</div>`}
+                    </div>
+                </div>
+            </section>`;
+    }
 
-                const ex = { id: userSnap.id, ...userSnap.data() };
-                const encodedId = encodeURIComponent(ex.id);
-                document.title = `${ex.name} · Profil Expert Revio`;
+    async function load() {
+        if (!expertId || !isFirebaseConfigured()) return notFound("Profil Expert tidak ditemukan", "Telusuri direktori talenta terkurasi untuk melihat profil reviewer.");
+        sessionStorage.setItem("revio_last_expert_id", expertId);
+        try {
+            const userSnap = await getDoc(doc(db, "users", expertId));
+            if (!userSnap.exists() || userSnap.data().role !== "Expert") return notFound("Akun Expert tidak tersedia");
+            const ex = { id: userSnap.id, ...userSnap.data() };
+            document.title = `${ex.name} · Profil Expert Revio`;
 
-                const revSnap = await getDocs(
-                    query(
-                        collection(db, "review_results"),
-                        where("expert_id", "==", ex.id),
-                        where("review_status", "==", "Validated")
-                    )
-                );
+            const revSnap = await getDocs(query(
+                collection(db, "review_results"),
+                where("expert_id", "==", ex.id),
+                where("review_status", "==", "Validated")
+            ));
+            const hidden = Array.isArray(ex.hidden_review_ids) ? ex.hidden_review_ids : [];
+            // Hanya ringkasan yang dipakai di halaman gratis: judul, kategori, Depth Score, tanggal
+            const reviews = await Promise.all(
+                revSnap.docs.filter((d) => !hidden.includes(d.id)).map(async (d) => {
+                    const r = d.data();
+                    let p = {};
+                    try {
+                        const ps = await getDoc(doc(db, "projects", r.project_id));
+                        if (ps.exists()) p = ps.data();
+                    } catch { /* judul proyek tidak terbaca */ }
+                    return {
+                        id: d.id,
+                        project_title: p.title,
+                        skill_category: p.skill_category,
+                        depth_score: depthScore(r),
+                        validated_date: r.validated_date
+                    };
+                })
+            );
+            reviews.sort((a, b) => toMillis(b.validated_date) - toMillis(a.validated_date));
 
-                const hiddenIds = Array.isArray(ex.hidden_review_ids) ? ex.hidden_review_ids : [];
-                const reviews = [];
-                for (const d of revSnap.docs) {
-                    if (hiddenIds.includes(d.id)) continue;
-                    const item = { id: d.id, ...d.data() };
-                    if (item.project_id) {
-                        const pSnap = await getDoc(doc(db, "projects", item.project_id));
-                        if (pSnap.exists()) item.project = { id: pSnap.id, ...pSnap.data() };
-                    }
-                    reviews.push(item);
-                }
-
-                const skills = Array.isArray(ex.skills) ? ex.skills : [];
-                const backHref =
-                    activeViewer?.role === "Developer"
-                        ? "workspace-developer.html"
-                        : "browse.html?tab=experts";
-                const backLabel =
-                    activeViewer?.role === "Developer"
-                        ? "← Kembali ke Workspace Developer"
-                        : "← Kembali ke Direktori Expert";
-
-                const hireHref =
-                    activeViewer?.role === "Company"
-                        ? `workspace-company.html?hire=${encodedId}`
-                        : "register.html?role=Company";
-
-                host.innerHTML = `
-                    <!-- Obsidian Identity Band -->
-                    <section class="rv-band-obsidian" style="padding:48px 0 56px;" data-enter>
-                        <div class="rv-wrap space-y-6">
-                            <div>
-                                <a href="${backHref}" style="font-size:13px;font-weight:700;color:#A1A1AA;" class="hover:text-white">${backLabel}</a>
-                            </div>
-
-                            <div class="rv-two-col-hero">
-                                <div class="space-y-4 rv-stagger-1">
-                                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-                                        ${statusChipHtml("Verified Code Reviewer", "emerald")}
-                                        ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
-                                    </div>
-                                    <h1 class="font-heading font-extrabold text-white" style="font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-0.035em;">
-                                        ${escapeHtml(ex.name)}
-                                    </h1>
-                                    <p style="font-size:16px;color:#D4D4D8;line-height:1.5;">
-                                        ${escapeHtml(ex.portfolio_headline || "Software & Architecture Reviewer di Revio")}
-                                    </p>
-                                    <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">
-                                        ${skills.map((s) => `<span style="padding:5px 14px;border-radius:9999px;background:#161618;border:1px solid #27272A;font-size:12px;font-weight:700;color:#E4E4E7;">${escapeHtml(s)}</span>`).join("")}
-                                    </div>
-                                </div>
-
-                                <div class="rv-dark-card space-y-4 rv-stagger-2">
-                                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;">
-                                        <span style="color:#A1A1AA;">Audit Tervalidasi</span>
-                                        <strong class="font-mono tabular-nums text-white">${reviews.length} Proyek</strong>
-                                    </div>
-                                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;">
-                                        <span style="color:#A1A1AA;">Skor Reputasi</span>
-                                        <strong class="font-mono tabular-nums" style="color:#FCD34D;">${Number(ex.reputation_score || 0)} Poin</strong>
-                                    </div>
-                                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;">
-                                        <span style="color:#A1A1AA;">Berkas CV / Portofolio</span>
-                                        <strong style="color:${ex.portfolio_file ? "#6EE7B7" : "#A1A1AA"};font-size:12.5px;">
-                                            ${ex.portfolio_file ? escapeHtml(ex.portfolio_file_name || "Tersedia (PDF)") : "Belum diunggah"}
-                                        </strong>
-                                    </div>
-                                    <div style="padding-top:6px;display:flex;flex-direction:column;gap:10px;">
-                                        <a href="portfolio.html?id=${encodedId}#id=${encodedId}" data-save-expert="${escapeHtml(ex.id)}" class="rv-btn rv-btn-light rv-btn-sm w-full">Buka Dokumen CV / PDF</a>
-                                        ${
-                                            activeViewer?.role !== "Developer"
-                                                ? `<a href="${hireHref}" class="rv-btn rv-btn-cobalt rv-btn-sm w-full">Ajukan Penawaran Rekrutmen</a>`
-                                                : ""
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- Alabaster Bio, Uploaded PDF & Validated Case Studies -->
-                    <section class="rv-band-alabaster" style="padding:56px 0 88px;">
-                        <div class="rv-wrap rv-two-col-body">
-                            <aside class="rv-light-card space-y-4">
-                                <h2 class="font-heading font-extrabold text-base text-[#0F172A]">Informasi &amp; Kontak Expert</h2>
-                                <div class="space-y-2 text-xs text-slate-600">
-                                    <p>Email: <strong class="text-[#0F172A]">${escapeHtml(ex.email || "-")}</strong></p>
-                                    <p>Spesialisasi: <strong class="text-[#0F172A]">${skills.length ? escapeHtml(skills.join(", ")) : "Umum"}</strong></p>
-                                </div>
-                                ${
-                                    ex.portfolio_bio
-                                        ? `<p class="text-sm text-slate-600 leading-relaxed pt-3 border-t border-slate-200 whitespace-pre-line">${escapeHtml(ex.portfolio_bio)}</p>`
-                                        : ""
-                                }
-                                ${
-                                    ex.portfolio_file
-                                        ? `<div class="pt-3 border-t border-slate-200 space-y-2">
-                                            <p class="text-xs font-bold text-[#0F172A]">Lampiran Portofolio PDF:</p>
-                                            <a href="portfolio.html?id=${encodedId}#id=${encodedId}" data-save-expert="${escapeHtml(ex.id)}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Baca PDF Portofolio</a>
-                                          </div>`
-                                        : ""
-                                }
-                            </aside>
-
-                            <div class="space-y-5">
-                                <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Studi Kasus Code Review Tervalidasi (${reviews.length})</h2>
-                                ${
-                                    reviews.length
-                                        ? reviews
-                                              .map(
-                                                  (rev) => `
-                                            <article class="rv-light-card space-y-4">
-                                                <div style="display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;" class="border-b border-slate-100 pb-3">
-                                                    <div>
-                                                        <h3 class="font-heading font-extrabold text-base text-[#0F172A]">
-                                                            ${escapeHtml(rev.project?.title || "Audit Repositori Tervalidasi")}
-                                                        </h3>
-                                                        <p class="text-xs text-slate-500 mt-0.5">
-                                                            Kategori: ${escapeHtml(rev.project?.skill_category || "Software")} &middot; ${escapeHtml(formatDate(rev.validated_at || rev.created_at))}
-                                                        </p>
-                                                    </div>
-                                                    ${statusChipHtml(`Depth Score ${depthScore(rev)}/100`, "emerald")}
-                                                </div>
-
-                                                ${
-                                                    rev.annotation
-                                                        ? `<div class="rv-diff-box whitespace-pre-line">${escapeHtml(rev.annotation)}</div>`
-                                                        : ""
-                                                }
-
-                                                <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(rev.comment || "-")}</p>
-
-                                                ${
-                                                    rev.improvement_suggestion
-                                                        ? `<div class="rounded-xl bg-[#F7F5F2] border border-slate-200 p-3.5 text-xs text-slate-700 space-y-1">
-                                                            <strong class="text-[#0F172A] block">Rekomendasi Perbaikan:</strong>
-                                                            <span class="whitespace-pre-line">${escapeHtml(rev.improvement_suggestion)}</span>
-                                                          </div>`
-                                                        : ""
-                                                }
-                                            </article>
-                                        `
-                                              )
-                                              .join("")
-                                        : `<div class="rv-light-card text-sm text-slate-600">Belum ada laporan audit tervalidasi yang ditampilkan pada profil ini.</div>`
-                                }
-                            </div>
-                        </div>
-                    </section>
-                `;
-
-                host.querySelectorAll("[data-save-expert]").forEach((el) => {
-                    el.addEventListener("click", () => {
-                        sessionStorage.setItem("revio_last_expert_id", el.getAttribute("data-save-expert"));
-                    });
-                });
-            } catch (err) {
-                host.innerHTML = `<div class="rv-wrap py-16"><div class="rv-light-card text-sm text-rose-700">Gagal memuat profil: ${escapeHtml(err.message)}</div></div>`;
-            }
+            expertData = { ex, reviews };
+            render();
+        } catch (err) {
+            host.innerHTML = `<div class="rv-wrap py-16"><div class="rv-light-card text-sm text-rose-700">Gagal memuat profil: ${escapeHtml(err.message)}</div></div>`;
         }
+    }
 
-        loadExpertProfile();
-    </script>
+    watchAuthProfile((_u, profile) => {
+        viewer = profile;
+        renderPublicNavbar({ activePath: "browse.html", userProfile: profile });
+        render();
+    });
+
+    load();
+</script>
 </body>
 </html>

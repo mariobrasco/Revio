@@ -13,14 +13,6 @@
     <link rel="stylesheet" href="css/app.css">
     <style>
         .hidden { display: none !important; }
-        .rv-modal-backdrop {
-            position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(4px);
-            padding: 16px; display: flex; align-items: center; justify-content: center;
-        }
-        .rv-modal-card {
-            width: 100%; max-height: 90vh; overflow-y: auto; background: #FFFFFF; border: 1px solid #E2E8F0;
-            border-radius: 18px; padding: 1.75rem 2rem; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
-        }
     </style>
 </head>
 <body class="bg-[#F7F6F2] text-[#0F172A] min-h-screen">
@@ -39,59 +31,22 @@
 
     <div id="workspaceDrawerHost"></div>
 
-    <!-- Modal Penawaran Rekrutmen (Terpusat) -->
-    <div id="modalHireExpert" class="hidden rv-modal-backdrop noprint" onclick="if(event.target===this)closeModal('modalHireExpert')">
-        <div class="rv-modal-card max-w-xl space-y-4">
-            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
-                <h3 id="hireModalTitle" class="font-heading font-extrabold text-lg text-[#0F172A]">Kirim Penawaran Rekrutmen</h3>
-                <button type="button" onclick="closeModal('modalHireExpert')" class="w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 text-lg" aria-label="Tutup modal">&times;</button>
-            </div>
-            <div id="hireModalBody" class="space-y-4"></div>
-        </div>
-    </div>
-
     <script type="module">
-        import {
-            collection,
-            doc,
-            addDoc,
-            getDocs,
-            updateDoc,
-            query,
-            where,
-            serverTimestamp
-        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
+        import { renderWorkspaceChrome, statusChipHtml, consumeFlashToast, setFlashToast } from "./js/ui.js";
         import {
-            renderWorkspaceChrome,
-            createNotification,
-            statusChipHtml,
-            consumeFlashToast,
-            setFlashToast,
-            showToast,
-            openModal,
-            closeModal
-        } from "./js/ui.js";
-        import {
-            SKILLS,
-            escapeHtml,
-            formatDate,
-            dashboardHrefForRole
+            SKILLS, escapeHtml, formatDate, dashboardHrefForRole,
+            isCompanyRole, isSubscriptionActive, remainingDays, depthScore
         } from "./js/domain.js";
 
-        const NAV_ITEMS = [
-            { id: "talents", label: "Direktori Talenta" },
-            { id: "offers", label: "Penawaran Terkirim" }
-        ];
+        const NAV_ITEMS = [{ id: "talents", label: "Direktori Talenta" }];
 
-        const urlParams = new URLSearchParams(window.location.search);
         let currentProfile = null;
-        let activeSection = urlParams.get("section") === "offers" ? "offers" : "talents";
-        let pendingHireId = urlParams.get("hire") || "";
         let skillFilter = "all";
         let searchQuery = "";
+        let sortBy = "reputation";
         let expertsList = [];
-        let sentOffers = [];
 
         consumeFlashToast();
 
@@ -99,336 +54,190 @@
             document.getElementById("firebaseSetupBanner").innerHTML = `
                 <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
                     <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
-                </div>
-            `;
+                </div>`;
         }
 
-        async function loadCompanyData() {
-            const [usersSnap, offersSnap] = await Promise.all([
-                getDocs(query(collection(db, "users"), where("role", "==", "Expert"))),
-                getDocs(query(collection(db, "recruitment_offers"), where("company_id", "==", currentProfile.id)))
+        async function loadTalents() {
+            // Query asli (hanya role). Jika rules menolaknya, pakai query publik yang diizinkan rules.
+            const loadUsers = async () => {
+                try {
+                    return await getDocs(query(collection(db, "users"), where("role", "==", "Expert")));
+                } catch (err) {
+                    if (err?.code !== "permission-denied") throw err;
+                    return await getDocs(query(
+                        collection(db, "users"),
+                        where("role", "==", "Expert"),
+                        where("account_status", "==", "Active"),
+                        where("portfolio_public", "==", true)
+                    ));
+                }
+            };
+            const [usersSnap, revSnap] = await Promise.all([
+                loadUsers(),
+                getDocs(query(collection(db, "review_results"), where("review_status", "==", "Validated")))
             ]);
 
-            expertsList = usersSnap.docs
-                .map((d) => ({ id: d.id, ...d.data() }))
-                .filter((u) => u.portfolio_public !== false)
-                .sort((a, b) => Number(b.reputation_score || 0) - Number(a.reputation_score || 0));
+            const agg = {};
+            revSnap.docs.forEach((d) => {
+                const r = d.data();
+                const a = (agg[r.expert_id] ||= { count: 0, sum: 0 });
+                a.count += 1;
+                a.sum += depthScore(r);
+            });
 
-            sentOffers = offersSnap.docs
-                .map((d) => ({ id: d.id, ...d.data() }))
-                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+            expertsList = usersSnap.docs
+                .filter((d) => {
+                    const u = d.data();
+                    return u.portfolio_public !== false && !["Inactive", "Deleted"].includes(u.account_status);
+                })
+                .map((d) => {
+                const a = agg[d.id] || { count: 0, sum: 0 };
+                return {
+                    id: d.id,
+                    ...d.data(),
+                    review_count: a.count,
+                    avg_depth: a.count ? Math.round(a.sum / a.count) : 0
+                };
+            });
         }
 
-        async function reloadAll(nextSection = activeSection) {
-            activeSection = nextSection;
-            await loadCompanyData();
-
+        async function renderChrome() {
             await renderWorkspaceChrome({
                 userProfile: currentProfile,
                 navItems: NAV_ITEMS,
-                activeSection,
-                onSelectSection: (s) => reloadAll(s)
+                activeSection: "talents",
+                onSelectSection: () => {}
             });
-
-            renderCurrentSection();
-
-            if (pendingHireId) {
-                const target = expertsList.find((x) => x.id === pendingHireId);
-                pendingHireId = "";
-                if (target) openHireModal(target.id);
-            }
         }
 
-        function renderCurrentSection() {
-            const body = document.getElementById("workspaceBody");
-
-            if (activeSection === "offers") {
-                body.innerHTML = `
-                    <div class="space-y-6" data-enter>
-                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 rv-stagger-1">
-                            <div>
-                                <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Penawaran Rekrutmen Terkirim</h1>
-                                <p class="mt-1 text-sm text-slate-600">Pantau status undangan wawancara dan penawaran kerja dari ${escapeHtml(currentProfile.company_name || currentProfile.name)}.</p>
-                            </div>
-                            <button type="button" id="backToTalentsBtn" class="rv-btn rv-btn-obsidian rv-btn-sm">Cari Talenta Lain</button>
-                        </div>
-
-                        ${
-                            sentOffers.length
-                                ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-5 rv-stagger-2">
-                                    ${sentOffers
-                                        .map(
-                                            (of) => `
-                                        <article class="rv-light-card flex flex-col justify-between space-y-4">
-                                            <div class="space-y-3">
-                                                <div class="flex items-start justify-between gap-2">
-                                                    <div>
-                                                        <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(of.position_title)}</h2>
-                                                        <p class="text-xs text-slate-500 mt-0.5">Kandidat: <strong class="text-[#0F172A]">${escapeHtml(of.expert_name)}</strong> &middot; ${escapeHtml(formatDate(of.created_at))}</p>
-                                                    </div>
-                                                    ${statusChipHtml(of.offer_status || "Sent", of.offer_status === "Withdrawn" ? "rose" : "emerald")}
-                                                </div>
-                                                <div class="flex flex-wrap gap-2 text-xs">
-                                                    <span class="px-2.5 py-1 rounded-full bg-[#EFECE6] font-semibold">${escapeHtml(of.employment_type || "Full-time")}</span>
-                                                    ${of.compensation_range ? `<span class="px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] font-mono font-bold">${escapeHtml(of.compensation_range)}</span>` : ""}
-                                                </div>
-                                                <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(of.message || "-")}</p>
-                                            </div>
-                                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                                <a href="expert.html?id=${encodeURIComponent(of.expert_id)}" target="_blank" class="text-xs font-bold text-[#0D0D0E] underline">Profil Kandidat &nearr;</a>
-                                                ${
-                                                    of.offer_status === "Sent"
-                                                        ? `<button type="button" data-withdraw-offer="${of.id}" class="rv-btn rv-btn-light rv-btn-sm">Tarik Penawaran</button>`
-                                                        : ""
-                                                }
-                                            </div>
-                                        </article>
-                                    `
-                                        )
-                                        .join("")}
-                                  </div>`
-                                : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-                                    <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Belum ada penawaran kerja yang dikirim</h2>
-                                    <p class="text-sm text-slate-600">Telusuri direktori Expert terverifikasi dan kirim penawaran wawancara langsung.</p>
-                                    <button type="button" id="emptyOffersToTalentsBtn" class="rv-btn rv-btn-obsidian rv-btn-sm">Buka Direktori Talenta</button>
-                                  </div>`
-                        }
-                    </div>
-                `;
-
-                document.getElementById("backToTalentsBtn").addEventListener("click", () => reloadAll("talents"));
-                document.getElementById("emptyOffersToTalentsBtn")?.addEventListener("click", () => reloadAll("talents"));
-                document.querySelectorAll("[data-withdraw-offer]").forEach((btn) => {
-                    btn.addEventListener("click", async () => {
-                        const oid = btn.getAttribute("data-withdraw-offer");
-                        const targetOffer = sentOffers.find((x) => x.id === oid);
-                        await updateDoc(doc(db, "recruitment_offers", oid), { offer_status: "Withdrawn" });
-
-                        // Kirim notifikasi ke Expert bahwa penawaran kerja ditarik
-                        if (targetOffer) {
-                            const companyLabel = currentProfile.company_name || currentProfile.name;
-                            await createNotification({
-                                recipientId: targetOffer.expert_id,
-                                actorId: currentProfile.id,
-                                actorName: companyLabel,
-                                actorRole: "Perusahaan",
-                                type: "offer_withdrawn",
-                                title: "Penawaran Rekrutmen Ditarik",
-                                body: `${companyLabel} menarik kembali penawaran kerja untuk posisi ${targetOffer.position_title}.`,
-                                link: "workspace-expert.html?section=tasks"
-                            });
-                        }
-
-                        showToast("Penawaran rekrutmen ditarik kembali.");
-                        await reloadAll("offers");
-                    });
-                });
-                return;
-            }
-
-            // Section: Direktori Talenta
+        function filteredList() {
             const q = searchQuery.trim().toLowerCase();
             let list = [...expertsList];
             if (skillFilter !== "all") {
                 list = list.filter((e) => Array.isArray(e.skills) && e.skills.includes(skillFilter));
             }
             if (q) {
-                list = list.filter(
-                    (e) =>
-                        String(e.name || "").toLowerCase().includes(q) ||
-                        String(e.portfolio_headline || "").toLowerCase().includes(q) ||
-                        String(e.portfolio_bio || "").toLowerCase().includes(q)
+                list = list.filter((e) =>
+                    String(e.name || "").toLowerCase().includes(q) ||
+                    String(e.portfolio_headline || "").toLowerCase().includes(q) ||
+                    String(e.portfolio_bio || "").toLowerCase().includes(q) ||
+                    (Array.isArray(e.skills) && e.skills.some((s) => s.toLowerCase().includes(q)))
                 );
             }
+            const key = { reputation: "reputation_score", audits: "review_count", depth: "avg_depth" }[sortBy];
+            list.sort((a, b) => Number(b[key] || 0) - Number(a[key] || 0));
+            return list;
+        }
+
+        function renderTalents() {
+            const body = document.getElementById("workspaceBody");
+            const list = filteredList();
+            const daysLeft = remainingDays(currentProfile.subscription_expiry);
+            const chip = (label, active, attr) =>
+                `<button type="button" ${attr} aria-pressed="${active}" class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${active ? "bg-[#0D0D0E] text-white border-[#0D0D0E]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(label)}</button>`;
 
             body.innerHTML = `
                 <div class="space-y-6" data-enter>
-                    <div class="rv-stagger-1">
+                    <div>
                         <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Direktori Talenta Terverifikasi</h1>
-                        <p class="mt-1 text-sm text-slate-600">Rekrut insinyur perangkat lunak berdasarkan bukti laporan audit kode nyata dan skor reputasi.</p>
+                        <p class="mt-1 text-sm text-slate-600">Pilih talenta berdasarkan bukti review nyata, lalu hubungi mereka lewat kontak pribadi.</p>
                     </div>
 
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 rv-stagger-2">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Expert Terkurasi</p>
-                            <p class="mt-1 font-heading font-extrabold text-xl text-[#0F172A] tabular-nums">${expertsList.length}</p>
+                            <p class="text-xs text-slate-500">Expert terkurasi</p>
+                            <p class="mt-1 font-heading font-extrabold text-xl tabular-nums">${expertsList.length}</p>
                         </div>
                         <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Penawaran Terkirim</p>
-                            <p class="mt-1 font-heading font-extrabold text-xl text-[#0D0D0E] tabular-nums">${sentOffers.length}</p>
+                            <p class="text-xs text-slate-500">Sisa langganan</p>
+                            <p class="mt-1 font-heading font-extrabold text-xl tabular-nums" style="color:${daysLeft <= 7 ? "#B45309" : "#0F172A"};">${daysLeft} hari</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Sampai ${escapeHtml(formatDate(currentProfile.subscription_expiry))}</p>
                         </div>
                         <div class="rv-light-card p-4">
                             <p class="text-xs text-slate-500">Organisasi</p>
-                            <p class="mt-1 font-heading font-extrabold text-sm text-[#0F172A] truncate">${escapeHtml(currentProfile.company_name || currentProfile.name)}</p>
+                            <p class="mt-1 font-heading font-extrabold text-sm truncate">${escapeHtml(currentProfile.company_name || currentProfile.name)}</p>
                         </div>
                         <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Akses Portofolio</p>
-                            <p class="mt-1 font-heading font-extrabold text-sm text-[#047857]">Terverifikasi Penuh</p>
+                            <p class="text-xs text-slate-500">Paket</p>
+                            <a href="subscribe.html" class="mt-1 inline-block font-heading font-extrabold text-sm underline">${daysLeft <= 7 ? "Perpanjang sekarang" : "Kelola langganan"}</a>
                         </div>
                     </div>
 
-                    <form id="talentSearchForm" class="flex flex-col sm:flex-row gap-3 rv-stagger-3">
-                        <input id="talentSearchInput" value="${escapeHtml(searchQuery)}" placeholder="Cari nama Expert, spesialisasi arsitektur, atau bio…" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                        <button type="submit" class="rv-btn rv-btn-obsidian rv-btn-sm">Cari Talenta</button>
+                    <form id="talentSearchForm" class="flex flex-col sm:flex-row gap-3" role="search">
+                        <label for="talentSearchInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Cari talenta</label>
+                        <input id="talentSearchInput" value="${escapeHtml(searchQuery)}" placeholder="Cari nama, keahlian, atau bio…" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
+                        <label for="talentSort" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Urutkan</label>
+                        <select id="talentSort" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
+                            <option value="reputation" ${sortBy === "reputation" ? "selected" : ""}>Urut: Reputasi</option>
+                            <option value="audits" ${sortBy === "audits" ? "selected" : ""}>Urut: Jumlah audit</option>
+                            <option value="depth" ${sortBy === "depth" ? "selected" : ""}>Urut: Depth Score</option>
+                        </select>
+                        <button type="submit" class="rv-btn rv-btn-obsidian rv-btn-sm">Cari</button>
                     </form>
 
                     <div class="flex flex-wrap gap-2">
-                        <button type="button" data-co-skill="all" class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${skillFilter === "all" ? "bg-[#0D0D0E] text-white border-[#0D0D0E]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">Semua Keahlian</button>
-                        ${SKILLS.map(
-                            (sk) => `<button type="button" data-co-skill="${escapeHtml(sk)}" class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${skillFilter === sk ? "bg-[#0D0D0E] text-white border-[#0D0D0E]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(sk)}</button>`
-                        ).join("")}
+                        ${chip("Semua Keahlian", skillFilter === "all", 'data-co-skill="all"')}
+                        ${SKILLS.map((sk) => chip(sk, skillFilter === sk, `data-co-skill="${escapeHtml(sk)}"`)).join("")}
                     </div>
 
-                    ${
-                        list.length
-                            ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                                ${list
-                                    .map((ex) => {
-                                        const skills = Array.isArray(ex.skills) ? ex.skills : [];
-                                        return `
-                                            <article class="rv-light-card flex flex-col justify-between space-y-4">
-                                                <div class="space-y-3">
-                                                    <div class="flex items-start justify-between gap-2">
-                                                        <div>
-                                                            <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(ex.name)}</h2>
-                                                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(ex.portfolio_headline || "Code Reviewer Terverifikasi")}</p>
-                                                        </div>
-                                                        ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
-                                                    </div>
-                                                    <div class="flex flex-wrap gap-1.5">
-                                                        ${skills.map((s) => `<span class="text-xs font-semibold bg-[#EFECE6] px-2.5 py-1 rounded-full">${escapeHtml(s)}</span>`).join("")}
-                                                    </div>
-                                                    <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                                                        ${escapeHtml(ex.portfolio_bio || "Portofolio audit kode tervalidasi tersedia untuk ditinjau.")}
-                                                    </p>
-                                                </div>
-
-                                                <div class="pt-3 border-t border-slate-100 space-y-2">
-                                                    <button type="button" data-open-hire="${ex.id}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Kirim Penawaran Kerja</button>
-                                                    <div class="flex gap-2">
-                                                        <a href="expert.html?id=${encodeURIComponent(ex.id)}" target="_blank" class="rv-btn rv-btn-light rv-btn-sm flex-1">Studi Kasus</a>
-                                                        <a href="portfolio.html?id=${encodeURIComponent(ex.id)}" target="_blank" class="rv-btn rv-btn-light rv-btn-sm flex-1">CV PDF</a>
-                                                    </div>
-                                                </div>
-                                            </article>
-                                        `;
-                                    })
-                                    .join("")}
-                              </div>`
-                            : `<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-                                <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Tidak ada kandidat yang sesuai filter</h2>
-                                <button type="button" id="resetTalentFilterBtn" class="rv-btn rv-btn-light rv-btn-sm">Reset Filter</button>
-                              </div>`
-                    }
+                    ${list.length ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                        ${list.map((ex) => {
+                            const skills = Array.isArray(ex.skills) ? ex.skills : [];
+                            return `
+                            <article class="rv-light-card flex flex-col justify-between space-y-4">
+                                <div class="space-y-3">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(ex.name)}</h2>
+                                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(ex.portfolio_headline || "Code Reviewer Terverifikasi")}</p>
+                                        </div>
+                                        ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${skills.map((s) => `<span class="text-xs font-semibold bg-[#EFECE6] px-2.5 py-1 rounded-full">${escapeHtml(s)}</span>`).join("")}
+                                    </div>
+                                    <dl class="flex gap-6 text-xs">
+                                        <div><dt class="text-slate-500">Audit tervalidasi</dt><dd class="font-heading font-extrabold text-base tabular-nums">${ex.review_count}</dd></div>
+                                        <div><dt class="text-slate-500">Rata-rata Depth Score</dt><dd class="font-heading font-extrabold text-base tabular-nums">${ex.review_count ? ex.avg_depth : "-"}</dd></div>
+                                    </dl>
+                                    <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">${escapeHtml(ex.portfolio_bio || "Portofolio audit kode tervalidasi tersedia untuk ditinjau.")}</p>
+                                </div>
+                                <div class="pt-3 border-t border-slate-100">
+                                    <a href="talent-detail.html?id=${encodeURIComponent(ex.id)}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Lihat Detail</a>
+                                </div>
+                            </article>`;
+                        }).join("")}
+                    </div>` : `
+                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+                        <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Tidak ada kandidat yang sesuai filter</h2>
+                        <button type="button" id="resetTalentFilterBtn" class="rv-btn rv-btn-light rv-btn-sm">Reset filter</button>
+                    </div>`}
                 </div>
             `;
 
             document.getElementById("talentSearchForm").addEventListener("submit", (e) => {
                 e.preventDefault();
                 searchQuery = document.getElementById("talentSearchInput").value;
-                renderCurrentSection();
+                renderTalents();
+            });
+            document.getElementById("talentSort").addEventListener("change", (e) => {
+                sortBy = e.target.value;
+                searchQuery = document.getElementById("talentSearchInput").value;
+                renderTalents();
             });
             document.querySelectorAll("[data-co-skill]").forEach((btn) => {
                 btn.addEventListener("click", () => {
                     skillFilter = btn.getAttribute("data-co-skill");
-                    renderCurrentSection();
+                    searchQuery = document.getElementById("talentSearchInput").value;
+                    renderTalents();
                 });
             });
             document.getElementById("resetTalentFilterBtn")?.addEventListener("click", () => {
                 skillFilter = "all";
                 searchQuery = "";
-                renderCurrentSection();
+                renderTalents();
             });
-            document.querySelectorAll("[data-open-hire]").forEach((btn) => {
-                btn.addEventListener("click", () => openHireModal(btn.getAttribute("data-open-hire")));
-            });
-        }
-
-        function openHireModal(expertId) {
-            const ex = expertsList.find((x) => x.id === expertId);
-            if (!ex) return;
-
-            document.getElementById("hireModalTitle").textContent = `Penawaran Rekrutmen: ${ex.name}`;
-            document.getElementById("hireModalBody").innerHTML = `
-                <form id="sendHireForm" class="space-y-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="hrPosition" class="block text-xs font-bold text-[#0F172A] mb-1.5">Posisi / Peran</label>
-                            <input id="hrPosition" type="text" required placeholder="Senior Backend Engineer" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                        </div>
-                        <div>
-                            <label for="hrType" class="block text-xs font-bold text-[#0F172A] mb-1.5">Tipe Kontrak</label>
-                            <select id="hrType" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                                <option value="Full-time">Full-time</option>
-                                <option value="Kontrak Proyek">Kontrak Proyek</option>
-                                <option value="Technical Advisor">Technical Advisor</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label for="hrComp" class="block text-xs font-bold text-[#0F172A] mb-1.5">Kisaran Kompensasi (Opsional)</label>
-                        <input id="hrComp" type="text" placeholder="Rp 18.000.000 – Rp 25.000.000 / bulan" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                    </div>
-                    <div>
-                        <label for="hrMsg" class="block text-xs font-bold text-[#0F172A] mb-1.5">Pesan &amp; Detail Wawancara</label>
-                        <textarea id="hrMsg" rows="4" required placeholder="Sampaikan ketertarikan tim Anda terhadap hasil audit kode kandidat dan tahapan wawancara berikutnya…" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none"></textarea>
-                    </div>
-                    <div class="flex gap-2.5">
-                        <button type="submit" id="hrSubmitBtn" class="rv-btn rv-btn-obsidian flex-1">Kirim Penawaran</button>
-                        <button type="button" onclick="closeModal('modalHireExpert')" class="rv-btn rv-btn-light">Batal</button>
-                    </div>
-                </form>
-            `;
-
-            document.getElementById("sendHireForm").addEventListener("submit", async (e) => {
-                e.preventDefault();
-                const btn = document.getElementById("hrSubmitBtn");
-                btn.disabled = true;
-                btn.textContent = "Mengirim…";
-
-                try {
-                    const positionTitle = document.getElementById("hrPosition").value.trim();
-                    const offerMessage = document.getElementById("hrMsg").value.trim();
-                    const companyLabel = currentProfile.company_name || currentProfile.name;
-
-                    await addDoc(collection(db, "recruitment_offers"), {
-                        company_id: currentProfile.id,
-                        company_name: companyLabel,
-                        company_email: currentProfile.email,
-                        expert_id: ex.id,
-                        expert_name: ex.name,
-                        position_title: positionTitle,
-                        employment_type: document.getElementById("hrType").value,
-                        compensation_range: document.getElementById("hrComp").value.trim(),
-                        message: offerMessage,
-                        offer_status: "Sent",
-                        created_at: serverTimestamp()
-                    });
-
-                    // Kirim notifikasi penawaran rekrutmen beserta detail pesan ke Expert
-                    await createNotification({
-                        recipientId: ex.id,
-                        actorId: currentProfile.id,
-                        actorName: companyLabel,
-                        actorRole: "Perusahaan",
-                        type: "recruitment_offer",
-                        title: "Penawaran Rekrutmen Baru",
-                        body: `${companyLabel} mengirim tawaran wawancara untuk posisi ${positionTitle}.`,
-                        detailText: offerMessage,
-                        link: "workspace-expert.html?section=tasks"
-                    });
-
-                    closeModal("modalHireExpert");
-                    showToast(`Penawaran kerja berhasil dikirim kepada ${ex.name}.`);
-                    await reloadAll("offers");
-                } catch (err) {
-                    showToast(err.message, "err");
-                    btn.disabled = false;
-                    btn.textContent = "Kirim Penawaran";
-                }
-            });
-
-            openModal("modalHireExpert");
         }
 
         watchAuthProfile(async (_fbUser, profile) => {
@@ -441,13 +250,26 @@
                 window.location.href = "login.html";
                 return;
             }
-            if (profile.role !== "Company") {
+            if (!isCompanyRole(profile.role)) {
                 window.location.href = dashboardHrefForRole(profile.role);
+                return;
+            }
+            // Gerbang langganan: tanpa langganan aktif, tidak ada akses ke workspace
+            if (!isSubscriptionActive(profile)) {
+                setFlashToast(
+                    profile.subscription_expiry
+                        ? "Langganan Anda sudah berakhir. Perpanjang untuk mengakses talenta."
+                        : "Berlangganan terlebih dahulu untuk mengakses direktori talenta.",
+                    "err"
+                );
+                window.location.href = "subscribe.html";
                 return;
             }
             currentProfile = profile;
             try {
-                await reloadAll(activeSection);
+                await loadTalents();
+                await renderChrome();
+                renderTalents();
             } catch (err) {
                 console.error(err);
                 document.getElementById("workspaceBody").innerHTML =

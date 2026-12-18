@@ -33,8 +33,8 @@
 
     <script type="module">
         import { doc, getDoc, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-        import { db, isFirebaseConfigured } from "./js/firebase.js";
-        import { escapeHtml, formatDate, depthScore } from "./js/domain.js";
+        import { db, isFirebaseConfigured, watchAuthProfile } from "./js/firebase.js";
+        import { escapeHtml, formatDate, depthScore, isCompanyRole, isSubscriptionActive } from "./js/domain.js";
         import { statusChipHtml } from "./js/ui.js";
 
         async function renderCvSheet() {
@@ -52,6 +52,18 @@
             }
 
             sessionStorage.setItem("revio_last_expert_id", expertId);
+
+            const viewer = await new Promise((resolve) => {
+                const stop = watchAuthProfile((_u, p) => { stop?.(); resolve(p); });
+            });
+            const allowed = viewer && (
+                viewer.role === "Admin" || viewer.id === expertId ||
+                (isCompanyRole(viewer.role) && isSubscriptionActive(viewer))
+            );
+            if (!allowed) {
+                host.innerHTML = `<div class="rv-light-card space-y-3"><p class="text-sm text-slate-700">CV Expert hanya terbuka untuk Perusahaan dengan langganan aktif.</p><a href="subscribe.html" class="rv-btn rv-btn-obsidian rv-btn-sm">Lihat paket langganan</a></div>`;
+                return;
+            }
 
             try {
                 const snap = await getDoc(doc(db, "users", expertId));
@@ -140,7 +152,7 @@
                                                 ${statusChipHtml(`Depth Score ${depthScore(r)}/100`, "emerald")}
                                             </div>
                                             <p class="text-xs text-slate-500">
-                                                Bidang: ${escapeHtml(r.project?.skill_category || "Software")} &middot; Divalidasi ${escapeHtml(formatDate(r.validated_at || r.created_at))}
+                                                Bidang: ${escapeHtml(r.project?.skill_category || "Software")} &middot; Divalidasi ${escapeHtml(formatDate(r.validated_date || r.validated_at || r.created_at))}
                                             </p>
                                             <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(r.comment || "-")}</p>
                                         </div>
