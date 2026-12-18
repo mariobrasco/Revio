@@ -165,8 +165,14 @@
             netBountyAmount,
             isPremiumActive,
             depthScore,
-            dashboardHrefForRole
+            dashboardHrefForRole,
+            toMillis,
+            AUDIT_DEADLINE_MS,
+            isAuditDeadlineExpired,
+            formatDeadlineCountdown,
+            deadlineUrgency
         } from "./js/domain.js";
+        import { autoDisqualifyExpiredAudits } from "./js/services.js";
 
         const NAV_ITEMS = [
             { id: "tasks", label: "Tugas & Klaim Saya" },
@@ -213,29 +219,41 @@
         }
 
         async function loadExpertData() {
-            const [openSnap, assignedSnap, claimsSnap, reviewsSnap, txSnap] = await Promise.all([
+            await autoDisqualifyExpiredAudits().catch(() => {});
+
+            const [openSnap, assignedSnap1, assignedSnap2, reviewClaimsSnap, claimsSnap, reviewsSnap, txSnap] = await Promise.all([
                 getDocs(query(collection(db, "projects"), where("project_status", "==", "Open"))),
                 getDocs(query(collection(db, "projects"), where("approved_expert_id", "==", currentProfile.id))),
-                getDocs(query(collection(db, "claims"), where("expert_id", "==", currentProfile.id))),
+                getDocs(query(collection(db, "projects"), where("expert_id", "==", currentProfile.id))),
+                getDocs(query(collection(db, "review_claims"), where("expert_id", "==", currentProfile.id))).catch(() => ({ docs: [] })),
+                getDocs(query(collection(db, "claims"), where("expert_id", "==", currentProfile.id))).catch(() => ({ docs: [] })),
                 getDocs(query(collection(db, "review_results"), where("expert_id", "==", currentProfile.id))),
                 getDocs(query(collection(db, "transactions"), where("user_id", "==", currentProfile.id)))
             ]);
 
             openProjects = openSnap.docs
                 .map((d) => ({ id: d.id, ...d.data() }))
+                .filter((p) => {
+                    const disqList = Array.isArray(p.disqualified_expert_ids) ? p.disqualified_expert_ids : [];
+                    return !disqList.includes(currentProfile.id);
+                })
                 .sort((a, b) => {
                     const premDiff = Number(isPremiumActive(b)) - Number(isPremiumActive(a));
                     if (premDiff !== 0) return premDiff;
                     return (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0);
                 });
 
-            assignedProjects = assignedSnap.docs
-                .map((d) => ({ id: d.id, ...d.data() }))
-                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+            const assignedMap = new Map();
+            [...assignedSnap1.docs, ...assignedSnap2.docs].forEach((d) => assignedMap.set(d.id, { id: d.id, ...d.data() }));
+            assignedProjects = Array.from(assignedMap.values()).sort(
+                (a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0)
+            );
 
-            myClaims = claimsSnap.docs
-                .map((d) => ({ id: d.id, ...d.data() }))
-                .sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+            const claimsMap = new Map();
+            [...claimsSnap.docs, ...reviewClaimsSnap.docs].forEach((d) => claimsMap.set(d.id, { id: d.id, ...d.data() }));
+            myClaims = Array.from(claimsMap.values()).sort(
+                (a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0)
+            );
 
             myReviews = reviewsSnap.docs
                 .map((d) => ({ id: d.id, ...d.data() }))
@@ -314,10 +332,14 @@
                TAB 2: SHOWCASE PROYEK TERBUKA
                ============================================================ */
             if (activeSection === "showcase") {
+                const blockedIds = new Set(
+                    myClaims.filter((c) => c.claim_status === "Disqualified").map((c) => c.project_id)
+                );
+                const baseList = openProjects.filter((p) => !blockedIds.has(p.id));
                 const filtered =
                     skillFilter === "all"
-                        ? openProjects
-                        : openProjects.filter((p) => p.skill_category === skillFilter);
+                        ? baseList
+                        : baseList.filter((p) => p.skill_category === skillFilter);
 
                 body.innerHTML = `
                     <div class="space-y-6" data-enter>
@@ -696,6 +718,8 @@
                                           .map((p) => {
                                               const existingRev = myReviews.find((r) => r.project_id === p.id);
                                               const needsRev = existingRev?.review_status === "Needs Revision";
+                                              const inReview = p.project_status === "In Review";
+                                              const deadlineText = inReview && p.review_deadline ? formatDeadlineCountdown(p.review_deadline) : "";
                                               return `
                                                 <article class="rv-form-card space-y-4">
                                                     <div class="flex flex-wrap items-start justify-between gap-3">
@@ -703,6 +727,7 @@
                                                             <div class="flex flex-wrap items-center gap-2">
                                                                 ${statusChipHtml(p.skill_category || "Software", "info")}
                                                                 ${needsRev ? statusChipHtml("Perlu Revisi Developer", "amber") : statusChipHtml(p.project_status, "emerald")}
+                                                                ${inReview ? statusChipHtml(`Tenggat Audit: ${deadlineText}`, isAuditDeadlineExpired(p) ? "rose" : "amber") : ""}
                                                             </div>
                                                             <h3 class="rv-card-title" style="padding-top: 4px;">${escapeHtml(p.title)}</h3>
                                                             <p class="rv-body-text">Developer: <strong>${escapeHtml(p.developer_name || "Developer")}</strong></p>
@@ -712,6 +737,23 @@
                                                             <strong style="font-family: 'Raleway', sans-serif; font-weight: 800; font-size: 1.35rem; color: #059669;">${formatRupiah(netBountyAmount(p.bounty_amount))}</strong>
                                                         </div>
                                                     </div>
+
+                                                    ${
+                                                        inReview && p.review_deadline
+                                                            ? (() => {
+                                                                const u = deadlineUrgency(p.review_deadline);
+                                                                const c = u === "danger"
+                                                                    ? ["#FFF1F2", "#FECDD3", "#BE123C"]
+                                                                    : u === "warn"
+                                                                    ? ["#FFFBEB", "#FDE68A", "#B45309"]
+                                                                    : ["#F8FAFC", "#E2E8F0", "#334155"];
+                                                                return `<div style="background:${c[0]};border:1px solid ${c[1]};color:${c[2]};border-radius:10px;padding:0.75rem 1rem;font-size:0.9rem;line-height:1.5;">
+                                                                    <strong>Sisa waktu audit: ${escapeHtml(deadlineText)}</strong> (batas ${escapeHtml(formatDate(p.review_deadline))}).
+                                                                    Jika laporan tidak terkirim sebelum batas, Anda otomatis didiskualifikasi dan proyek dibuka kembali untuk Expert lain.
+                                                                </div>`;
+                                                            })()
+                                                            : ""
+                                                    }
 
                                                     ${
                                                         needsRev && existingRev.revision_note
@@ -917,7 +959,8 @@
             } catch {}
 
             const existingRev = myReviews.find((r) => r.project_id === p.id) || null;
-            const readOnly = p.project_status === "Completed" || p.project_status === "Pending Validation";
+            const expired = isAuditDeadlineExpired(p);
+            const readOnly = expired || p.project_status === "Completed" || p.project_status === "Pending Validation";
 
             host.innerHTML = `
                 <div class="space-y-4">
@@ -964,6 +1007,10 @@
                                     <button type="submit" id="btnSubmitFinalReview" class="rv-btn rv-btn-obsidian flex-1">Kirim Laporan ke Developer</button>
                                     <button type="button" id="btnSaveDraftReview" class="rv-btn rv-btn-light">Simpan Draf</button>
                                    </div>`
+                                 : expired
+                                ? `<div style="background:#FFF1F2;border:1px solid #FECDD3;border-radius:10px;padding:0.9rem 1rem;color:#BE123C;" class="rv-body-text">
+                                    Tenggat 7 hari telah terlewati. Anda didiskualifikasi dan proyek dibuka kembali untuk Expert lain.
+                                   </div>`
                                 : `<div style="background: #ECFDF5; border-radius: 10px; padding: 0.9rem 1rem;" class="rv-body-text">
                                     Laporan telah dikirim dengan status: <strong>${escapeHtml(existingRev?.review_status || p.project_status)}</strong>
                                    </div>`
@@ -973,6 +1020,11 @@
             `;
 
             async function persistReview(asFinal) {
+                if (isAuditDeadlineExpired(p)) {
+                    await autoDisqualifyExpiredAudits().catch(() => {});
+                    throw new Error("Tenggat 7 hari telah terlewati. Anda didiskualifikasi dari proyek ini.");
+                }
+
                 const payload = {
                     project_id: p.id,
                     developer_id: p.developer_id,
@@ -1062,7 +1114,13 @@
                 return;
             }
             currentProfile = profile;
-            await reloadAll(activeSection);
+            try {
+                await reloadAll(activeSection);
+            } catch (err) {
+                console.error(err);
+                document.getElementById("workspaceBody").innerHTML =
+                    `<div class="rv-form-card rv-body-text" style="color:#BE123C;">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+            }
         });
     </script>
 </body>

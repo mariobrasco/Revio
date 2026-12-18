@@ -708,7 +708,13 @@
                 return;
             }
             currentProfile = profile;
-            await reloadAll(activeSection);
+            try {
+                await reloadAll(activeSection);
+            } catch (err) {
+                console.error(err);
+                document.getElementById("workspaceBody").innerHTML =
+                    `<div class="rv-form-card rv-body-text" style="color:#BE123C;">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+            }
         });
     </script>
 </body>

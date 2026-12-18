@@ -73,11 +73,55 @@ export function netBountyAmount(grossAmount) {
 
 export function toMillis(ts) {
   if (!ts) return 0;
+  if (ts instanceof Date) return ts.getTime();
   if (typeof ts.toMillis === "function") return ts.toMillis();
   if (typeof ts === "number") return ts;
   if (ts.seconds) return ts.seconds * 1000;
   const parsed = Date.parse(ts);
   return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+export function toDate(ts) {
+  const ms = toMillis(ts);
+  return ms ? new Date(ms) : null;
+}
+
+export const AUDIT_DEADLINE_DAYS = 7;
+export const AUDIT_DEADLINE_MS = 7 * 24 * 60 * 60 * 1000; // 604,800,000 ms
+
+export function getAuditDeadlineMs(acceptedAt) {
+  const startMs = toMillis(acceptedAt);
+  if (!startMs) return 0;
+  return startMs + AUDIT_DEADLINE_MS;
+}
+
+export function isAuditDeadlineExpired(project) {
+  if (!project) return false;
+  const status = String(project.project_status || "");
+  if (status !== "In Review") return false;
+  let deadlineMs = toMillis(project.review_deadline);
+  if (!deadlineMs && project.accepted_at) {
+    deadlineMs = getAuditDeadlineMs(project.accepted_at);
+  }
+  if (!deadlineMs) return false;
+  return Date.now() > deadlineMs;
+}
+
+export function formatDeadlineCountdown(deadlineTs) {
+  const ms = toMillis(deadlineTs);
+  if (!ms) return "-";
+  const diff = ms - Date.now();
+  if (diff <= 0) return "Tenggat Terlewati";
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (days > 0) {
+    return `${days} hari ${hours} jam lagi`;
+  }
+  if (hours > 0) {
+    return `${hours} jam ${minutes} menit lagi`;
+  }
+  return `${minutes} menit lagi`;
 }
 
 export function formatDate(ts) {
@@ -143,4 +187,34 @@ export function dashboardHrefForRole(role) {
   if (normalized === "Company" || normalized === "Perusahaan") return "workspace-company.html";
   if (normalized === "Admin") return "workspace-admin.html";
   return "workspace-developer.html";
+}
+
+export const MONTHLY_SUBSCRIPTION_PRICE = 499000;
+
+export function calculateCommission(grossAmount) {
+  return platformFeeAmount(grossAmount);
+}
+export function checkSubscription(profile) {
+  return isSubscriptionActive(profile);
+}
+export function isFutureTimestamp(ts) {
+  return toMillis(ts) > Date.now();
+}
+export function isValidHttpUrl(value) {
+  try {
+    const u = new URL(String(value || "").trim());
+    return u.protocol === "http:" || u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Tingkat urgensi countdown: "ok" | "warn" (<48 jam) | "danger" (<12 jam / lewat)
+export function deadlineUrgency(deadlineTs) {
+  const ms = toMillis(deadlineTs);
+  if (!ms) return "ok";
+  const left = ms - Date.now();
+  if (left <= 12 * 3600000) return "danger";
+  if (left <= 48 * 3600000) return "warn";
+  return "ok";
 }

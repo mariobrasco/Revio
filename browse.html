@@ -76,6 +76,7 @@
         import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
         import { SKILLS, escapeHtml, formatRupiah, formatDate, isPremiumActive } from "./js/domain.js";
+        import { autoDisqualifyExpiredAudits } from "./js/services.js";
         import {
             renderPublicNavbar,
             renderPublicFooter,
@@ -389,6 +390,7 @@
         async function initBrowse() {
             syncTabStyles();
             renderSkillPills();
+            await autoDisqualifyExpiredAudits().catch(() => {});
 
             if (!isFirebaseConfigured()) {
                 document.getElementById("browseCountLabel").textContent = "Firebase belum dikonfigurasi";

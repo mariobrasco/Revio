@@ -39,7 +39,9 @@
             formatDate,
             netBountyAmount,
             isPremiumActive,
-            depthScore
+            depthScore,
+            formatDeadlineCountdown,
+            isAuditDeadlineExpired
         } from "./js/domain.js";
         import {
             renderPublicNavbar,
@@ -206,6 +208,20 @@
                                     <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                                         ${escapeHtml(p.description || "Developer meminta audit kualitas kode, struktur arsitektur, keamanan, serta rekomendasi refactoring.")}
                                     </p>
+                                </div>
+
+                                <div class="rv-light-card space-y-3" style="background:#FFFBEB;border-color:#FDE68A;">
+                                    <h3 class="font-heading font-extrabold text-base text-[#92400E]">Jaminan SLA Audit 7 Hari</h3>
+                                    <p class="text-sm text-slate-700 leading-relaxed">
+                                        Setiap Expert yang disetujui memiliki batas waktu tepat <strong>7 hari (7x24 jam)</strong> untuk menyerahkan laporan audit. Jika dalam 7 hari review belum diserahkan, kerja sama batal secara otomatis, Expert didiskualifikasi, dan status proyek kembali ke <strong>"Terbuka"</strong> agar Expert lain dapat mengajukan review.
+                                    </p>
+                                    ${
+                                        p.project_status === "In Review" && p.review_deadline
+                                            ? `<div class="pt-2 border-t border-amber-200 text-xs font-bold text-amber-800">
+                                                ⏱️ Status Audit Aktif: Sisa Waktu ${escapeHtml(formatDeadlineCountdown(p.review_deadline))} (Tenggat: ${escapeHtml(formatDate(p.review_deadline))})
+                                               </div>`
+                                            : ""
+                                    }
                                 </div>
 
                                 ${

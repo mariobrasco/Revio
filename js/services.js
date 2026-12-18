@@ -33,28 +33,27 @@ import {
 import { auth, db, storage, requireFirebase } from "./firebase.js";
 import { firebaseConfig } from "./firebase-config.js";
 import {
-    SKILLS,
-    PREMIUM_PACKAGES,
-    MONTHLY_SUBSCRIPTION_PRICE,
-    calculateCommission,
-    netBountyAmount,
-    checkSubscription,
-    isPremiumActive,
-    isFutureTimestamp,
-    isValidHttpUrl,
-    formatRupiah,
-    toDate
+    SKILLS, PREMIUM_PACKAGES, MONTHLY_SUBSCRIPTION_PRICE, calculateCommission,
+    netBountyAmount, checkSubscription, isPremiumActive, isFutureTimestamp,
+    isValidHttpUrl, formatRupiah, toDate, toMillis,
+    AUDIT_DEADLINE_MS, isAuditDeadlineExpired, formatDeadlineCountdown
 } from "./domain.js";
 
 /* ==========================================================================
    Notification Helpers
    ========================================================================== */
-export async function createNotification(userId, message, link = null) {
+export async function createNotification(userId, message, link = null, title = "Pemberitahuan Sistem") {
     requireFirebase();
     await addDoc(collection(db, "notifications"), {
-        user_id: userId,
-        message,
-        link,
+        recipient_id: userId,
+        actor_id: "system",
+        actor_name: "Sistem Revio",
+        actor_role: "Sistem",
+        type: "system",
+        title,
+        body: message,
+        detail_text: "",
+        link: link || "",
         is_read: false,
         created_at: serverTimestamp()
     });
@@ -95,6 +94,103 @@ export async function markAllNotificationsRead(userId) {
 }
 
 /* ==========================================================================
+   7-Day Audit Deadline & Auto-Disqualification Engine
+   ========================================================================== */
+export async function autoDisqualifyExpiredAudits() {
+    requireFirebase();
+    const inReviewSnap = await getDocs(
+        query(collection(db, "projects"), where("project_status", "==", "In Review"))
+    );
+    if (inReviewSnap.empty) return [];
+
+    const nowMs = Date.now();
+    const updatedProjectIds = [];
+
+    for (const pDoc of inReviewSnap.docs) {
+        const project = { id: pDoc.id, ...pDoc.data() };
+        let deadlineMs = toMillis(project.review_deadline);
+        if (!deadlineMs && project.accepted_at) {
+            deadlineMs = toMillis(project.accepted_at) + AUDIT_DEADLINE_MS;
+        }
+        if (!deadlineMs || nowMs <= deadlineMs) continue;
+
+        const expertId = project.expert_id || project.approved_expert_id;
+        if (!expertId) continue;
+        const expertName = project.expert_name || project.approved_expert_name || "Expert";
+
+        // Review yang sudah dikirim oleh Expert terpilih menghentikan diskualifikasi
+        const revSnap = await getDocs(
+            query(
+                collection(db, "review_results"),
+                where("project_id", "==", project.id),
+                where("expert_id", "==", expertId)
+            )
+        );
+        const hasSubmitted = revSnap.docs.some((d) =>
+            ["Submitted", "Pending Validation", "Validated"].includes(String(d.data()?.review_status || ""))
+        );
+        if (hasSubmitted) continue;
+
+        const claimsSnap = await getDocs(
+            query(collection(db, "review_claims"),
+                where("project_id", "==", project.id), where("expert_id", "==", expertId))
+        );
+        const legacySnap = await getDocs(
+            query(collection(db, "claims"),
+                where("project_id", "==", project.id), where("expert_id", "==", expertId))
+        );
+
+        const disqualified = Array.isArray(project.disqualified_expert_ids)
+            ? [...project.disqualified_expert_ids] : [];
+        if (!disqualified.includes(expertId)) disqualified.push(expertId);
+
+        const batch = writeBatch(db);
+        batch.update(doc(db, "projects", project.id), {
+            project_status: "Open",
+            expert_id: null,
+            expert_name: null,
+            approved_expert_id: "",
+            approved_expert_name: "",
+            accepted_at: null,
+            review_deadline: null,
+            pending_claims_count: 0,
+            disqualified_expert_ids: disqualified
+        });
+        batch.update(doc(db, "project_secrets", project.id), { allowed_expert_id: "" });
+        [...claimsSnap.docs, ...legacySnap.docs].forEach((c) =>
+            batch.update(c.ref, { claim_status: "Disqualified" })
+        );
+        // Draft lama Expert yang didiskualifikasi dibatalkan agar tidak tampil ke Expert berikutnya
+        revSnap.docs.forEach((r) => batch.update(r.ref, { review_status: "Voided" }));
+
+        try {
+            await batch.commit();
+        } catch (err) {
+            console.warn("Auto-disqualify gagal untuk", project.id, err.message);
+            continue;
+        }
+
+        if (project.developer_id) {
+            await createNotification(
+                project.developer_id,
+                `Tenggat audit 7 hari untuk "${project.title}" terlewati. ${expertName} otomatis didiskualifikasi dan proyek kembali "Terbuka" untuk Expert lain.`,
+                "workspace-developer.html",
+                "Expert Didiskualifikasi (Tenggat 7 Hari)"
+            ).catch(() => {});
+        }
+        await createNotification(
+            expertId,
+            `Anda tidak mengirim laporan audit "${project.title}" dalam 7 hari. Anda didiskualifikasi dan tidak dapat mengajukan klaim lagi pada proyek ini.`,
+            "workspace-expert.html",
+            "Anda Didiskualifikasi"
+        ).catch(() => {});
+
+        updatedProjectIds.push(project.id);
+    }
+    return updatedProjectIds;
+}
+
+/* ==========================================================================
    Payment / Transaction Recording (FR-13, SM-05)
    ========================================================================== */
 export async function recordTransaction({
@@ -130,7 +226,7 @@ export async function recordTransaction({
    ========================================================================== */
 export async function registerUser({ role, name, email, password, skills = [] }) {
     requireFirebase();
-    if (!["Developer", "Expert", "Perusahaan"].includes(role)) {
+    if (!["Developer", "Expert", "Perusahaan", "Company"].includes(role)) {
         throw new Error("Peran akun tidak valid.");
     }
     if (!name.trim()) throw new Error("Nama wajib diisi.");
@@ -607,6 +703,7 @@ export async function demoLoginOrProvision(accountKey) {
    ========================================================================== */
 export async function fetchMarketplaceHome() {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
 
     const [expertsSnap, projectsSnap, claimsSnap, validatedReviewsSnap] = await Promise.all([
         getDocs(
@@ -687,6 +784,7 @@ export async function fetchMarketplaceHome() {
 
 export async function fetchMarketplaceBrowse({ q = "", cat = "all", type = "all", sort = "terbaru", premium = false }) {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
     const search = q.trim().toLowerCase();
 
     const [expertsSnap, projectsSnap, claimsSnap, validatedReviewsSnap] = await Promise.all([
@@ -886,7 +984,7 @@ export async function fetchExpertDetail(expertId, viewer) {
     let canViewPrivateContact = false;
     if (isOwner || isAdmin) {
         canViewPrivateContact = true;
-    } else if (viewer && viewer.role === "Perusahaan" && checkSubscription(viewer)) {
+    } else if (viewer && (viewer.role === "Perusahaan" || viewer.role === "Company") && checkSubscription(viewer)) {
         canViewPrivateContact = true;
     } else if (viewer && viewer.role === "Developer") {
         const devProjectsSnap = await getDocs(
@@ -1026,6 +1124,7 @@ export async function lockBountyAndCreateProject(developer, projectData, imageFi
 
 export async function fetchDeveloperWorkspace(developerId) {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
     const pSnap = await getDocs(query(collection(db, "projects"), where("developer_id", "==", developerId)));
     const projects = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     projects.sort((a, b) => (toDate(b.created_at)?.getTime() || 0) - (toDate(a.created_at)?.getTime() || 0));
@@ -1063,6 +1162,10 @@ export async function approveClaim(claim, developer) {
         )
     );
 
+    const nowMs = Date.now();
+    const acceptedAt = Timestamp.fromMillis(nowMs);
+    const reviewDeadline = Timestamp.fromMillis(nowMs + AUDIT_DEADLINE_MS);
+
     await runTransaction(db, async (t) => {
         const pRef = doc(db, "projects", claim.project_id);
         const pSnap = await t.get(pRef);
@@ -1088,7 +1191,11 @@ export async function approveClaim(claim, developer) {
         t.update(pRef, {
             project_status: "In Review",
             expert_id: claim.expert_id,
-            expert_name: claim.expert_name || "Expert"
+            expert_name: claim.expert_name || "Expert",
+            approved_expert_id: claim.expert_id,
+            approved_expert_name: claim.expert_name || "Expert",
+            accepted_at: acceptedAt,
+            review_deadline: reviewDeadline
         });
     });
 
@@ -1097,7 +1204,7 @@ export async function approveClaim(claim, developer) {
 
     await createNotification(
         claim.expert_id,
-        `Klaim Anda untuk "${projectTitle}" disetujui! Anda kini dapat mengakses repository & menulis review.`,
+        `Klaim Anda untuk "${projectTitle}" disetujui! Anda memiliki tenggat tepat 7 hari untuk mengunggah laporan audit.`,
         "workspace-expert.html"
     );
 
@@ -1199,7 +1306,8 @@ export async function requestRevision(project, developer, revisionNote) {
             revision_note: note
         });
         t.update(doc(db, "projects", project.id), {
-            project_status: "In Review"
+            project_status: "In Review",
+            review_deadline: Timestamp.fromMillis(Date.now() + AUDIT_DEADLINE_MS)
         });
     });
 
@@ -1208,6 +1316,7 @@ export async function requestRevision(project, developer, revisionNote) {
         `Review "${project.title}" memerlukan revisi: ${note}`,
         "workspace-expert.html"
     );
+
 }
 
 export async function raiseDispute(project, initiator) {
@@ -1262,6 +1371,7 @@ export async function purchasePremium(project, developer, days, paymentMethod, s
    ========================================================================== */
 export async function fetchExpertShowcase(expert) {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
     const [pSnap, myClaimsSnap, allPendingSnap] = await Promise.all([
         getDocs(query(collection(db, "projects"), where("project_status", "==", "Open"))),
         getDocs(query(collection(db, "review_claims"), where("expert_id", "==", expert.id))),
@@ -1269,11 +1379,13 @@ export async function fetchExpertShowcase(expert) {
     ]);
 
     const myClaimsByProject = {};
-    const rejectedProjectIds = new Set();
+    const disqualifiedOrRejectedProjectIds = new Set();
     myClaimsSnap.docs.forEach((d) => {
         const c = { id: d.id, ...d.data() };
         myClaimsByProject[c.project_id] = c;
-        if (c.claim_status === "Rejected") rejectedProjectIds.add(c.project_id);
+        if (c.claim_status === "Rejected" || c.claim_status === "Disqualified") {
+            disqualifiedOrRejectedProjectIds.add(c.project_id);
+        }
     });
 
     const pendingCounts = {};
@@ -1288,7 +1400,12 @@ export async function fetchExpertShowcase(expert) {
             ...d.data(),
             pending_claims_count: pendingCounts[d.id] || 0
         }))
-        .filter((p) => p.bounty_status === "Locked" && !rejectedProjectIds.has(p.id))
+        .filter((p) => {
+            if (p.bounty_status !== "Locked") return false;
+            const disqList = Array.isArray(p.disqualified_expert_ids) ? p.disqualified_expert_ids : [];
+            if (disqList.includes(expert.id)) return false;
+            return !disqualifiedOrRejectedProjectIds.has(p.id);
+        })
         .sort((a, b) => {
             const aPrem = isPremiumActive(a) ? 0 : 1;
             const bPrem = isPremiumActive(b) ? 0 : 1;
@@ -1301,9 +1418,15 @@ export async function fetchExpertShowcase(expert) {
 
 export async function submitClaim(project, expert, pitchNote = "") {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
     if (project.project_status !== "Open") {
         throw new Error("Proyek sudah disetujui untuk Expert lain atau tidak lagi terbuka.");
     }
+    const disqualifiedList = Array.isArray(project.disqualified_expert_ids) ? project.disqualified_expert_ids : [];
+    if (disqualifiedList.includes(expert.id)) {
+        throw new Error("Anda telah didiskualifikasi dari proyek ini karena melewati batas waktu audit 7 hari sebelumnya.");
+    }
+
     const existingSnap = await getDocs(
         query(
             collection(db, "review_claims"),
@@ -1312,7 +1435,17 @@ export async function submitClaim(project, expert, pitchNote = "") {
         )
     );
     if (!existingSnap.empty) {
-        throw new Error("Anda sudah mengajukan klaim pada proyek ini.");
+        const existing = existingSnap.docs[0];
+        const cStatus = existing.data()?.claim_status;
+        if (cStatus === "Disqualified") {
+            throw new Error("Anda telah didiskualifikasi dari proyek ini karena melewati batas waktu audit 7 hari sebelumnya.");
+        }
+        if (cStatus === "Rejected") {
+            // Proyek terbuka kembali: hapus klaim lama agar bisa mengajukan ulang
+            await deleteDoc(existing.ref);
+        } else {
+            throw new Error("Anda sudah mengajukan klaim pada proyek ini.");
+        }
     }
 
     await addDoc(collection(db, "review_claims"), {
@@ -1350,6 +1483,7 @@ export async function cancelClaim(claim, expert) {
 
 export async function fetchExpertClaimsAndReviews(expertId) {
     requireFirebase();
+    await autoDisqualifyExpiredAudits().catch(() => {});
     const cSnap = await getDocs(query(collection(db, "review_claims"), where("expert_id", "==", expertId)));
     const claims = cSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     claims.sort((a, b) => (toDate(b.created_at)?.getTime() || 0) - (toDate(a.created_at)?.getTime() || 0));
@@ -1381,8 +1515,12 @@ export async function fetchExpertClaimsAndReviews(expertId) {
 
 export async function saveOrSubmitReview(project, expert, data, submitFinal = true) {
     requireFirebase();
-    if (project.expert_id !== expert.id) {
+    if (project.expert_id !== expert.id && project.approved_expert_id !== expert.id) {
         throw new Error("Anda tidak berhak menulis review pada proyek ini.");
+    }
+    if (isAuditDeadlineExpired(project)) {
+        await autoDisqualifyExpiredAudits().catch(() => {});
+        throw new Error("Batas waktu 7 hari audit telah terlampaui. Kerja sama dibatalkan secara otomatis dan Anda didiskualifikasi dari proyek ini.");
     }
     if (submitFinal) {
         if (!String(data.comment || "").trim()) throw new Error("Komentar umum wajib diisi sebelum mengirim review.");

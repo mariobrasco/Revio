@@ -330,7 +330,7 @@ export function statusChipHtml(label, tone = "") {
       lower.includes("draft")
     ) {
       resolvedTone = "amber";
-    } else if (lower.includes("reject") || lower.includes("disput") || lower.includes("cancel") || lower.includes("declin")) {
+    } else if (lower.includes("reject") || lower.includes("disput") || lower.includes("cancel") || lower.includes("declin") || lower.includes("disqual")) {
       resolvedTone = "rose";
     } else {
       resolvedTone = "neutral";

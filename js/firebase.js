@@ -22,6 +22,12 @@ export function isFirebaseConfigured() {
   );
 }
 
+export function requireFirebase() {
+  if (!isFirebaseConfigured()) {
+    throw new Error("Firebase belum dikonfigurasi. Isi kredensial di js/firebase-config.js.");
+  }
+}
+
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
@@ -159,9 +165,14 @@ export async function sendNotification({ userId, title, message, link = "" }) {
   if (!userId || !message) return;
   try {
     await addDoc(collection(db, "notifications"), {
-      user_id: userId,
+      recipient_id: userId,
+      actor_id: "system",
+      actor_name: "Sistem Revio",
+      actor_role: "Sistem",
+      type: "system",
       title: title || "Pemberitahuan Revio",
-      message,
+      body: message,
+      detail_text: "",
       link,
       is_read: false,
       created_at: serverTimestamp()
