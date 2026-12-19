@@ -1,12 +1,10 @@
-import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+
 import {
-    getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
 import {
-    getFirestore,
     collection,
     doc,
     getDoc,
@@ -31,12 +29,13 @@ import {
     deleteObject
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
 import { auth, db, storage, requireFirebase } from "./firebase.js";
-import { firebaseConfig } from "./firebase-config.js";
+
 import {
     SKILLS, PREMIUM_PACKAGES, MONTHLY_SUBSCRIPTION_PRICE, calculateCommission,
     netBountyAmount, checkSubscription, isPremiumActive, isFutureTimestamp,
-    isValidHttpUrl, formatRupiah, toDate, toMillis,
-    AUDIT_DEADLINE_MS, isAuditDeadlineExpired, formatDeadlineCountdown
+    isValidHttpUrl, formatRupiah, toDate, toMillis, depthScore,
+    AUDIT_DEADLINE_MS, VALIDATION_SLA_MS, isAuditDeadlineExpired,
+    isValidationSlaExpired, canCancelProject, formatDeadlineCountdown
 } from "./domain.js";
 
 /* ==========================================================================
@@ -45,6 +44,7 @@ import {
 export async function createNotification(userId, message, link = null, title = "Pemberitahuan Sistem") {
     requireFirebase();
     await addDoc(collection(db, "notifications"), {
+        user_id: userId,
         recipient_id: userId,
         actor_id: "system",
         actor_name: "Sistem Revio",
@@ -98,10 +98,14 @@ export async function markAllNotificationsRead(userId) {
    ========================================================================== */
 export async function autoDisqualifyExpiredAudits() {
     requireFirebase();
-    const inReviewSnap = await getDocs(
-        query(collection(db, "projects"), where("project_status", "==", "In Review"))
-    );
-    if (inReviewSnap.empty) return [];
+    const uid = auth.currentUser?.uid;
+    if (!uid) return [];
+    const profile = (await getDoc(doc(db,"users",uid))).data();
+    if (!profile || !["Developer","Expert"].includes(profile.role)) return [];
+    const field = profile.role === "Developer" ? "developer_id" : "expert_id";
+    const owned = await getDocs(query(collection(db, "projects"),where(field,"==",uid)));
+    const inReviewSnap = {docs:owned.docs.filter(d=>d.data().project_status === "In Review")};
+    if (!inReviewSnap.docs.length) return [];
 
     const nowMs = Date.now();
     const updatedProjectIds = [];
@@ -135,36 +139,36 @@ export async function autoDisqualifyExpiredAudits() {
             query(collection(db, "review_claims"),
                 where("project_id", "==", project.id), where("expert_id", "==", expertId))
         );
-        const legacySnap = await getDocs(
-            query(collection(db, "claims"),
-                where("project_id", "==", project.id), where("expert_id", "==", expertId))
-        );
-
         const disqualified = Array.isArray(project.disqualified_expert_ids)
             ? [...project.disqualified_expert_ids] : [];
         if (!disqualified.includes(expertId)) disqualified.push(expertId);
 
-        const batch = writeBatch(db);
-        batch.update(doc(db, "projects", project.id), {
-            project_status: "Open",
-            expert_id: null,
-            expert_name: null,
-            approved_expert_id: "",
-            approved_expert_name: "",
-            accepted_at: null,
-            review_deadline: null,
-            pending_claims_count: 0,
-            disqualified_expert_ids: disqualified
-        });
-        batch.update(doc(db, "project_secrets", project.id), { allowed_expert_id: "" });
-        [...claimsSnap.docs, ...legacySnap.docs].forEach((c) =>
-            batch.update(c.ref, { claim_status: "Disqualified" })
-        );
-        // Draft lama Expert yang didiskualifikasi dibatalkan agar tidak tampil ke Expert berikutnya
-        revSnap.docs.forEach((r) => batch.update(r.ref, { review_status: "Voided" }));
-
         try {
-            await batch.commit();
+            const changed = await runTransaction(db, async batch => {
+                const fresh = (await batch.get(pDoc.ref)).data();
+                if (fresh?.bounty_status !== "Locked" || !isAuditDeadlineExpired(fresh) ||
+                    (fresh.expert_id || fresh.approved_expert_id) !== expertId) return false;
+                batch.update(doc(db, "projects", project.id), {
+                    project_status: "Open",
+                    expert_id: null,
+                    expert_name: null,
+                    approved_expert_id: "",
+                    approved_expert_name: "",
+                    accepted_at: null,
+                    review_deadline: null,
+                    pending_claims_count: 0,
+                    disqualified_expert_ids: disqualified
+                });
+                batch.update(doc(db, "project_secrets", project.id), { allowed_expert_id: "" });
+                claimsSnap.docs.forEach((c) =>
+                    batch.update(c.ref, { claim_status: "Disqualified" })
+                );
+                // Draft lama Expert yang didiskualifikasi dibatalkan agar tidak tampil ke Expert berikutnya
+                revSnap.docs.forEach((r) => batch.update(r.ref, { review_status: "Voided" }));
+        
+                return true;
+            });
+            if (!changed) continue;
         } catch (err) {
             console.warn("Auto-disqualify gagal untuk", project.id, err.message);
             continue;
@@ -188,6 +192,72 @@ export async function autoDisqualifyExpiredAudits() {
         updatedProjectIds.push(project.id);
     }
     return updatedProjectIds;
+}
+
+/* ==========================================================================
+   7-Day Validation Auto-Release Engine (Revisi #4 / SM-01 / SM-02)
+   ========================================================================== */
+// Pemeriksaan saat dashboard dibuka. Penjadwal server tetap diperlukan saat semua klien tutup.
+export async function autoReleaseExpiredValidations(actorRole = "") {
+    requireFirebase();
+    const uid = auth.currentUser?.uid;
+    if (!uid || !["Admin","Developer","Expert"].includes(actorRole)) return [];
+    const condition = actorRole === "Admin"
+        ? where("project_status", "==", "Pending Validation")
+        : where(actorRole === "Expert" ? "expert_id" : "developer_id", "==", uid);
+    const projects = await getDocs(query(collection(db,"projects"),condition));
+    const released = [];
+    for (const project of projects.docs) {
+        const candidate = project.data();
+        if (candidate.project_status !== "Pending Validation" || candidate.bounty_status !== "Locked") continue;
+        const expertId = candidate.expert_id || candidate.approved_expert_id;
+        if (!expertId || candidate.payout_retry_pending) continue;
+        try {
+            const rows = await getDocs(query(collection(db,"review_results"),
+                where("project_id","==",project.id),where("expert_id","==",expertId)));
+            const reports = rows.docs.filter(d => d.data().review_status === "Submitted");
+            if (reports.length !== 1) continue;
+            const report = reports[0];
+            const paid = await runTransaction(db, async tx => {
+                const p = (await tx.get(project.ref)).data();
+                const r = (await tx.get(report.ref)).data();
+                if (!p || !r || p.project_status !== "Pending Validation" || p.bounty_status !== "Locked" ||
+                    p.payout_retry_pending || p.deleted_at || (p.dispute_reason && !p.dispute_resolution) ||
+                    (p.expert_id || p.approved_expert_id) !== expertId ||
+                    (p.submitted_review_id && p.submitted_review_id !== report.id) ||
+                    r.review_status !== "Submitted" || r.project_id !== project.id ||
+                    r.expert_id !== expertId || r.developer_id !== p.developer_id ||
+                    !Number.isSafeInteger(p.bounty_amount) || p.bounty_amount < 50000) return false;
+                const submitted = toMillis(r.submit_date);
+                const start = Math.max(submitted, toMillis(p.review_submitted_at) || 0);
+                if (!submitted || Date.now() < start + VALIDATION_SLA_MS) return false;
+                const expert = doc(db,"users",expertId);
+                const user = (await tx.get(expert)).data();
+                if (user?.role !== "Expert" || user.account_status !== "Active") return false;
+                const net = netBountyAmount(p.bounty_amount);
+                const stamp = serverTimestamp();
+                tx.update(expert,{balance:Number(user.balance || 0) + net});
+                tx.update(report.ref,{review_status:"Validated",validated_date:stamp,validated_at:stamp});
+                tx.update(project.ref,{project_status:"Completed",bounty_status:"Released",auto_released:true,
+                    released_date:stamp,completed_at:stamp,commission_amount:calculateCommission(p.bounty_amount)});
+                tx.set(doc(db,"transactions","sla_"+project.id),{
+                    project_id:project.id,user_id:expertId,user_name:user.name || "Expert",amount:net,
+                    transaction_type:"Pencairan Bounty",transaction_status:"Success",
+                    payment_method:"Escrow SLA 7 hari",commission_amount:calculateCommission(p.bounty_amount),created_at:stamp
+                });
+                for (const id of [expertId,p.developer_id]) {
+                    tx.set(doc(collection(db,"notifications")),{user_id:id,recipient_id:id,
+                        title:"Pencairan otomatis",body:"Bounty "+p.title+" dicairkan setelah tujuh hari.",
+                        is_read:false,created_at:stamp});
+                }
+                return true;
+            });
+            if (paid) released.push(project.id);
+        } catch (error) {
+            console.warn("Pemeriksaan SLA gagal",project.id,error.message);
+        }
+    }
+    return released;
 }
 
 /* ==========================================================================
@@ -287,415 +357,6 @@ export async function loginUser(email, password) {
 export async function logoutUser() {
     requireFirebase();
     await signOut(auth);
-}
-
-/* ==========================================================================
-   Demo Accounts Provisioner & Quick Sign-In
-   ========================================================================== */
-export const DEMO_ACCOUNTS = [
-    {
-        key: "developer",
-        name: "Raka Developer",
-        email: "dev@revio.id",
-        role: "Developer",
-        balance: 2000000,
-        reputation_score: 0,
-        skills: []
-    },
-    {
-        key: "expert1",
-        name: "Sari Expert",
-        email: "expert@revio.id",
-        role: "Expert",
-        balance: 0,
-        reputation_score: 40,
-        skills: ["JavaScript", "HTML/CSS"],
-        portfolio_headline: "Frontend & UI Architecture Reviewer · 3 Tahun Pengalaman",
-        portfolio_bio: "Spesialis audit kode HTML5 semantik, aksesibilitas antarmuka, dan arsitektur JavaScript modern.",
-        portfolio_link: "https://github.com/sari-expert",
-        contact_phone: "+62 812-3456-7890",
-        portfolio_public: true
-    },
-    {
-        key: "expert2",
-        name: "Budi Algoritma",
-        email: "budi@revio.id",
-        role: "Expert",
-        balance: 390000,
-        reputation_score: 75,
-        skills: ["Python", "Algoritma"],
-        portfolio_headline: "Backend Engineer & Algorithm Specialist",
-        portfolio_bio: "Berpengalaman dalam optimasi kompleksitas waktu/memori, REST API Python, dan pengujian edge-case.",
-        portfolio_link: "https://github.com/budi-algo",
-        contact_phone: "+62 821-9876-5432",
-        portfolio_public: true
-    },
-    {
-        key: "company",
-        name: "PT Teknologi Maju",
-        email: "company@revio.id",
-        role: "Perusahaan",
-        balance: 0,
-        reputation_score: 0,
-        skills: []
-    },
-    {
-        key: "admin",
-        name: "Admin Revio",
-        email: "admin@revio.id",
-        role: "Admin",
-        balance: 0,
-        reputation_score: 0,
-        skills: []
-    }
-];
-
-async function createDemoActorSession(accountSpec) {
-    const secApp = initializeApp(firebaseConfig, "RevioSeeder_" + accountSpec.key + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
-    const secAuth = getAuth(secApp);
-    const secDb = getFirestore(secApp);
-
-    let uid = null;
-    try {
-        const c = await signInWithEmailAndPassword(secAuth, accountSpec.email, "123456");
-        uid = c.user.uid;
-    } catch {
-        const c = await createUserWithEmailAndPassword(secAuth, accountSpec.email, "123456");
-        uid = c.user.uid;
-    }
-
-    const userDocRef = doc(secDb, "users", uid);
-    const existing = await getDoc(userDocRef);
-    if (!existing.exists()) {
-        await setDoc(userDocRef, {
-            name: accountSpec.name,
-            email: accountSpec.email,
-            role: accountSpec.role,
-            account_status: "Active",
-            balance: accountSpec.balance ?? 0,
-            reputation_score: accountSpec.reputation_score ?? 0,
-            skills: accountSpec.skills ?? [],
-            portfolio_headline: accountSpec.portfolio_headline ?? null,
-            portfolio_bio: accountSpec.portfolio_bio ?? null,
-            portfolio_link: accountSpec.portfolio_link ?? null,
-            contact_email: accountSpec.email,
-            contact_phone: accountSpec.contact_phone ?? null,
-            portfolio_public: accountSpec.portfolio_public ?? true,
-            hidden_review_ids: [],
-            portfolio_file: null,
-            portfolio_file_name: null,
-            portfolio_upload_date: null,
-            subscription_expiry: null,
-            created_at: serverTimestamp()
-        });
-    }
-
-    return {
-        uid,
-        secDb,
-        cleanup: async () => {
-            await signOut(secAuth).catch(() => {});
-            await deleteApp(secApp).catch(() => {});
-        }
-    };
-}
-
-export async function seedDemoProjectsIfEmpty(sessionsByKey) {
-    const devSession = sessionsByKey.developer;
-    const exp1Session = sessionsByKey.expert1;
-    const exp2Session = sessionsByKey.expert2;
-    const devDb = devSession.secDb;
-    const exp1Db = exp1Session.secDb;
-    const exp2Db = exp2Session.secDb;
-
-    const existingProjects = await getDocs(
-        query(collection(devDb, "projects"), where("developer_id", "==", devSession.uid), limit(1))
-    );
-    if (!existingProjects.empty) return;
-
-    const devId = devSession.uid;
-    const exp1Id = exp1Session.uid;
-    const exp2Id = exp2Session.uid;
-    const nowMs = Date.now();
-
-    // 1. Create all 5 projects as Open/Locked by Developer (per firestore.rules)
-    const p1Ref = await addDoc(collection(devDb, "projects"), {
-        developer_id: devId,
-        developer_name: "Raka Developer",
-        expert_id: null,
-        expert_name: null,
-        title: "Landing page toko kopi",
-        skill_category: "HTML/CSS",
-        bounty_amount: 150000,
-        project_status: "Open",
-        bounty_status: "Locked",
-        premium_expiry: null,
-        locked_date: Timestamp.fromMillis(nowMs - 2 * 86400000),
-        released_date: null,
-        commission_amount: 0,
-        preview_images: [],
-        created_at: Timestamp.fromMillis(nowMs - 2 * 86400000)
-    });
-    await setDoc(doc(devDb, "project_secrets", p1Ref.id), {
-        developer_id: devId,
-        repository_link: "https://github.com/raka/landing-kopi",
-        sandbox_link: "https://codesandbox.io/s/landing-kopi"
-    });
-
-    const p2Ref = await addDoc(collection(devDb, "projects"), {
-        developer_id: devId,
-        developer_name: "Raka Developer",
-        expert_id: null,
-        expert_name: null,
-        title: "Kalkulator cicilan KPR & simulasi bunga",
-        skill_category: "JavaScript",
-        bounty_amount: 250000,
-        project_status: "Open",
-        bounty_status: "Locked",
-        premium_expiry: Timestamp.fromMillis(nowMs + 5 * 86400000),
-        locked_date: Timestamp.fromMillis(nowMs - 86400000),
-        released_date: null,
-        commission_amount: 0,
-        preview_images: [],
-        created_at: Timestamp.fromMillis(nowMs - 86400000)
-    });
-    await setDoc(doc(devDb, "project_secrets", p2Ref.id), {
-        developer_id: devId,
-        repository_link: "https://github.com/raka/kalkulator-cicilan",
-        sandbox_link: "https://codesandbox.io/s/kalkulator-cicilan"
-    });
-
-    const p3Ref = await addDoc(collection(devDb, "projects"), {
-        developer_id: devId,
-        developer_name: "Raka Developer",
-        expert_id: null,
-        expert_name: null,
-        title: "Pencari rute terpendek Dijkstra & A*",
-        skill_category: "Algoritma",
-        bounty_amount: 300000,
-        project_status: "Open",
-        bounty_status: "Locked",
-        premium_expiry: null,
-        locked_date: Timestamp.fromMillis(nowMs - 18 * 3600000),
-        released_date: null,
-        commission_amount: 0,
-        preview_images: [],
-        created_at: Timestamp.fromMillis(nowMs - 18 * 3600000)
-    });
-    await setDoc(doc(devDb, "project_secrets", p3Ref.id), {
-        developer_id: devId,
-        repository_link: "https://github.com/raka/shortest-path",
-        sandbox_link: "https://codesandbox.io/s/shortest-path"
-    });
-
-    const p4Ref = await addDoc(collection(devDb, "projects"), {
-        developer_id: devId,
-        developer_name: "Raka Developer",
-        expert_id: null,
-        expert_name: null,
-        title: "Form validasi pendaftaran multi-step",
-        skill_category: "JavaScript",
-        bounty_amount: 200000,
-        project_status: "Open",
-        bounty_status: "Locked",
-        premium_expiry: null,
-        locked_date: Timestamp.fromMillis(nowMs - 3 * 86400000),
-        released_date: null,
-        commission_amount: 0,
-        preview_images: [],
-        created_at: Timestamp.fromMillis(nowMs - 3 * 86400000)
-    });
-    await setDoc(doc(devDb, "project_secrets", p4Ref.id), {
-        developer_id: devId,
-        repository_link: "https://github.com/raka/form-validasi",
-        sandbox_link: "https://codesandbox.io/s/form-validasi"
-    });
-
-    const p5Ref = await addDoc(collection(devDb, "projects"), {
-        developer_id: devId,
-        developer_name: "Raka Developer",
-        expert_id: null,
-        expert_name: null,
-        title: "API kasir sederhana & manajemen stok",
-        skill_category: "Python",
-        bounty_amount: 400000,
-        project_status: "Open",
-        bounty_status: "Locked",
-        premium_expiry: null,
-        locked_date: Timestamp.fromMillis(nowMs - 5 * 86400000),
-        released_date: null,
-        commission_amount: 0,
-        preview_images: [],
-        created_at: Timestamp.fromMillis(nowMs - 5 * 86400000)
-    });
-    await setDoc(doc(devDb, "project_secrets", p5Ref.id), {
-        developer_id: devId,
-        repository_link: "https://github.com/raka/api-kasir",
-        sandbox_link: "https://codesandbox.io/s/api-kasir"
-    });
-
-    // 2. Experts submit Pending claims using their own sessions
-    await addDoc(collection(exp1Db, "review_claims"), {
-        project_id: p1Ref.id,
-        expert_id: exp1Id,
-        expert_name: "Sari Expert",
-        claim_status: "Pending",
-        pitch_note: "Siap mengaudit layout responsif, kontras warna, dan struktur CSS.",
-        created_at: serverTimestamp()
-    });
-    await addDoc(collection(exp2Db, "review_claims"), {
-        project_id: p1Ref.id,
-        expert_id: exp2Id,
-        expert_name: "Budi Algoritma",
-        claim_status: "Pending",
-        pitch_note: "Saya akan memeriksa performa rendering aset dan struktur DOM.",
-        created_at: serverTimestamp()
-    });
-    await addDoc(collection(exp1Db, "review_claims"), {
-        project_id: p2Ref.id,
-        expert_id: exp1Id,
-        expert_name: "Sari Expert",
-        claim_status: "Pending",
-        pitch_note: "Akan menguji presisi floating-point perhitungan bunga anuitas.",
-        created_at: serverTimestamp()
-    });
-
-    const claim4Ref = await addDoc(collection(exp1Db, "review_claims"), {
-        project_id: p4Ref.id,
-        expert_id: exp1Id,
-        expert_name: "Sari Expert",
-        claim_status: "Pending",
-        pitch_note: "",
-        created_at: Timestamp.fromMillis(nowMs - 3 * 86400000)
-    });
-    const claim5Ref = await addDoc(collection(exp2Db, "review_claims"), {
-        project_id: p5Ref.id,
-        expert_id: exp2Id,
-        expert_name: "Budi Algoritma",
-        claim_status: "Pending",
-        pitch_note: "",
-        created_at: Timestamp.fromMillis(nowMs - 5 * 86400000)
-    });
-
-    // 3. Developer approves claim4 & claim5 and assigns Experts
-    await updateDoc(doc(devDb, "review_claims", claim4Ref.id), { claim_status: "Approved" });
-    await updateDoc(doc(devDb, "projects", p4Ref.id), {
-        project_status: "Pending Validation",
-        expert_id: exp1Id,
-        expert_name: "Sari Expert"
-    });
-
-    await updateDoc(doc(devDb, "review_claims", claim5Ref.id), { claim_status: "Approved" });
-    await updateDoc(doc(devDb, "projects", p5Ref.id), {
-        project_status: "Completed",
-        bounty_status: "Released",
-        expert_id: exp2Id,
-        expert_name: "Budi Algoritma",
-        released_date: Timestamp.fromMillis(nowMs - 86400000),
-        commission_amount: 10000
-    });
-
-    // 4. Experts write their review_results
-    await addDoc(collection(exp1Db, "review_results"), {
-        project_id: p4Ref.id,
-        review_claim_id: claim4Ref.id,
-        expert_id: exp1Id,
-        annotation: "Baris 24 pada `validator.js`: regex email `/\\S+@\\S+/` terlalu longgar sehingga domain tanpa TLD lolos.",
-        comment: "Struktur komponen form sudah rapi dan modular, namun validasi sisi klien antar-step belum sinkron ketika pengguna menekan tombol kembali.",
-        problem_identification: "Input email 'a@b' lolos validasi klien.\nState error tidak di-reset saat berpindah langkah.",
-        improvement_suggestion: "Gunakan satu fungsi terpusat `validateStep(stepIndex)` sebelum transisi.\nPerketat pola validasi email dan tampilkan pesan error per-field.",
-        sandbox_fork_link: "https://codesandbox.io/s/form-validasi-fork-sari",
-        review_status: "Submitted",
-        submit_date: Timestamp.fromMillis(nowMs - 2 * 3600000),
-        validated_date: null,
-        revision_note: null,
-        created_at: Timestamp.fromMillis(nowMs - 2 * 3600000)
-    });
-
-    await addDoc(collection(exp2Db, "review_results"), {
-        project_id: p5Ref.id,
-        review_claim_id: claim5Ref.id,
-        expert_id: exp2Id,
-        annotation: "Endpoint `POST /checkout` di `main.py:88` belum membungkus pengurangan stok dalam database transaction.",
-        comment: "Endpoint transaksi bersih, terstruktur, dan mudah dibaca dengan pemisahan layer service yang baik.",
-        problem_identification: "Tidak ada pengecekan stok minus saat checkout konkuren.\nStatus HTTP 500 muncul ketika payload item kosong.",
-        improvement_suggestion: "Gunakan row-level locking (`SELECT ... FOR UPDATE`) saat mengurangi stok produk.\nTambahkan validasi Pydantic untuk memastikan daftar item minimal berisi 1 elemen.",
-        sandbox_fork_link: null,
-        review_status: "Validated",
-        submit_date: Timestamp.fromMillis(nowMs - 2 * 86400000),
-        validated_date: Timestamp.fromMillis(nowMs - 86400000),
-        revision_note: null,
-        created_at: Timestamp.fromMillis(nowMs - 2 * 86400000)
-    });
-
-    // 5. Transactions & Notifications
-    await addDoc(collection(devDb, "transactions"), {
-        user_id: devId,
-        user_name: "Raka Developer",
-        project_id: p5Ref.id,
-        transaction_type: "Kunci Bounty",
-        amount: 400000,
-        payment_method: "Escrow System",
-        transaction_status: "Success",
-        notes: 'Escrow terkunci untuk proyek "API kasir sederhana & manajemen stok"',
-        created_at: Timestamp.fromMillis(nowMs - 5 * 86400000)
-    });
-    await addDoc(collection(exp2Db, "transactions"), {
-        user_id: exp2Id,
-        user_name: "Budi Algoritma",
-        project_id: p5Ref.id,
-        transaction_type: "Pencairan Bounty",
-        amount: 390000,
-        payment_method: "Escrow System",
-        transaction_status: "Success",
-        notes: 'Pencairan bounty "API kasir sederhana & manajemen stok" (Komisi platform: Rp 10.000)',
-        created_at: Timestamp.fromMillis(nowMs - 86400000)
-    });
-    await addDoc(collection(devDb, "transactions"), {
-        user_id: devId,
-        user_name: "Raka Developer",
-        project_id: p2Ref.id,
-        transaction_type: "Visibilitas Premium",
-        amount: 25000,
-        payment_method: "QRIS",
-        transaction_status: "Success",
-        duration_days: 7,
-        notes: 'Paket Boost 7 Hari untuk proyek "Kalkulator cicilan KPR & simulasi bunga"',
-        created_at: Timestamp.fromMillis(nowMs - 86400000)
-    });
-
-    await addDoc(collection(exp1Db, "notifications"), {
-        user_id: devId,
-        message: 'Hasil review untuk "Form validasi pendaftaran multi-step" telah dikirim oleh Sari Expert. Silakan validasi.',
-        link: "workspace-developer.html",
-        is_read: false,
-        created_at: serverTimestamp()
-    });
-    await addDoc(collection(exp1Db, "notifications"), {
-        user_id: devId,
-        message: '2 Expert mengajukan klaim pada proyek "Landing page toko kopi".',
-        link: "workspace-developer.html",
-        is_read: false,
-        created_at: serverTimestamp()
-    });
-}
-
-export async function demoLoginOrProvision(accountKey) {
-    requireFirebase();
-    const spec = DEMO_ACCOUNTS.find((a) => a.key === accountKey);
-    if (!spec) throw new Error("Akun demo tidak ditemukan.");
-
-    const sessionsByKey = {};
-    try {
-        for (const acc of DEMO_ACCOUNTS) {
-            sessionsByKey[acc.key] = await createDemoActorSession(acc);
-        }
-        await seedDemoProjectsIfEmpty(sessionsByKey);
-    } finally {
-        await Promise.all(Object.values(sessionsByKey).map((s) => s.cleanup()));
-    }
-
-    return await loginUser(spec.email, "123456");
 }
 
 /* ==========================================================================
@@ -1045,57 +706,126 @@ export async function topUpBalance(developer, amount, paymentMethod, simulateFai
     return numeric;
 }
 
+export async function compressImageFileToDataUrl(file, maxWidth = 840, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("File bukan gambar yang valid."));
+            img.onload = () => {
+                const scale = Math.min(1, maxWidth / Math.max(1, img.width));
+                const w = Math.round(img.width * scale);
+                const h = Math.round(img.height * scale);
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
 export async function lockBountyAndCreateProject(developer, projectData, imageFiles = [], simulateError = false) {
     requireFirebase();
-    const bounty = Math.round(Number(projectData.bounty_amount || 0) * 100) / 100;
+    const bounty = Number(projectData.bounty_amount);
+    const isPremium = Boolean(projectData.is_premium);
+    const premiumDays = isPremium ? Number(projectData.premium_days || 7) : 0;
+    const premiumCost = isPremium ? Number(projectData.premium_cost ?? 50000) : 0;
+    const totalNeeded = bounty + premiumCost;
+
     if (!projectData.title?.trim()) throw new Error("Judul proyek wajib diisi.");
     if (!isValidHttpUrl(projectData.repository_link)) throw new Error("Tautan repository harus diawali http(s)://.");
     if (!isValidHttpUrl(projectData.sandbox_link)) throw new Error("Tautan cloud sandbox harus diawali http(s)://.");
     if (!SKILLS.includes(projectData.skill_category)) throw new Error("Kategori keahlian tidak valid.");
-    if (bounty < 10000) throw new Error("Nominal bounty minimal Rp 10.000.");
+    if (!Number.isSafeInteger(bounty) || bounty < 50000) {
+        throw new Error("Nominal bounty wajib berupa rupiah bulat, minimal Rp50.000.");
+    }
 
     if (simulateError) {
         throw new Error("Gagal mengunggah proyek. Koneksi gerbang pembayaran terputus, dana tidak dikunci.");
     }
 
-    const uploadedUrls = [];
-    if (imageFiles && imageFiles.length > 0 && storage) {
-        const filesToUpload = Array.from(imageFiles).slice(0, 5);
-        for (const file of filesToUpload) {
-            const path = `projects/${developer.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-            const sRef = storageRef(storage, path);
-            await uploadBytes(sRef, file);
-            uploadedUrls.push(await getDownloadURL(sRef));
+    // NFR-08 Idempotency Key check
+    const idempotencyKey = projectData.idempotency_key || `${developer.id}_${Date.now()}`;
+    if (projectData.idempotency_key) {
+        const dupSnap = await getDocs(
+            query(
+                collection(db, "projects"),
+                where("developer_id", "==", developer.id),
+                where("idempotency_key", "==", idempotencyKey)
+            )
+        );
+        if (!dupSnap.empty) {
+            return dupSnap.docs[0].id;
         }
     }
 
-    const projectRef = doc(collection(db, "projects"));
+    const uploadedUrls = [];
+    if (imageFiles && imageFiles.length > 0) {
+        const filesToUpload = Array.from(imageFiles).slice(0, 4);
+        for (const file of filesToUpload) {
+            if (!String(file.type || "").startsWith("image/")) continue;
+            let url = "";
+            if (storage) {
+                try {
+                    const path = `projects/${developer.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+                    const sRef = storageRef(storage, path);
+                    await uploadBytes(sRef, file);
+                    url = await getDownloadURL(sRef);
+                } catch {
+                    url = "";
+                }
+            }
+            if (!url) {
+                // Fallback terkompresi agar thumbnail proyek tetap tampil tanpa Storage Blaze
+                url = await compressImageFileToDataUrl(file);
+            }
+            if (url) uploadedUrls.push(url);
+        }
+    }
+
+    if (uploadedUrls.join("").length > 750000) throw new Error("Ukuran gabungan gambar terlalu besar. Kurangi jumlah atau resolusinya.");
+    const projectRef = doc(db, "projects", idempotencyKey);
+    const premiumExpiry = isPremium ? Timestamp.fromMillis(Date.now() + premiumDays * 86400000) : null;
 
     await runTransaction(db, async (t) => {
+
         const devRef = doc(db, "users", developer.id);
         const devSnap = await t.get(devRef);
         if (!devSnap.exists()) throw new Error("Akun Developer tidak ditemukan.");
+        if (devSnap.data().last_publish_key === idempotencyKey) return;
         const currBal = Number(devSnap.data().balance || 0);
-        if (currBal < bounty) {
-            throw new Error("Saldo tidak mencukupi untuk mengunci dana bounty.");
+        if (currBal < totalNeeded) {
+            throw new Error(`Saldo tidak mencukupi (${formatRupiah(currBal)}). Dibutuhkan ${formatRupiah(totalNeeded)}.`);
         }
 
-        t.update(devRef, { balance: currBal - bounty });
+        t.update(devRef, { last_publish_key:idempotencyKey, balance: currBal - totalNeeded });
         t.set(projectRef, {
             developer_id: developer.id,
             developer_name: developer.name,
             expert_id: null,
             expert_name: null,
+            approved_expert_id: "",
+            approved_expert_name: "",
             title: projectData.title.trim(),
+            description: String(projectData.description || "").trim(),
             skill_category: projectData.skill_category,
             bounty_amount: bounty,
             project_status: "Open",
             bounty_status: "Locked",
-            premium_expiry: null,
+            is_premium: isPremium,
+            premium_expiry: premiumExpiry,
+            pending_claims_count: 0,
             locked_date: serverTimestamp(),
             released_date: null,
             commission_amount: 0,
             preview_images: uploadedUrls,
+            idempotency_key: idempotencyKey,
             resolution_decision: null,
             resolved_by: null,
             resolved_date: null,
@@ -1104,22 +834,99 @@ export async function lockBountyAndCreateProject(developer, projectData, imageFi
         });
         t.set(doc(db, "project_secrets", projectRef.id), {
             developer_id: developer.id,
+            allowed_expert_id: "",
             repository_link: projectData.repository_link.trim(),
-            sandbox_link: projectData.sandbox_link.trim()
+            sandbox_link: projectData.sandbox_link.trim(),
+            updated_at: serverTimestamp()
+        });
+        t.set(doc(db,"transactions","lock_"+projectRef.id), {
+            user_id: developer.id, user_name:developer.name, project_id:projectRef.id,
+            transaction_type:isPremium ? "Kunci Bounty + Visibilitas Premium" : "Kunci Bounty",
+            amount:totalNeeded, payment_method:"Saldo Dompet Revio", transaction_status:"Success",
+            duration_days:premiumDays || null,created_at:serverTimestamp()
         });
     });
 
-    await recordTransaction({
-        userId: developer.id,
-        userName: developer.name,
-        projectId: projectRef.id,
-        type: "Kunci Bounty",
-        amount: bounty,
-        paymentMethod: "Escrow System",
-        notes: `Escrow terkunci untuk proyek "${projectData.title.trim()}"`
+    return projectRef.id;
+}
+
+export async function cancelProject(project, developer) {
+    requireFirebase();
+    if (project.developer_id !== developer.id) {
+        throw new Error("Anda tidak memiliki akses membatalkan proyek ini.");
+    }
+    if (!canCancelProject(project)) {
+        throw new Error("Proyek hanya dapat dibatalkan saat masih Open (tanpa Expert disetujui) atau In Review yang melewati batas waktu 7 hari.");
+    }
+
+    const refundAmount = Number(project.bounty_amount || 0);
+    const [claimsSnap, revSnap] = await Promise.all([
+        getDocs(query(collection(db, "review_claims"), where("project_id", "==", project.id))),
+        getDocs(query(collection(db, "review_results"), where("project_id", "==", project.id)))
+    ]);
+
+    await runTransaction(db, async (t) => {
+        const pRef = doc(db, "projects", project.id);
+        const pSnap = await t.get(pRef);
+        if (!pSnap.exists()) throw new Error("Proyek tidak ditemukan.");
+        const pData = pSnap.data();
+        if (pData.developer_id !== developer.id || Number(pData.bounty_amount) !== refundAmount || !canCancelProject({ id: project.id, ...pData })) {
+            throw new Error("Status proyek sudah berubah dan tidak dapat dibatalkan.");
+        }
+
+        const devRef = doc(db, "users", developer.id);
+        const devSnap = await t.get(devRef);
+        if (!devSnap.exists()) throw new Error("Akun Developer tidak ditemukan.");
+
+        const currBal = Number(devSnap.data().balance || 0);
+        t.update(devRef, { balance: currBal + refundAmount });
+        t.update(pRef, {
+            project_status: "Cancelled",
+            bounty_status: "Refunded",
+            cancelled_date: serverTimestamp(), deleted_at: serverTimestamp(),
+            pending_claims_count: 0
+        });
+
+        claimsSnap.docs.forEach((cDoc) => {
+            if (cDoc.data().claim_status === "Pending" || cDoc.data().claim_status === "Approved") {
+                t.update(cDoc.ref, { claim_status: "Rejected" });
+            }
+        });
+        revSnap.docs.forEach((rDoc) => {
+            const st = rDoc.data().review_status;
+            if (st === "Draft" || st === "Needs Revision") {
+                t.update(rDoc.ref, { review_status: "Closed" });
+            }
+        });
+        t.set(doc(db,"transactions","refund_"+project.id), {
+            created_at: serverTimestamp(), transaction_status: "Success",
+        user_id: developer.id,
+        user_name: developer.name,
+        project_id: project.id,
+        transaction_type: "Pengembalian Dana (Pembatalan Proyek)",
+        amount: refundAmount,
+        payment_method: "Escrow Refund 100%",
+        notes: `Pembatalan proyek "${project.title}" — dana dikembalikan 100% tanpa komisi (BR-05).`
+    });
     });
 
-    return projectRef.id;
+
+
+    const notifiedExperts = new Set();
+    for (const cDoc of claimsSnap.docs) {
+        const eid = cDoc.data()?.expert_id;
+        if (eid && !notifiedExperts.has(eid)) {
+            notifiedExperts.add(eid);
+            await createNotification(
+                eid,
+                `Proyek "${project.title}" dibatalkan oleh Developer sebelum audit selesai.`,
+                "workspace-expert.html",
+                "Proyek Dibatalkan"
+            ).catch(() => {});
+        }
+    }
+
+    return refundAmount;
 }
 
 export async function fetchDeveloperWorkspace(developerId) {
@@ -1180,6 +987,9 @@ export async function approveClaim(claim, developer) {
         }
 
         const chosenRef = doc(db, "review_claims", claim.id);
+        const current = (await t.get(chosenRef)).data();
+        if (!current || current.claim_status !== "Pending" || current.project_id !== claim.project_id || current.expert_id !== claim.expert_id || project.bounty_status !== "Locked") throw new Error("Klaim sudah tidak tersedia.");
+        t.set(doc(db,"project_secrets",claim.project_id), {developer_id:developer.id,allowed_expert_id:claim.expert_id}, {merge:true});
         t.update(chosenRef, { claim_status: "Approved" });
 
         allClaimsSnap.docs.forEach((otherDoc) => {
@@ -1195,7 +1005,7 @@ export async function approveClaim(claim, developer) {
             approved_expert_id: claim.expert_id,
             approved_expert_name: claim.expert_name || "Expert",
             accepted_at: acceptedAt,
-            review_deadline: reviewDeadline
+            pending_claims_count: 0, review_deadline: reviewDeadline
         });
     });
 
@@ -1221,8 +1031,12 @@ export async function approveClaim(claim, developer) {
     );
 }
 
-export async function validateReview(project, developer, simulateGatewayError = false) {
+export async function validateReview(project, developer, options = {}) {
     requireFirebase();
+    const simulateGatewayError = typeof options === "boolean" ? options : Boolean(options?.simulateGatewayError);
+    const rating = typeof options === "object" && options?.rating ? Number(options.rating) : null;
+    const feedbackComment = typeof options === "object" ? String(options?.comment || "").trim() : "";
+
     if (project.developer_id !== developer.id) {
         throw new Error("Anda tidak berhak memvalidasi proyek ini.");
     }
@@ -1232,23 +1046,52 @@ export async function validateReview(project, developer, simulateGatewayError = 
     if (project.bounty_status === "Disputed") {
         throw new Error("Proyek sedang dalam status sengketa dan menunggu keputusan Admin.");
     }
+
+    const expertId = project.expert_id || project.approved_expert_id;
+    const expertName = project.expert_name || project.approved_expert_name || "Expert";
+    const repGain = 10;
+    async function checkReport(tx) {
+        const fresh = (await tx.get(doc(db,"projects",project.id))).data();
+        const review = (await tx.get(doc(db,"review_results",project.reviewResult.id))).data();
+        if (!fresh || fresh.project_status !== "Pending Validation" || fresh.bounty_status !== "Locked" ||
+            fresh.developer_id !== developer.id || !review || review.review_status !== "Submitted" ||
+            review.project_id !== project.id || review.expert_id !== expertId ||
+            (fresh.submitted_review_id && fresh.submitted_review_id !== project.reviewResult.id))
+            throw new Error("Validasi tidak tersedia. Muat ulang status laporan.");
+    }
+    if (rating && (!Number.isInteger(rating) || rating < 1 || rating > 5 || !feedbackComment)) throw new Error("Lengkapi rating dan komentar.");
+
+    // SM-01 #7 & SM-02 #3: Jika payout gateway gagal, ReviewResult tetap Validated agar retryPayout() dapat dijalankan tanpa validasi ulang
     if (simulateGatewayError) {
-        throw new Error("Sistem pembayaran mengalami gangguan internal. Pencairan tertunda, dana tetap aman di escrow.");
+        await runTransaction(db, async (t) => {
+        await checkReport(t);
+            t.update(doc(db, "review_results", project.reviewResult.id), {
+                review_status: "Validated",
+                validated_date: serverTimestamp(),
+                validated_at: serverTimestamp(),
+                ...(rating ? { developer_rating: rating } : {})
+            });
+            t.update(doc(db, "projects", project.id), {
+                payout_retry_pending: true
+            });
+        });
+        throw new Error("Sistem pembayaran mengalami gangguan sementara. Review sudah berstatus Validated dan dana tetap aman Locked; klik 'Coba Cairkan Ulang'.");
     }
 
     const commission = calculateCommission(project.bounty_amount);
     const net = netBountyAmount(project.bounty_amount);
 
     await runTransaction(db, async (t) => {
+        await checkReport(t);
         const pRef = doc(db, "projects", project.id);
         const pSnap = await t.get(pRef);
         const pData = pSnap.data();
 
-        if (pData.bounty_status === "Released" || pData.bounty_status === "Refunded") {
+        if (pData.project_status !== "Pending Validation" || pData.bounty_status !== "Locked" || pData.bounty_amount !== project.bounty_amount || (pData.expert_id || pData.approved_expert_id) !== expertId) {
             throw new Error("Dana proyek ini sudah diproses sebelumnya.");
         }
 
-        const expRef = doc(db, "users", pData.expert_id);
+        const expRef = doc(db, "users", expertId);
         const expSnap = await t.get(expRef);
         if (!expSnap.exists()) throw new Error("Akun Expert tidak ditemukan.");
 
@@ -1257,37 +1100,173 @@ export async function validateReview(project, developer, simulateGatewayError = 
 
         t.update(doc(db, "review_results", project.reviewResult.id), {
             review_status: "Validated",
-            validated_date: serverTimestamp()
+            validated_date: serverTimestamp(),
+            validated_at: serverTimestamp(),
+            ...(rating ? { developer_rating: rating } : {})
         });
 
         t.update(expRef, {
             balance: currBal + net,
-            reputation_score: currRep + 10
+            reputation_score: currRep + repGain
         });
 
         t.update(pRef, {
             commission_amount: commission,
             bounty_status: "Released",
             project_status: "Completed",
-            released_date: serverTimestamp()
+            released_date: serverTimestamp(),
+            completed_at: serverTimestamp(),
+            payout_retry_pending: false
         });
-    });
-
-    await recordTransaction({
-        userId: project.expert_id,
-        userName: project.expert_name || "Expert",
-        projectId: project.id,
-        type: "Pencairan Bounty",
+        t.set(doc(db,"transactions","pay_"+project.id), {
+            created_at: serverTimestamp(), transaction_status: "Success",
+        user_id: expertId,
+        user_name: expertName,
+        project_id: project.id,
+        transaction_type: "Pencairan Bounty",
         amount: net,
-        paymentMethod: "Escrow System",
+        payment_method: "Escrow System",
         notes: `Pencairan bounty "${project.title}" (Komisi platform: ${formatRupiah(commission)})`
     });
+    });
+
+    if (rating && expertId) {
+        await submitExpertReview({
+            projectId: project.id,
+            projectTitle: project.title,
+            reviewId: project.reviewResult.id,
+            expertId,
+            developerId: developer.id,
+            developerName: developer.name,
+            rating,
+            comment: feedbackComment
+        }).catch(error => { throw new Error("Dana sudah cair. Ulasan gagal disimpan, coba lewat profil Expert. " + error.message); });
+    }
+    await createNotification(
+        expertId,
+        `Bounty "${project.title}" cair ${formatRupiah(net)} (komisi 2,5% dipotong). Reputasi +${repGain}!`,
+        "workspace-expert.html?section=wallet"
+    );
+}
+
+export async function retryPayout(project, developer, simulateGatewayError = false) {
+    requireFirebase();
+    if (project.developer_id !== developer.id) {
+        throw new Error("Akses ditolak.");
+    }
+    if (project.project_status !== "Pending Validation" || project.bounty_status !== "Locked") {
+        throw new Error("Proyek tidak dalam status menunggu pencairan ulang.");
+    }
+    if (simulateGatewayError) {
+        throw new Error("Gangguan sistem pembayaran masih berlangsung. Dana tetap aman Locked di escrow.");
+    }
+
+    const expertId = project.expert_id || project.approved_expert_id;
+    const expertName = project.expert_name || project.approved_expert_name || "Expert";
+    const commission = calculateCommission(project.bounty_amount);
+    const net = netBountyAmount(project.bounty_amount);
+
+    await runTransaction(db, async (t) => {
+        const pRef = doc(db, "projects", project.id);
+        const pSnap = await t.get(pRef);
+        const pData = pSnap.data();
+        if (pData.project_status !== "Pending Validation" || !pData.payout_retry_pending || pData.bounty_status !== "Locked") {
+            throw new Error("Dana proyek ini sudah diproses sebelumnya.");
+        }
+        const expRef = doc(db, "users", expertId);
+        const expSnap = await t.get(expRef);
+        if (!expSnap.exists()) throw new Error("Akun Expert tidak ditemukan.");
+
+        t.update(expRef, {
+            balance: Number(expSnap.data().balance || 0) + net,
+            reputation_score: Number(expSnap.data().reputation_score || 0) + 10
+        });
+        t.update(pRef, {
+            commission_amount: commission,
+            bounty_status: "Released",
+            project_status: "Completed",
+            released_date: serverTimestamp(),
+            completed_at: serverTimestamp(),
+            payout_retry_pending: false
+        });
+        t.set(doc(db,"transactions","pay_"+project.id), {
+            created_at: serverTimestamp(), transaction_status: "Success",
+        user_id: expertId,
+        user_name: expertName,
+        project_id: project.id,
+        transaction_type: "Pencairan Bounty (Retry)",
+        amount: net,
+        payment_method: "Escrow Retry Payout",
+        notes: `Pencairan ulang berhasil untuk "${project.title}" (Komisi: ${formatRupiah(commission)})`
+    });
+    });
+
+
 
     await createNotification(
-        project.expert_id,
-        `Bounty "${project.title}" cair ${formatRupiah(net)} (komisi 2,5% dipotong). Reputasi +10!`,
-        "workspace-expert.html"
+        expertId,
+        `Pencairan ulang bounty "${project.title}" berhasil: ${formatRupiah(net)} masuk ke saldo Anda.`,
+        "workspace-expert.html?section=wallet"
     );
+}
+
+/* ==========================================================================
+   Developer Reviews & Rating for Expert Profile (Revisi #3)
+   ========================================================================== */
+export async function submitExpertReview({ projectId, projectTitle = "", reviewId = null, expertId, developerId, developerName = "Developer", rating, comment = "" }) {
+    requireFirebase();
+    const numericRating = Number(rating);
+    if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+        throw new Error("Rating wajib antara 1 hingga 5 bintang.");
+    }
+    const cleanComment = String(comment || "").trim();
+    if (!cleanComment || cleanComment.length > 1500) {
+        throw new Error("Tuliskan komentar ulasan untuk Expert (maksimal 1.500 karakter).");
+    }
+
+    const legacy = await getDocs(query(collection(db,"expert_reviews"),where("project_id","==",projectId),where("developer_id","==",developerId)));
+    const savedId = legacy.docs.find(d => d.id === projectId)?.id || legacy.docs[0]?.id || projectId;
+    await runTransaction(db, async tx => {
+        const project = (await tx.get(doc(db, "projects", projectId))).data();
+        if (!project || project.developer_id !== auth.currentUser?.uid || developerId !== project.developer_id ||
+            project.project_status !== "Completed" || project.bounty_status !== "Released" ||
+            (project.expert_id || project.approved_expert_id) !== expertId || !reviewId)
+            throw new Error("Ulasan memerlukan proyek Anda yang sudah selesai dan dicairkan.");
+        const result = doc(db,"review_results", reviewId);
+        const report = (await tx.get(result)).data();
+        if (!report || report.project_id !== projectId || report.expert_id !== expertId || report.review_status !== "Validated")
+            throw new Error("Laporan tervalidasi tidak ditemukan.");
+        tx.set(doc(db,"expert_reviews",savedId), {
+            project_id: projectId, project_title: project.title, review_result_id: reviewId,
+            expert_id: expertId, developer_id: developerId, developer_name: developerName,
+            rating: numericRating, comment: cleanComment, created_at: serverTimestamp()
+        });
+        tx.update(result, {developer_rating: numericRating});
+    });
+
+    // Perbarui agregat rating pada profil Expert & skor reputasi jika ulasan baru
+    const allReviewsSnap = await getDocs(
+        query(collection(db, "expert_reviews"), where("expert_id", "==", expertId))
+    );
+    const total = allReviewsSnap.docs.length;
+    const sum = allReviewsSnap.docs.reduce((acc, d) => acc + Number(d.data().rating || 0), 0);
+    const ratingAvg = total ? Math.round((sum / total) * 10) / 10 : numericRating;
+
+    const expSnap = await getDoc(doc(db, "users", expertId));
+    if (expSnap.exists()) {
+        await updateDoc(doc(db, "users", expertId), {rating_avg:ratingAvg, rating_count:total});
+    }
+    return savedId;
+}
+
+export async function fetchExpertReviews(expertId) {
+    requireFirebase();
+    const snap = await getDocs(
+        query(collection(db, "expert_reviews"), where("expert_id", "==", expertId))
+    );
+    return snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => toMillis(b.created_at) - toMillis(a.created_at));
 }
 
 export async function requestRevision(project, developer, revisionNote) {
@@ -1301,12 +1280,15 @@ export async function requestRevision(project, developer, revisionNote) {
     const note = String(revisionNote || "").trim() || "Mohon lengkapi detail analisis dan saran perbaikan.";
 
     await runTransaction(db, async (t) => {
+        const fresh = (await t.get(doc(db,"projects",project.id))).data();
+        if (fresh?.project_status !== "Pending Validation" || fresh.bounty_status !== "Locked" || fresh.payout_retry_pending ||
+            (fresh.submitted_review_id && fresh.submitted_review_id !== project.reviewResult.id)) throw new Error("Status laporan berubah.");
         t.update(doc(db, "review_results", project.reviewResult.id), {
             review_status: "Needs Revision",
             revision_note: note
         });
         t.update(doc(db, "projects", project.id), {
-            project_status: "In Review",
+            project_status: "In Review", validation_deadline:null, review_submitted_at:null, submitted_review_id:null,
             review_deadline: Timestamp.fromMillis(Date.now() + AUDIT_DEADLINE_MS)
         });
     });
@@ -1319,18 +1301,33 @@ export async function requestRevision(project, developer, revisionNote) {
 
 }
 
-export async function raiseDispute(project, initiator) {
+export async function raiseDispute(project, initiator, reason = "") {
     requireFirebase();
     if (project.bounty_status !== "Locked") {
         throw new Error("Hanya dana berstatus Locked yang dapat disengketakan.");
     }
-    await updateDoc(doc(db, "projects", project.id), { bounty_status: "Disputed" });
+    const cleanReason = String(reason || "").trim() || "Meminta mediasi Admin terkait hasil review atau validasi.";
+    await runTransaction(db, async tx => {
+        const ref = doc(db,"projects",project.id);
+        const fresh = (await tx.get(ref)).data();
+        if (fresh?.bounty_status !== "Locked" || fresh.project_status !== project.project_status) throw new Error("Status escrow berubah.");
+        tx.update(ref, {
+        project_status: "Disputed",
+        bounty_status: "Disputed",
+        disputed_by: `${initiator.name} (${initiator.role})`,
+        dispute_reason: cleanReason,
+        disputed_at: serverTimestamp()
+        });
+    });
 
-    const otherPartyId = initiator.id === project.developer_id ? project.expert_id : project.developer_id;
+    const expertId = project.expert_id || project.approved_expert_id;
+    const otherPartyId = initiator.id === project.developer_id ? expertId : project.developer_id;
     if (otherPartyId) {
         await createNotification(
             otherPartyId,
-            `Sengketa diajukan untuk proyek "${project.title}". Dana ditahan sementara oleh Admin.`
+            `Sengketa diajukan untuk proyek "${project.title}": ${cleanReason}`,
+            initiator.id === project.developer_id ? "workspace-expert.html" : "workspace-developer.html",
+            "Sengketa Escrow Diajukan"
         );
     }
     await notifyAdmins(
@@ -1568,10 +1565,14 @@ export async function saveOrSubmitReview(project, expert, data, submitFinal = tr
     }
 
     if (submitFinal) {
-        await updateDoc(doc(db, "projects", project.id), { project_status: "Pending Validation" });
+        await updateDoc(doc(db, "projects", project.id), {
+            project_status: "Pending Validation",
+            review_submitted_at: serverTimestamp(),
+            validation_deadline: Timestamp.fromMillis(Date.now() + VALIDATION_SLA_MS)
+        });
         await createNotification(
             project.developer_id,
-            `Hasil review untuk "${project.title}" telah dikirim oleh ${expert.name}. Silakan lakukan validasi.`,
+            `Hasil review untuk "${project.title}" telah dikirim oleh ${expert.name}. Anda memiliki 7 hari untuk memvalidasi sebelum dana otomatis dirilis.`,
             "workspace-developer.html"
         );
     }
@@ -1770,6 +1771,9 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
         throw new Error("Proyek ini tidak berada dalam status sengketa.");
     }
 
+    const targetExpertId = project.expert_id || project.approved_expert_id;
+    const targetExpertName = project.expert_name || project.approved_expert_name || "Expert";
+
     if (decision === "Release") {
         const commission = calculateCommission(project.bounty_amount);
         const net = netBountyAmount(project.bounty_amount);
@@ -1777,13 +1781,13 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
 
         await runTransaction(db, async (t) => {
             const pRef = doc(db, "projects", project.id);
-            const expRef = doc(db, "users", project.expert_id);
+            const expRef = doc(db, "users", targetExpertId);
             const expSnap = await t.get(expRef);
 
             const currBal = Number(expSnap.data().balance || 0);
-            const currRep = Number(expSnap.data().reputation_score || 0);
 
-            t.update(expRef, { balance: currBal + net, reputation_score: currRep + 10 });
+            // BR-10 & SM-02 No. 7: Reputasi tidak bertambah lewat resolusi sengketa Admin
+            t.update(expRef, { balance: currBal + net });
             t.update(pRef, {
                 commission_amount: commission,
                 bounty_status: "Released",
@@ -1796,13 +1800,13 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
             });
 
             revSnap.docs.forEach((rDoc) => {
-                t.update(rDoc.ref, { review_status: "Validated", validated_date: serverTimestamp() });
+                t.update(rDoc.ref, { review_status: "Closed" });
             });
         });
 
         await recordTransaction({
-            userId: project.expert_id,
-            userName: project.expert_name || "Expert",
+            userId: targetExpertId,
+            userName: targetExpertName,
             projectId: project.id,
             type: "Pencairan Bounty",
             amount: net,
@@ -1816,7 +1820,7 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
             "workspace-developer.html"
         );
         await createNotification(
-            project.expert_id,
+            targetExpertId,
             `Sengketa "${project.title}" diselesaikan Admin: bounty ${formatRupiah(net)} dicairkan ke saldo Anda.`,
             "workspace-expert.html"
         );
@@ -1825,6 +1829,7 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
 
     if (decision === "Refund") {
         const refundAmount = Number(project.bounty_amount || 0);
+        const revSnap = await getDocs(query(collection(db, "review_results"), where("project_id", "==", project.id)));
         await runTransaction(db, async (t) => {
             const pRef = doc(db, "projects", project.id);
             const devRef = doc(db, "users", project.developer_id);
@@ -1834,11 +1839,15 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
             t.update(devRef, { balance: currBal + refundAmount });
             t.update(pRef, {
                 bounty_status: "Refunded",
-                project_status: "Completed",
+                project_status: "Refunded",
                 resolution_decision: "Refund",
                 resolved_by: admin.id,
                 resolved_date: serverTimestamp(),
                 resolution_note: note.trim() || "Keputusan Admin: dana bounty dikembalikan penuh ke Developer."
+            });
+
+            revSnap.docs.forEach((rDoc) => {
+                t.update(rDoc.ref, { review_status: "Closed" });
             });
         });
 
@@ -1857,9 +1866,9 @@ export async function adminResolveDispute(project, admin, decision, note = "") {
             `Sengketa "${project.title}" diselesaikan Admin: dana ${formatRupiah(refundAmount)} dikembalikan ke saldo Anda.`,
             "workspace-developer.html"
         );
-        if (project.expert_id) {
+        if (targetExpertId) {
             await createNotification(
-                project.expert_id,
+                targetExpertId,
                 `Sengketa "${project.title}" diselesaikan Admin: dana dikembalikan ke Developer.`,
                 "workspace-expert.html"
             );

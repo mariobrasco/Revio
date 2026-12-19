@@ -165,6 +165,7 @@ export async function sendNotification({ userId, title, message, link = "" }) {
   if (!userId || !message) return;
   try {
     await addDoc(collection(db, "notifications"), {
+      user_id: userId,
       recipient_id: userId,
       actor_id: "system",
       actor_name: "Sistem Revio",

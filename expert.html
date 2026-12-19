@@ -35,6 +35,7 @@
     import { escapeHtml, formatDate, toMillis, depthScore, isCompanyRole, isSubscriptionActive } from "./js/domain.js";
     import { renderPublicNavbar, renderPublicFooter, statusChipHtml, consumeFlashToast } from "./js/ui.js";
 
+    import {submitExpertReview} from "./js/services.js";
     consumeFlashToast();
     renderPublicNavbar({ activePath: "browse.html", userProfile: null });
     renderPublicFooter();
@@ -73,7 +74,9 @@
 
     function render() {
         if (!expertData) return;
-        const { ex, reviews } = expertData;
+        const { ex, reviews, feedback } = expertData;
+        const eligible = reviews.filter(r => r.released && viewer?.role === "Developer" && r.owner === viewer.id);
+        const average = feedback.length ? (feedback.reduce((n,f)=>n+Number(f.rating),0)/feedback.length).toFixed(1) : "—";
         const skills = Array.isArray(ex.skills) ? ex.skills : [];
         const cta = accessCta();
         const unlocked = cta?.full === true;
@@ -127,6 +130,27 @@
                     </aside>
 
                     <div class="space-y-5">
+                        <nav><a class="rv-btn rv-btn-light" href="#ulasan">Ulasan Developer (${feedback.length})</a></nav>
+                        <section class="rv-light-card space-y-4" id="ulasan">
+                            <h2 class="font-heading font-extrabold text-xl">Ulasan Developer · ${average} / 5</h2>
+                            <details>
+                                <summary style="cursor:pointer;font-weight:700">Cara menghitung skor</summary>
+                                <p>Empat bagian audit masing-masing bernilai 15 poin bila terisi. Panjang teks memberi hingga 40 poin tambahan (1 poin per 12 karakter, dibulatkan). Setelah ada rating, Depth Score memakai 60% skor teknis dan 8 poin per bintang. Skor ini mengukur kelengkapan, bukan kebenaran teknis.</p>
+                                <p>Reputasi bertambah 10 poin sekali saat validasi Developer dan pencairan berhasil. Mengubah ulasan tidak menambah reputasi.</p>
+                            </details>
+                            ${feedback.map(f=>`<article style="border-top:1px solid #ddd;padding:16px 0;overflow-wrap:anywhere">
+                                <strong>${escapeHtml(f.developer_name)} · ★ ${Number(f.rating)}/5</strong>
+                                <p>${escapeHtml(f.comment)}</p></article>`).join("") || "<p>Belum ada ulasan.</p>"}
+                            ${eligible.length ? `<form id="rateExpert" class="space-y-3">
+                                <label>Proyek selesai<select class="rv-input" name="project" required>${eligible.map((r,i)=>`<option value="${i}">${escapeHtml(r.project_title)}</option>`).join("")}</select></label>
+                                <label>Rating<select class="rv-input" name="stars" required>
+                                    <option value="">Pilih rating</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${"★".repeat(n)} (${n}/5)</option>`).join("")}
+                                </select></label>
+                                <label>Komentar publik<textarea class="rv-textarea" name="comment" required maxlength="1500"></textarea></label>
+                                <button class="rv-btn rv-btn-obsidian">Simpan ulasan</button>
+                                <p role="status"></p>
+                            </form>` : '<p>Ulasan dapat diberikan oleh pemilik proyek yang sudah selesai dan dicairkan.</p>'}
+                        </section>
                         <h2 class="font-heading font-extrabold text-xl text-[#0F172A]">Riwayat code review tervalidasi (${reviews.length})</h2>
                         ${reviews.length ? reviews.map((rev) => `
                             <article class="rv-light-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
@@ -141,6 +165,30 @@
                     </div>
                 </div>
             </section>`;
+        const form = document.getElementById("rateExpert");
+        if (!form) return;
+        const fields = form.elements;
+        function fill() {
+            const row = eligible[Number(fields.project.value)];
+            const prior = feedback.find(f=>f.project_id === row.project_id);
+            fields.stars.value = prior?.rating || "";
+            fields.comment.value = prior?.comment || "";
+        }
+        fields.project.onchange = fill;
+        fill();
+        form.onsubmit = async event => {
+            event.preventDefault();
+            const row = eligible[Number(fields.project.value)];
+            const button = form.querySelector("button");
+            button.disabled = true;
+            try {
+                await submitExpertReview({ projectId:row.project_id,reviewId:row.id,expertId:ex.id,
+                    developerId:viewer.id,developerName:viewer.name,rating:Number(fields.stars.value),comment:fields.comment.value });
+                await load();
+                document.getElementById("ulasan")?.scrollIntoView();
+            } catch(error) { form.querySelector('[role="status"]').textContent = error.message; }
+            finally { button.disabled = false; }
+        };
     }
 
     async function load() {
@@ -169,7 +217,7 @@
                     } catch { /* judul proyek tidak terbaca */ }
                     return {
                         id: d.id,
-                        project_title: p.title,
+                        project_title: p.title, project_id:r.project_id, owner:p.developer_id, released:p.bounty_status === "Released" && p.project_status === "Completed",
                         skill_category: p.skill_category,
                         depth_score: depthScore(r),
                         validated_date: r.validated_date
@@ -178,7 +226,13 @@
             );
             reviews.sort((a, b) => toMillis(b.validated_date) - toMillis(a.validated_date));
 
-            expertData = { ex, reviews };
+            const feedback = await getDocs(query(collection(db,"expert_reviews"),where("expert_id","==",ex.id)));
+            const unique = new Map();
+            for (const d of feedback.docs) {
+                const f = d.data();
+                if (!unique.has(f.project_id) || d.id === f.project_id) unique.set(f.project_id, f);
+            }
+            expertData = { ex, reviews, feedback:[...unique.values()] };
             render();
         } catch (err) {
             host.innerHTML = `<div class="rv-wrap py-16"><div class="rv-light-card text-sm text-rose-700">Gagal memuat profil: ${escapeHtml(err.message)}</div></div>`;
@@ -188,10 +242,8 @@
     watchAuthProfile((_u, profile) => {
         viewer = profile;
         renderPublicNavbar({ activePath: "browse.html", userProfile: profile });
-        render();
+        load();
     });
-
-    load();
 </script>
 </body>
 </html>

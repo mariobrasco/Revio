@@ -24,10 +24,10 @@ service cloud.firestore {
       ) || (signedIn() && request.auth.uid == userId)
         || hasRole('Admin')
         || (hasRole('Developer') && resource.data.role == 'Expert')
-        || (hasRole('Perusahaan') && myUser().subscription_expiry != null && myUser().subscription_expiry > request.time && resource.data.role == 'Expert');
+        || ((hasRole('Company') || hasRole('Perusahaan')) && myUser().subscription_expiry != null && myUser().subscription_expiry > request.time && resource.data.role == 'Expert');
 
       allow create: if signedIn() && request.auth.uid == userId
-        && request.resource.data.role in ['Developer', 'Expert', 'Perusahaan', 'Admin']
+        && request.resource.data.role in ['Developer', 'Expert', 'Company', 'Perusahaan', 'Admin']
         && request.resource.data.account_status == 'Active';
 
       allow update: if (signedIn() && request.auth.uid == userId)
@@ -43,6 +43,7 @@ service cloud.firestore {
         || (signedIn() && (
           resource.data.developer_id == request.auth.uid
           || resource.data.expert_id == request.auth.uid
+          || resource.data.approved_expert_id == request.auth.uid
           || hasRole('Admin')
           || hasRole('Developer')
         ));
@@ -55,7 +56,10 @@ service cloud.firestore {
       allow update: if isActiveUser() && (
         resource.data.developer_id == request.auth.uid
         || resource.data.expert_id == request.auth.uid
+        || resource.data.approved_expert_id == request.auth.uid
         || hasRole('Admin')
+        || (hasRole('Expert') && resource.data.project_status == 'Open'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pending_claims_count']))
       );
     }
 
@@ -64,14 +68,16 @@ service cloud.firestore {
       allow read: if isActiveUser() && (
         get(/databases/$(database)/documents/projects/$(projectId)).data.developer_id == request.auth.uid
         || get(/databases/$(database)/documents/projects/$(projectId)).data.expert_id == request.auth.uid
+        || get(/databases/$(database)/documents/projects/$(projectId)).data.approved_expert_id == request.auth.uid
         || hasRole('Admin')
       );
 
       allow create: if hasRole('Developer')
         && request.resource.data.developer_id == request.auth.uid;
 
-      allow update: if hasRole('Developer')
-        && resource.data.developer_id == request.auth.uid;
+      allow update: if (hasRole('Developer') && resource.data.developer_id == request.auth.uid)
+        || (isActiveUser() && resource.data.allowed_expert_id == request.auth.uid)
+        || hasRole('Admin');
     }
 
     // Review Claims (UC-03, UC-04)
@@ -79,6 +85,7 @@ service cloud.firestore {
       allow read: if resource.data.claim_status == 'Pending'
         || (signedIn() && (
           resource.data.expert_id == request.auth.uid
+          || resource.data.developer_id == request.auth.uid
           || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
           || hasRole('Admin')
         ));
@@ -88,7 +95,9 @@ service cloud.firestore {
         && request.resource.data.claim_status == 'Pending';
 
       allow update: if isActiveUser() && (
-        get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+        resource.data.developer_id == request.auth.uid
+        || resource.data.expert_id == request.auth.uid
+        || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
         || hasRole('Admin')
       );
 
@@ -99,21 +108,22 @@ service cloud.firestore {
 
     // Review Results (UC-05, UC-06)
     match /review_results/{reviewId} {
-      allow read: if resource.data.review_status == "Validated"
-        || (isSignedIn() && (
+      allow read: if resource.data.review_status == 'Validated'
+        || (signedIn() && (
           resource.data.expert_id == request.auth.uid
           || resource.data.developer_id == request.auth.uid
           || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
-          || isAdmin()
+          || hasRole('Admin')
         ));
-      allow create: if isSignedIn()
+      allow create: if isActiveUser()
         && request.resource.data.expert_id == request.auth.uid;
-      allow update: if isSignedIn() && (
+      allow update: if isActiveUser() && (
         resource.data.expert_id == request.auth.uid
         || resource.data.developer_id == request.auth.uid
-        || isAdmin()
+        || get(/databases/$(database)/documents/projects/$(resource.data.project_id)).data.developer_id == request.auth.uid
+        || hasRole('Admin')
       );
-      allow delete: if isAdmin();
+      allow delete: if hasRole('Admin');
     }
 
     // Transactions Log (UC-16, FR-13)
@@ -127,8 +137,23 @@ service cloud.firestore {
 
     // Notifications
     match /notifications/{noteId} {
-      allow read, update: if isActiveUser() && resource.data.user_id == request.auth.uid;
+      allow read, update: if isActiveUser() && (
+        resource.data.user_id == request.auth.uid
+        || resource.data.recipient_id == request.auth.uid
+      );
       allow create: if isActiveUser();
+    }
+
+    // Developer Reviews & Ratings for Expert Profile (Revisi #3)
+    match /expert_reviews/{revId} {
+      allow read: if true;
+      allow create: if hasRole('Developer')
+        && request.resource.data.developer_id == request.auth.uid
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update: if (hasRole('Developer') && resource.data.developer_id == request.auth.uid)
+        || hasRole('Admin');
+      allow delete: if hasRole('Admin');
     }
   }
 }

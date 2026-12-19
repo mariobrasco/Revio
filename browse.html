@@ -73,10 +73,10 @@
     <div id="publicFooterHost"></div>
 
     <script type="module">
-        import { collection, getDocs } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
         import { SKILLS, escapeHtml, formatRupiah, formatDate, isPremiumActive } from "./js/domain.js";
-        import { autoDisqualifyExpiredAudits } from "./js/services.js";
+        
         import {
             renderPublicNavbar,
             renderPublicFooter,
@@ -101,6 +101,7 @@
 
         let allProjects = [];
         let allExperts = [];
+        const loading = {projects:true,experts:true}, failures = {};
 
         const tabProjectsBtn = document.getElementById("tabProjects");
         const tabExpertsBtn = document.getElementById("tabExperts");
@@ -167,10 +168,24 @@
         function renderList() {
             const host = document.getElementById("browseResultsHost");
             const countLabel = document.getElementById("browseCountLabel");
+            if (loading[activeTab] || failures[activeTab]) {
+                countLabel.textContent=loading[activeTab] ? "Memuat…" : "Data belum tersedia";
+                host.replaceChildren();
+                if (failures[activeTab]) {
+                    const msg=document.createElement("p");
+                    msg.textContent=failures[activeTab];
+                    const retry=document.createElement("button");
+                    retry.className="rv-btn rv-btn-light";
+                    retry.textContent="Coba lagi";
+                    retry.onclick=()=>loadTab(activeTab);
+                    host.append(msg,retry);
+                }
+                return;
+            }
             const q = searchQuery.trim().toLowerCase();
 
             if (activeTab === "projects") {
-                let list = allProjects.filter((p) => p.project_status === "Open" || p.project_status === "Completed");
+                let list = allProjects.filter((p) => p.project_status === "Open");
 
                 if (selectedSkill !== "all") {
                     list = list.filter((p) => p.skill_category === selectedSkill);
@@ -390,7 +405,7 @@
         async function initBrowse() {
             syncTabStyles();
             renderSkillPills();
-            await autoDisqualifyExpiredAudits().catch(() => {});
+            
 
             if (!isFirebaseConfigured()) {
                 document.getElementById("browseCountLabel").textContent = "Firebase belum dikonfigurasi";
@@ -402,18 +417,29 @@
                 return;
             }
 
+            await Promise.allSettled([loadTab("projects"),loadTab("experts")]);
+        }
+
+        async function loadTab(tab) {
+            loading[tab]=true;
+            failures[tab]="";
+            if(activeTab===tab) renderList();
             try {
-                const [projSnap, userSnap] = await Promise.all([
-                    getDocs(collection(db, "projects")),
-                    getDocs(collection(db, "users"))
-                ]);
-                allProjects = projSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-                allExperts = userSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-                renderList();
-            } catch (err) {
-                document.getElementById("browseResultsHost").innerHTML = `
-                    <div class="rv-light-card text-sm text-rose-700">Gagal memuat showcase: ${escapeHtml(err.message)}</div>
-                `;
+                const source = tab==="projects"
+                    ? query(collection(db,"projects"),where("project_status","==","Open"))
+                    : query(collection(db,"users"),where("role","==","Expert"),
+                        where("account_status","==","Active"),where("portfolio_public","==",true));
+                const snap=await getDocs(source);
+                const rows=snap.docs.map(d=>({...d.data(),id:d.id}));
+                if(tab==="projects") allProjects=rows.filter(p=>!p.deleted_at);
+                else allExperts=rows;
+            } catch(err) {
+                console.error("Showcase",tab,err);
+                const label=tab==="projects"?"proyek terbuka":"profil Expert publik";
+                failures[tab]=err.code==="permission-denied" ? "Izin baca "+label+" ditolak oleh Firestore." : "Gagal memuat "+label+". Silakan coba lagi.";
+            } finally {
+                loading[tab]=false;
+                if(activeTab===tab) renderList();
             }
         }
 

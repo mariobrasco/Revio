@@ -89,6 +89,7 @@ export async function createNotification({
   if (!recipientId || !actorId || recipientId === actorId) return;
   try {
     await addDoc(collection(db, "notifications"), {
+      user_id: recipientId,
       recipient_id: recipientId,
       actor_id: actorId,
       actor_name: actorName,
@@ -345,11 +346,29 @@ export function statusChipHtml(label, tone = "") {
     neutral: "background:#F4F4F5;color:#27272A;border-color:#D4D4D8;"
   };
 
-  return `<span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:9999px;border:1px solid;font-size:11.5px;font-weight:700;line-height:1.4;${styles[resolvedTone] || styles.neutral}">${escapeHtml(text)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;padding:4px 12px;border-radius:9999px;border:1px solid;font-size:13px;font-weight:700;line-height:1.4;${styles[resolvedTone] || styles.neutral}">${escapeHtml(text)}</span>`;
 }
 
 export function pipelineHtml(project) {
   const status = String(project?.project_status || "Open");
+  const bountyStatus = String(project?.bounty_status || "");
+
+  if (status === "Cancelled" || status === "Refunded" || bountyStatus === "Refunded") {
+    return `
+      <div style="border-radius:10px;background:#FFF1F2;border:1px solid #FECDD3;padding:10px 14px;font-size:13.5px;font-weight:700;color:#BE123C;">
+        Status Akhir: ${status === "Refunded" ? "Dana Dikembalikan (Refunded)" : "Dibatalkan & Dana Dikembalikan 100% (Cancelled · Refunded)"}
+      </div>
+    `;
+  }
+
+  if (status === "Disputed" || bountyStatus === "Disputed") {
+    return `
+      <div style="border-radius:10px;background:#FFF1F2;border:1px solid #FECDD3;padding:10px 14px;font-size:13.5px;font-weight:700;color:#BE123C;">
+        Status Sengketa Aktif — Dana Ditahan Sementara Menunggu Resolusi Admin
+      </div>
+    `;
+  }
+
   const stages = [
     { key: "Open", label: "1. Terbuka" },
     { key: "In Review", label: "2. Audit" },
@@ -359,7 +378,7 @@ export function pipelineHtml(project) {
   const currentIndex = Math.max(0, stages.findIndex((s) => s.key === status));
 
   return `
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
       ${stages
         .map((st, idx) => {
           const done = idx < currentIndex || (status === "Completed" && idx === currentIndex);
@@ -368,8 +387,8 @@ export function pipelineHtml(project) {
           const textColor = done ? "#047857" : active ? "#0D0D0E" : "#64748B";
           return `
             <div>
-              <div style="height:4px;border-radius:9999px;background:${barColor};margin-bottom:5px;"></div>
-              <span style="display:block;font-size:11px;font-weight:${active || done ? "700" : "600"};color:${textColor};">${st.label}</span>
+              <div style="height:5px;border-radius:9999px;background:${barColor};margin-bottom:6px;"></div>
+              <span style="display:block;font-size:13px;font-weight:${active || done ? "700" : "600"};color:${textColor};">${st.label}</span>
             </div>
           `;
         })
@@ -381,13 +400,31 @@ export function pipelineHtml(project) {
 export function projectThumbnailHtml(project) {
   const cat = escapeHtml(project?.skill_category || "Software");
   const title = escapeHtml(project?.title || "Proyek Code Review");
+  const images = Array.isArray(project?.preview_images)
+    ? project.preview_images.filter((u) => typeof u === "string" && u.trim().length > 0)
+    : [];
+  const firstImg = images[0] || project?.thumbnail_url || "";
+
+  if (firstImg) {
+    return `
+      <div style="position:relative;border-radius:14px;overflow:hidden;border:1px solid #E2E8F0;background:#F1F5F9;aspect-ratio:16/9;">
+        <img src="${escapeHtml(firstImg)}" alt="Thumbnail ${title}" style="width:100%;height:100%;object-fit:cover;display:block;">
+        ${
+          images.length > 1
+            ? `<span style="position:absolute;bottom:10px;right:10px;background:rgba(15,23,42,0.86);color:#FFFFFF;font-family:var(--font-mono);font-size:12px;font-weight:700;padding:4px 10px;border-radius:9999px;">+${images.length - 1} gambar</span>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
   return `
-    <div style="border-radius:14px;background:#0D0D0E;border:1px solid #27272A;padding:14px 16px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;color:#E4E4E7;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:11px;">
+    <div style="border-radius:14px;background:#0D0D0E;border:1px solid #27272A;padding:16px 18px;min-height:138px;display:flex;flex-direction:column;justify-content:space-between;color:#E4E4E7;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:12px;">
         <span style="color:#FFFFFF;font-weight:700;">${cat}</span>
         <span style="color:#A1A1AA;letter-spacing:0.05em;">ESCROW VERIFIED</span>
       </div>
-      <div style="font-family:var(--font-mono);font-size:11.5px;color:#A1A1AA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+      <div style="font-family:var(--font-mono);font-size:12.5px;color:#A1A1AA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
         // ${title}
       </div>
     </div>
@@ -587,11 +624,11 @@ export function renderPublicFooter() {
               ${BRAND_LOGO_HTML}
               <span>revio</span>
             </a>
-            <p style="font-size:13px;color:#A1A1AA;line-height:1.6;">
+            <p style="font-size:14px;color:#A1A1AA;line-height:1.6;">
               Infrastruktur code review asinkron berbasis escrow dan portofolio talenta teknis terverifikasi.
             </p>
-            <p style="font-family:var(--font-mono);font-size:11px;color:#71717A;">
-              Komisi platform 2,5% &middot; Auto-release SLA 15 hari
+            <p style="font-family:var(--font-mono);font-size:12.5px;color:#A1A1AA;">
+              Komisi platform 2,5% &middot; Auto-release SLA 7 hari
             </p>
           </div>
 
@@ -646,10 +683,14 @@ export async function renderWorkspaceChrome({ userProfile, navItems = [], active
   const navButtonsHtml = navItems
     .map((item) => {
       const active = item.id === activeSection;
+      const badgeHtml = item.badge
+        ? `<span style="padding:2px 8px;border-radius:9999px;font-size:12px;font-weight:700;background:${active ? "#FFFFFF" : "#FFF1F2"};color:${active ? "#0D0D0E" : "#BE123C"};">${escapeHtml(String(item.badge))}</span>`
+        : "";
       return `
         <button type="button" data-ws-nav="${escapeHtml(item.id)}"
-          style="width:100%;text-align:left;padding:10px 14px;border-radius:12px;font-size:13.5px;font-weight:${active ? "700" : "600"};background:${active ? "#0D0D0E" : "transparent"};color:${active ? "#FFFFFF" : "#334155"};transition:background 0.15s ease, color 0.15s ease;">
-          ${escapeHtml(item.label)}
+          style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:12px 15px;border-radius:12px;font-size:15px;font-weight:${active ? "700" : "600"};background:${active ? "#0D0D0E" : "transparent"};color:${active ? "#FFFFFF" : "#334155"};transition:background 0.15s ease, color 0.15s ease;">
+          <span>${escapeHtml(item.label)}</span>
+          ${badgeHtml}
         </button>
       `;
     })
@@ -657,7 +698,7 @@ export async function renderWorkspaceChrome({ userProfile, navItems = [], active
 
   if (sidebar) {
     sidebar.innerHTML = `
-      <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:20px 16px;">
+      <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:22px 16px;">
         <div class="space-y-6">
           <div style="padding:4px 8px;">
             <a href="index.html" class="rv-brand-mark">
@@ -666,20 +707,20 @@ export async function renderWorkspaceChrome({ userProfile, navItems = [], active
             </a>
           </div>
 
-          <div style="padding:12px 14px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0;" class="space-y-1">
-            <span style="display:inline-block;font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:#18181B;text-transform:uppercase;">${escapeHtml(role)}</span>
-            <p class="font-heading font-extrabold text-sm text-[#0F172A] truncate">${escapeHtml(name)}</p>
-            <p class="text-xs text-slate-500 truncate">${escapeHtml(email)}</p>
+          <div style="padding:14px 16px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0;" class="space-y-1">
+            <span style="display:inline-block;font-family:var(--font-mono);font-size:12px;font-weight:700;color:#2563EB;text-transform:uppercase;">${escapeHtml(role)}</span>
+            <p class="font-heading font-extrabold text-base text-[#0F172A] truncate">${escapeHtml(name)}</p>
+            <p class="text-sm text-slate-600 truncate">${escapeHtml(email)}</p>
           </div>
 
-          <nav aria-label="Menu workspace" style="display:flex;flex-direction:column;gap:4px;">
+          <nav aria-label="Menu workspace" style="display:flex;flex-direction:column;gap:6px;">
             ${navButtonsHtml}
           </nav>
         </div>
 
-        <div style="padding-top:16px;border-top:1px solid #E2E8F0;display:flex;flex-direction:column;gap:8px;">
-          <a href="browse.html" class="rv-btn rv-btn-light rv-btn-sm w-full">Showcase Publik</a>
-          <button type="button" data-ws-logout class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Keluar Akun</button>
+        <div style="padding-top:16px;border-top:1px solid #E2E8F0;display:flex;flex-direction:column;gap:10px;">
+          <a href="browse.html" class="rv-btn rv-btn-light w-full" style="font-size:14.5px;">Showcase Publik</a>
+          <button type="button" data-ws-logout class="rv-btn rv-btn-obsidian w-full" style="font-size:14.5px;">Keluar Akun</button>
         </div>
       </div>
     `;
@@ -690,14 +731,14 @@ export async function renderWorkspaceChrome({ userProfile, navItems = [], active
       <div style="display:flex;align-items:center;gap:12px;">
         <button type="button" id="wsMobileDrawerBtn" class="lg:hidden rv-btn rv-btn-light rv-btn-sm" aria-label="Buka menu">&#9776;</button>
         <div>
-          <span class="text-xs font-bold text-slate-500">Workspace ${escapeHtml(role)}</span>
-          <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(activeItem.label)}</h2>
+          <span style="display:block;font-size:13px;font-weight:700;color:#475569;">Workspace ${escapeHtml(role)}</span>
+          <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">${escapeHtml(activeItem.label)}</h2>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
+      <div style="display:flex;align-items:center;gap:10px;">
         ${notifBellButtonHtml("ws")}
-        <a href="index.html" class="rv-btn rv-btn-light rv-btn-sm">Beranda</a>
-        <button type="button" data-ws-logout class="rv-btn rv-btn-obsidian rv-btn-sm">Keluar</button>
+        <a href="index.html" class="rv-btn rv-btn-light rv-btn-sm" style="font-size:14px;">Beranda</a>
+        <button type="button" data-ws-logout class="rv-btn rv-btn-obsidian rv-btn-sm" style="font-size:14px;">Keluar</button>
       </div>
     `;
   }

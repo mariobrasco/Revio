@@ -11,6 +11,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/app.css">
+    <style>
+body {font-size:1rem;line-height:1.55}
+body :is(.text-xs, .rv-chip, .rv-badge, small, th) {font-size:.9375rem!important;line-height:1.45!important}
+body :is(.text-sm,.rv-label,.rv-body-text,.rv-btn,.rv-input,.rv-textarea,select,td,[data-ws-nav]) {font-size:1rem!important;line-height:1.5!important}
+body .rv-card-title {font-size:1.25rem;line-height:1.35}
+.rv-ws-shell main {min-width:0}
+.rv-ws-shell :is(p,h1,h2,h3,td) {overflow-wrap:anywhere}
+@media(max-width:680px){
+  .rv-ws-shell .rv-light-card,.rv-ws-shell .rv-form-card {min-width:0;overflow-x:auto}
+  .rv-ws-shell button {white-space:normal;min-height:44px}
+  #workspaceTopbar {height:auto;min-height:4rem;flex-wrap:wrap;padding-block:.6rem}
+}
+</style>
 </head>
 <body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen">
     <div id="firebaseSetupBanner"></div>
@@ -40,6 +53,7 @@
     </div>
 
     <script type="module">
+        import { autoReleaseExpiredValidations } from "./js/services.js";
         import {
             collection,
             doc,
@@ -47,15 +61,13 @@
             updateDoc,
             query,
             where,
-            increment,
+            increment, runTransaction,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import {
             db,
             watchAuthProfile,
             isFirebaseConfigured,
-            recordTransaction,
-            sendNotification,
             mapFirebaseError
         } from "./js/firebase.js";
         import {
@@ -98,6 +110,7 @@
         consumeFlashToast();
 
         async function loadAdminData() {
+            await autoReleaseExpiredValidations("Admin").catch(err => console.warn("SLA",err.message));
             const [projSnap, usersSnap, txSnap] = await Promise.all([
                 getDocs(collection(db, "projects")),
                 getDocs(collection(db, "users")),
@@ -223,13 +236,13 @@
                 return;
             }
 
-            // 2. Monitor Escrow & SLA 15 Hari
+            // 2. Monitor Escrow & SLA 7 Hari
             if (activeSection === "escrow") {
                 body.innerHTML = `
                     <div class="space-y-6" data-enter>
                         <div>
-                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Monitor Escrow &amp; SLA 15 Hari</h1>
-                            <p class="mt-1 text-sm text-slate-600">Pantau status penguncian dana, potongan komisi 2,5%, dan jalankan auto-release SLA.</p>
+                            <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Monitor Escrow &amp; SLA 7 Hari</h1>
+                            <p class="mt-1 text-sm text-slate-600">Pantau status penguncian dana, potongan komisi 2,5%, dan pantau pencairan terjadwal.</p>
                         </div>
 
                         ${kpiHeaderHtml}
@@ -266,7 +279,7 @@
                                             </div>
                                             ${
                                                 p.project_status === "Pending Validation" && p.bounty_status !== "Disputed"
-                                                    ? `<button type="button" data-admin-autorelease="${p.id}" class="rv-btn rv-btn-cobalt rv-btn-sm">Auto-Release SLA</button>`
+                                                    ? `<span>Menunggu validasi atau pemeriksaan server</span>`
                                                     : ""
                                             }
                                         </div>
@@ -278,43 +291,6 @@
                     </div>
                 `;
 
-                document.querySelectorAll("[data-admin-autorelease]").forEach((btn) => {
-                    btn.addEventListener("click", async () => {
-                        const pid = btn.getAttribute("data-admin-autorelease");
-                        const p = allProjects.find((x) => x.id === pid);
-                        if (!p || !confirm(`Jalankan auto-release SLA untuk proyek "${p.title}"?`)) return;
-
-                        const net = netBountyAmount(p.bounty_amount);
-                        await updateDoc(doc(db, "projects", p.id), {
-                            project_status: "Completed",
-                            bounty_status: "Released",
-                            completed_at: serverTimestamp()
-                        });
-                        if (p.approved_expert_id) {
-                            await updateDoc(doc(db, "users", p.approved_expert_id), {
-                                balance: increment(net),
-                                reputation_score: increment(10)
-                            });
-                            await recordTransaction({
-                                userId: p.approved_expert_id,
-                                userName: p.approved_expert_name || "Expert Revio",
-                                transactionType: "Pencairan Bounty",
-                                amount: net,
-                                paymentMethod: "Auto-Release SLA 15 Hari",
-                                transactionStatus: "Success",
-                                projectId: p.id,
-                                projectTitle: p.title
-                            });
-                            await sendNotification({
-                                userId: p.approved_expert_id,
-                                title: "Auto-Release SLA Berhasil",
-                                message: `Bounty proyek "${p.title}" sebesar ${formatRupiah(net)} telah otomatis dilepaskan ke saldo Anda.`
-                            });
-                        }
-                        showToast(`Auto-release selesai. Dana ${formatRupiah(net)} diteruskan ke Expert.`);
-                        await reloadAll("escrow");
-                    });
-                });
                 return;
             }
 
@@ -486,7 +462,7 @@
                                             }
                                             <button type="button" data-set-status="${u.id}:Deleted" class="px-3 py-1.5 rounded-full border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50">Hapus</button>
                                            </div>`
-                                        : `<p class="text-[11px] text-slate-400 pt-2 border-t border-slate-100">${isSelfAdmin ? "Akun Admin Aktif Saat Ini" : "Akun telah dihapus permanen (SM-06)"}</p>`
+                                        : `<p class="text-xs text-slate-400 pt-2 border-t border-slate-100">${isSelfAdmin ? "Akun Admin Aktif Saat Ini" : "Akun telah dihapus permanen (SM-06)"}</p>`
                                 }
                             </article>
                         `;
@@ -581,116 +557,54 @@
                 </div>
             `;
 
-            document.getElementById("resolveForExpertBtn").addEventListener("click", async () => {
+            async function resolve(release) {
                 const note = document.getElementById("adminResolutionNote").value.trim();
-                if (!note) {
-                    showToast("Isi catatan keputusan audit terlebih dahulu.", "err");
-                    return;
-                }
-                if (!confirm("Tetapkan keputusan untuk Expert dan cairkan 97,5% dana escrow?")) return;
-
-                await updateDoc(doc(db, "projects", p.id), {
-                    project_status: "Completed",
-                    bounty_status: "Released",
-                    dispute_resolved_by: currentProfile.id,
-                    dispute_resolution: "Released to Expert",
-                    resolution_note: note,
-                    resolved_at: serverTimestamp(),
-                    completed_at: serverTimestamp()
-                });
-                if (rev) {
-                    await updateDoc(doc(db, "review_results", rev.id), {
-                        review_status: "Validated",
-                        validated_at: serverTimestamp()
+                if (!note) return showToast("Catatan keputusan wajib diisi.", "err");
+                if (!confirm(release ? "Cairkan dana bersih kepada Expert?" : "Kembalikan seluruh bounty kepada Developer?")) return;
+                try {
+                    await runTransaction(db, async tx => {
+                        const ref = doc(db,"projects",p.id);
+                        const data = (await tx.get(ref)).data();
+                        if (data?.bounty_status !== "Disputed" || data.bounty_amount !== p.bounty_amount)
+                            throw new Error("Status sengketa sudah berubah. Muat ulang halaman.");
+                        const expert = data.expert_id || data.approved_expert_id;
+                        const uid = release ? expert : data.developer_id;
+                        const fee = release ? platformFeeAmount(data.bounty_amount) : 0;
+                        const amount = Number(data.bounty_amount) - fee;
+                        if (!uid || !Number.isSafeInteger(amount) || amount <= 0) throw new Error("Data penerima atau nominal tidak valid.");
+                        const stamp = serverTimestamp();
+                        tx.update(ref,{
+                            project_status:release ? "Completed" : "Refunded",
+                            bounty_status:release ? "Released" : "Refunded",
+                            commission_amount:fee, resolution_note:note,
+                            resolution_decision:release ? "Release" : "Refund",
+                            dispute_resolution:release ? "Released to Expert" : "Refunded to Developer",
+                            resolved_by:currentProfile.id,dispute_resolved_by:currentProfile.id,
+                            resolved_date:stamp,resolved_at:stamp,completed_at:stamp,
+                            ...(release ? {released_date:stamp} : {refunded_at:stamp})
+                        });
+                        if (rev) tx.update(doc(db,"review_results",rev.id),{review_status:"Closed"});
+                        tx.update(doc(db,"users",uid),{balance:increment(amount)});
+                        tx.set(doc(db,"transactions","dispute_"+p.id),{
+                            user_id:uid,user_name:release ? (data.expert_name || "Expert") : (data.developer_name || "Developer"),
+                            project_id:p.id,transaction_type:release ? "Pencairan Bounty" : "Refund Bounty",
+                            transaction_status:"Success",amount,commission_amount:fee,created_at:stamp,payment_method:"Mediasi Admin"
+                        });
+                        for (const id of [expert,data.developer_id].filter(Boolean)) {
+                            tx.set(doc(collection(db,"notifications")),{
+                                user_id:id,recipient_id:id,title:"Keputusan sengketa",
+                                body:data.title+" — "+(release ? "Dana dicairkan ke Expert." : "Dana dikembalikan ke Developer."),
+                                is_read:false,created_at:stamp
+                            });
+                        }
                     });
-                }
-                if (p.approved_expert_id) {
-                    await updateDoc(doc(db, "users", p.approved_expert_id), {
-                        balance: increment(net),
-                        reputation_score: increment(10)
-                    });
-                    await recordTransaction({
-                        userId: p.approved_expert_id,
-                        userName: p.approved_expert_name || "Expert Revio",
-                        transactionType: "Pencairan Bounty",
-                        amount: net,
-                        paymentMethod: "Resolusi Sengketa Admin",
-                        transactionStatus: "Success",
-                        projectId: p.id,
-                        projectTitle: p.title,
-                        note
-                    });
-                    await sendNotification({
-                        userId: p.approved_expert_id,
-                        title: "Sengketa Dimenangkan untuk Expert",
-                        message: `Admin mencairkan ${formatRupiah(net)} untuk proyek "${p.title}". Catatan: ${note}`
-                    });
-                }
-                await sendNotification({
-                    userId: p.developer_id,
-                    title: "Keputusan Sengketa Admin",
-                    message: `Sengketa proyek "${p.title}" diputuskan untuk Expert. Catatan Admin: ${note}`
-                });
-
-                closeModal("modalDisputeEvidence");
-                showToast(`Sengketa diputuskan untuk Expert. Dana ${formatRupiah(net)} dicairkan.`);
-                await reloadAll("disputes");
-            });
-
-            document.getElementById("resolveForDevBtn").addEventListener("click", async () => {
-                const note = document.getElementById("adminResolutionNote").value.trim();
-                if (!note) {
-                    showToast("Isi catatan keputusan audit terlebih dahulu.", "err");
-                    return;
-                }
-                if (!confirm("Tetapkan pengembalian dana penuh (refund) kepada Developer?")) return;
-
-                const refundAmount = Number(p.bounty_amount || 0);
-                await updateDoc(doc(db, "projects", p.id), {
-                    project_status: "Cancelled",
-                    bounty_status: "Refunded",
-                    dispute_resolved_by: currentProfile.id,
-                    dispute_resolution: "Refunded to Developer",
-                    resolution_note: note,
-                    resolved_at: serverTimestamp(),
-                    completed_at: serverTimestamp()
-                });
-                if (rev) {
-                    await updateDoc(doc(db, "review_results", rev.id), {
-                        review_status: "Rejected"
-                    });
-                }
-                await updateDoc(doc(db, "users", p.developer_id), {
-                    balance: increment(refundAmount)
-                });
-                await recordTransaction({
-                    userId: p.developer_id,
-                    userName: p.developer_name || "Developer Revio",
-                    transactionType: "Refund Bounty",
-                    amount: refundAmount,
-                    paymentMethod: "Resolusi Sengketa Admin",
-                    transactionStatus: "Refunded",
-                    projectId: p.id,
-                    projectTitle: p.title,
-                    note
-                });
-                await sendNotification({
-                    userId: p.developer_id,
-                    title: "Sengketa Dimenangkan — Dana Dikembalikan",
-                    message: `Admin mengembalikan dana ${formatRupiah(refundAmount)} untuk proyek "${p.title}" ke saldo Anda. Catatan: ${note}`
-                });
-                if (p.approved_expert_id) {
-                    await sendNotification({
-                        userId: p.approved_expert_id,
-                        title: "Keputusan Sengketa Admin",
-                        message: `Sengketa proyek "${p.title}" diputuskan untuk Developer (Refund). Catatan Admin: ${note}`
-                    });
-                }
-
-                closeModal("modalDisputeEvidence");
-                showToast(`Sengketa diputuskan untuk Developer. Dana ${formatRupiah(refundAmount)} dikembalikan.`);
-                await reloadAll("disputes");
-            });
+                    closeModal("modalDisputeEvidence");
+                    showToast("Keputusan dan transaksi berhasil disimpan.");
+                    await reloadAll("disputes");
+                } catch(error) { showToast(error.message,"err"); }
+            }
+            document.getElementById("resolveForExpertBtn").onclick = () => resolve(true);
+            document.getElementById("resolveForDevBtn").onclick = () => resolve(false);
         }
 
         watchAuthProfile(async (_fbUser, profile, err) => {

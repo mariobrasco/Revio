@@ -12,6 +12,14 @@ export const SKILLS = [
 
 export const PLATFORM_COMMISSION_RATE = 0.025; // 2.5%
 
+export const BOUNTY_ESTIMATE_PRESETS = [
+  { amount: 75000, label: "Rp 75 rb", scope: "Audit UI / Bug Ringan" },
+  { amount: 150000, label: "Rp 150 rb", scope: "Audit Komponen / Query" },
+  { amount: 300000, label: "Rp 300 rb", scope: "Audit API & Keamanan" },
+  { amount: 600000, label: "Rp 600 rb", scope: "Audit Modul Full-Stack" },
+  { amount: 1000000, label: "Rp 1 jt", scope: "Audit Arsitektur Kompleks" }
+];
+
 export const PAYMENT_METHODS = [
   "Virtual Account BCA / Mandiri",
   "QRIS Instan",
@@ -88,6 +96,37 @@ export function toDate(ts) {
 
 export const AUDIT_DEADLINE_DAYS = 7;
 export const AUDIT_DEADLINE_MS = 7 * 24 * 60 * 60 * 1000; // 604,800,000 ms
+export const VALIDATION_SLA_DAYS = 7;
+export const VALIDATION_SLA_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari batas validasi sebelum auto-release
+
+export function getValidationDeadlineMs(submittedAt) {
+  const startMs = toMillis(submittedAt);
+  if (!startMs) return 0;
+  return startMs + VALIDATION_SLA_MS;
+}
+
+export function isValidationSlaExpired(project, review = null) {
+  if (!project) return false;
+  if (String(project.project_status || "") !== "Pending Validation") return false;
+  if (String(project.bounty_status || "") === "Disputed" || String(project.bounty_status || "") === "Released" || String(project.bounty_status || "") === "Refunded") {
+    return false;
+  }
+  let deadlineMs = toMillis(project.validation_deadline);
+  if (!deadlineMs) {
+    const submitted = project.review_submitted_at || review?.submit_date || review?.updated_at;
+    deadlineMs = getValidationDeadlineMs(submitted);
+  }
+  if (!deadlineMs) return false;
+  return Date.now() > deadlineMs;
+}
+
+export function canCancelProject(project) {
+  if (!project) return false;
+  if (project.bounty_status !== "Locked") return false;
+  if (project.project_status === "Open" && !project.expert_id && !project.approved_expert_id) return true;
+  if (project.project_status === "In Review" && isAuditDeadlineExpired(project)) return true;
+  return false;
+}
 
 export function getAuditDeadlineMs(acceptedAt) {
   const startMs = toMillis(acceptedAt);
@@ -153,7 +192,7 @@ export function remainingDays(ts) {
   return Math.ceil((ms - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
-export function depthScore(review) {
+export function depthScore(review, developerRating = null) {
   if (!review) return 0;
   const fields = [
     review.annotation,
@@ -163,7 +202,16 @@ export function depthScore(review) {
   ];
   const filledCount = fields.filter((v) => String(v || "").trim().length > 0).length;
   const totalChars = fields.map((v) => String(v || "").trim()).join("").length;
-  return Math.min(100, filledCount * 15 + Math.min(40, Math.round(totalChars / 12)));
+
+  // Skor teknis kelengkapan audit (maks 60 jika memakai rating ulasan, atau 100 jika belum ada rating)
+  const techScore100 = Math.min(100, filledCount * 15 + Math.min(40, Math.round(totalChars / 12)));
+  const ratingVal = Number(developerRating ?? review.developer_rating ?? 0);
+  if (ratingVal >= 1 && ratingVal <= 5) {
+    const techComponent = Math.round(techScore100 * 0.6); // 60% kualitas kelengkapan laporan audit
+    const ratingComponent = Math.round((ratingVal / 5) * 40); // 40% ulasan bintang Developer
+    return Math.min(100, techComponent + ratingComponent);
+  }
+  return techScore100;
 }
 
 export function checkProjectSource(secrets) {

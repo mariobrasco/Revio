@@ -1,30 +1,792 @@
 <!DOCTYPE html>
 <html lang="id" data-type="software">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="page-type" content="software">
     <meta name="site-kind" content="software">
+
     <title>Workspace Perusahaan &middot; Revio</title>
+
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap" rel="stylesheet">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Open+Sans:wght@400;500;600;700&family=Raleway:wght@700;800&display=swap"
+        rel="stylesheet">
+
     <link rel="stylesheet" href="css/app.css">
+
     <style>
-        .hidden { display: none !important; }
-    </style>
+    /* =========================================
+       MONOCHROME DESIGN SYSTEM
+    ========================================= */
+
+    :root {
+        --mono-black: #0D0D0D;
+        --mono-dark: #171717;
+        --mono-primary: #1A1A1A;
+        --mono-secondary: #525252;
+        --mono-muted: #737373;
+        --mono-border: #E5E5E5;
+        --mono-background: #F6F6F6;
+        --mono-surface: #FFFFFF;
+        --mono-hover: #EFEFEF;
+        --mono-light: #FAFAFA;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    body {
+        font-family: "Open Sans", sans-serif;
+        font-size: 1.0625rem;
+        line-height: 1.55;
+        background: var(--mono-background) !important;
+        color: var(--mono-primary) !important;
+    }
+
+    /* Memastikan seluruh tampilan monokrom */
+
+    html {
+        filter: grayscale(100%);
+    }
+
+    .rv-ws-shell main {
+        min-width: 0;
+        container-type: inline-size;
+    }
+
+    .rv-ws-shell :is(p, h1, h2, h3, dd, dt, strong, span) {
+        overflow-wrap: anywhere;
+    }
+
+    /* =========================================
+       TYPOGRAPHY
+    ========================================= */
+
+    body :is(
+        .text-xs,
+        small,
+        .rv-chip,
+        .rv-badge,
+        [data-ws-nav],
+        .rv-btn,
+        #workspaceTopbar button
+    ) {
+        font-size: 1rem !important;
+        line-height: 1.5 !important;
+    }
+
+    #workspaceBody :is(
+        .text-sm,
+        input,
+        select,
+        .rv-btn
+    ) {
+        font-size: 1.0625rem !important;
+        line-height: 1.55 !important;
+    }
+
+    #workspaceBody :is(
+        h1,
+        h2,
+        dd,
+        .summary strong,
+        .summary p:nth-child(2)
+    ) {
+        font-family: "Raleway", sans-serif;
+        font-size: 1.375rem;
+        font-weight: 800;
+        line-height: 1.3;
+        letter-spacing: -0.025em;
+        color: var(--mono-black);
+    }
+
+    #workspaceBody h1 {
+        font-size: clamp(1.875rem, 2.7vw, 2.4rem);
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+        color: var(--mono-black);
+    }
+
+    #workspaceBody h2 {
+        font-size: 1.375rem;
+        font-weight: 800;
+        color: var(--mono-black);
+    }
+
+    #workspaceBody .text-slate-500,
+    #workspaceBody .text-slate-600,
+    #workspaceBody .text-slate-700 {
+        color: var(--mono-secondary) !important;
+    }
+
+    /* =========================================
+       SIDEBAR
+    ========================================= */
+
+    #workspaceSidebar {
+        background: var(--mono-surface);
+        border-right: 1px solid var(--mono-border);
+    }
+
+    #workspaceSidebar [data-ws-nav] {
+        font-size: 1rem !important;
+        font-weight: 600;
+        border-radius: 12px;
+        transition: all 0.2s ease;
+    }
+
+    #workspaceSidebar [data-ws-nav]:hover {
+        background: var(--mono-hover) !important;
+        color: var(--mono-black) !important;
+    }
+
+    #workspaceSidebar [data-ws-nav][aria-current="page"],
+    #workspaceSidebar [data-ws-nav][aria-pressed="true"] {
+        background: var(--mono-black) !important;
+        color: #FFFFFF !important;
+    }
+
+    #workspaceTopbar {
+        background: var(--mono-surface) !important;
+        border-bottom: 1px solid var(--mono-border);
+    }
+
+    /* =========================================
+       DASHBOARD SUMMARY
+    ========================================= */
+
+    .summary,
+    .talents {
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #workspaceBody :is(.rv-light-card, .tools) {
+        padding: 1.5rem;
+        background: var(--mono-surface);
+        border: 1px solid var(--mono-border);
+        border-radius: 1.25rem;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.025);
+        min-width: 0;
+    }
+
+    .summary > div {
+        min-height: 145px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .summary > div:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Kartu Expert terkurasi */
+
+    #workspaceBody .summary > div:first-child {
+        background: #0D0D0D !important;
+        color: #FFFFFF !important;
+        border: 1px solid #0D0D0D !important;
+    }
+
+    #workspaceBody .summary > div:first-child p {
+        color: #FFFFFF !important;
+    }
+
+    #workspaceBody .summary > div:first-child p:first-child {
+        color: #D4D4D4 !important;
+    }
+
+    /* Label statistik */
+
+    #workspaceBody .summary > div > p:first-child {
+        font-size: 1rem !important;
+        font-weight: 500;
+        line-height: 1.5;
+    }
+
+    /* Nilai statistik */
+
+    .summary strong,
+    .summary p:nth-child(2) {
+        display: block;
+        margin-top: 0.65rem;
+    }
+
+    #workspaceBody .summary > div:nth-child(-n+2) p:nth-child(2) {
+        font-family: "Raleway", sans-serif;
+        font-size: 2.25rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+    }
+
+    #workspaceBody .summary > div:nth-child(2) p:nth-child(2) {
+        color: var(--mono-black) !important;
+    }
+
+    #workspaceBody .summary > div:nth-child(3) p:nth-child(2),
+    #workspaceBody .summary > div:nth-child(4) strong {
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--mono-black) !important;
+    }
+
+    #workspaceBody .summary > div:nth-child(2) p:last-child {
+        margin-top: 0.5rem;
+        color: var(--mono-secondary) !important;
+        font-size: 0.9375rem !important;
+    }
+
+    /* =========================================
+       SEARCH AND SORT
+    ========================================= */
+
+    .tools {
+        background: #FFFFFF;
+    }
+
+    #talentSearchForm {
+        display: grid;
+        gap: 0.875rem;
+        grid-template-columns: 1fr auto auto;
+    }
+
+    #talentSearchForm :is(input, select, button) {
+        min-width: 0;
+        width: 100%;
+        min-height: 52px;
+        padding: 0.8rem 1rem;
+        border-radius: 0.875rem;
+        transition: all 0.2s ease;
+    }
+
+    #talentSearchForm input,
+    #talentSearchForm select {
+        background: var(--mono-light) !important;
+        border: 1px solid #D4D4D4 !important;
+        color: var(--mono-black) !important;
+        font-weight: 500;
+    }
+
+    #talentSearchForm input::placeholder {
+        color: var(--mono-muted);
+    }
+
+    #talentSearchForm input:hover,
+    #talentSearchForm select:hover {
+        border-color: #A3A3A3 !important;
+    }
+
+    #talentSearchForm input:focus,
+    #talentSearchForm select:focus {
+        background: #FFFFFF !important;
+        border-color: #0D0D0D !important;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.09);
+    }
+
+    #talentSearchForm button {
+        background: var(--mono-black) !important;
+        color: #FFFFFF !important;
+        border: 1px solid var(--mono-black) !important;
+        font-weight: 700;
+        padding-inline: 1.75rem;
+        cursor: pointer;
+    }
+
+    #talentSearchForm button:hover {
+        background: #303030 !important;
+        border-color: #303030 !important;
+    }
+
+    #workspaceBody :focus-visible {
+        outline: 3px solid #525252;
+        outline-offset: 3px;
+    }
+
+    /* =========================================
+       CATEGORY FILTER
+    ========================================= */
+
+    .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.625rem;
+        margin-top: 1.25rem;
+    }
+
+    .filters button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        background: #FFFFFF;
+        color: #404040;
+        border: 1px solid #D4D4D4;
+        border-radius: 999px;
+        padding: 0.65rem 1.1rem;
+        min-height: 46px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+            background-color 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease,
+            transform 0.2s ease;
+    }
+
+    .filters button:hover {
+        background: #F0F0F0;
+        border-color: #A3A3A3;
+        color: #0D0D0D;
+        transform: translateY(-1px);
+    }
+
+    /* Filter aktif */
+
+    .filters button[aria-pressed="true"] {
+        background: #0D0D0D !important;
+        color: #FFFFFF !important;
+        border-color: #0D0D0D !important;
+        font-weight: 700;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .filters button[aria-pressed="true"]::before {
+        content: "✓";
+        color: #FFFFFF;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .filters button[aria-pressed="true"]:hover {
+        background: #262626 !important;
+        border-color: #262626 !important;
+        color: #FFFFFF !important;
+    }
+
+    /* =========================================
+       EXPERT RESULT HEADER
+    ========================================= */
+
+    .results {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    #workspaceBody .results h2 {
+        font-size: 1.625rem;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        color: var(--mono-black);
+    }
+
+    .results span {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--mono-secondary);
+    }
+
+    /* =========================================
+       EXPERT CARDS
+    ========================================= */
+
+    #workspaceBody .talents article {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: #FFFFFF;
+        border: 1px solid #E5E5E5;
+        border-radius: 1.25rem;
+        padding: 1.5rem;
+        transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease,
+            border-color 0.25s ease;
+    }
+
+    #workspaceBody .talents article:hover {
+        transform: translateY(-4px);
+        border-color: #BDBDBD;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.065);
+    }
+
+    .identity {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.875rem;
+    }
+
+    .identity > div {
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+
+    #workspaceBody .identity h2 {
+        font-family: "Raleway", sans-serif;
+        font-size: 1.375rem;
+        font-weight: 800;
+        line-height: 1.35;
+        letter-spacing: -0.025em;
+        color: #0D0D0D;
+    }
+
+    #workspaceBody .identity p {
+        font-size: 1rem !important;
+        line-height: 1.6 !important;
+        color: #525252 !important;
+        margin-top: 0.35rem;
+    }
+
+    /* =========================================
+       REPUTATION BADGE
+    ========================================= */
+
+    .identity > span,
+    .identity .rv-chip,
+    .identity .rv-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #F0F0F0 !important;
+        color: #171717 !important;
+        border: 1px solid #D4D4D4 !important;
+        border-radius: 999px;
+        padding: 0.45rem 0.85rem;
+        font-size: 0.9375rem !important;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    /* =========================================
+       EXPERT SKILLS
+    ========================================= */
+
+    .skills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .skills span {
+        display: inline-flex;
+        align-items: center;
+        background: #F5F5F5 !important;
+        color: #262626 !important;
+        border: 1px solid #E5E5E5;
+        padding: 0.45rem 0.8rem;
+        border-radius: 0.625rem;
+        font-size: 0.9375rem !important;
+        font-weight: 600;
+    }
+
+    /* =========================================
+       EXPERT STATISTICS
+    ========================================= */
+
+    .talents dl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        background: #F7F7F7;
+        border: 1px solid #EEEEEE;
+        border-radius: 1rem;
+        padding: 1.1rem;
+        margin-top: 1.25rem;
+    }
+
+    .talents dl div {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
+    }
+
+    .talents dl div + div {
+        padding-left: 1rem;
+        border-left: 1px solid #D4D4D4;
+    }
+
+    #workspaceBody .talents dt {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        line-height: 1.5;
+        color: #525252 !important;
+    }
+
+    #workspaceBody .talents dd {
+        margin-top: 0.5rem;
+        font-family: "Raleway", sans-serif;
+        font-size: 1.875rem;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+        color: #0D0D0D;
+    }
+
+    /* =========================================
+       EXPERT BIOGRAPHY
+    ========================================= */
+
+    #workspaceBody .talents .line-clamp-2 {
+        font-size: 1rem !important;
+        line-height: 1.7 !important;
+        color: #525252 !important;
+        margin-top: 1rem;
+    }
+
+    /* =========================================
+       BUTTONS
+    ========================================= */
+
+    #workspaceBody .rv-btn-obsidian {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #0D0D0D !important;
+        color: #FFFFFF !important;
+        border: 1px solid #0D0D0D !important;
+        border-radius: 0.875rem;
+        font-weight: 700;
+        min-height: 50px;
+        padding: 0.8rem 1.25rem;
+        transition:
+            background-color 0.2s ease,
+            transform 0.2s ease;
+    }
+
+    #workspaceBody .rv-btn-obsidian:hover {
+        background: #303030 !important;
+        border-color: #303030 !important;
+        transform: translateY(-1px);
+    }
+
+    #workspaceBody .rv-btn-obsidian:active {
+        transform: translateY(0);
+    }
+
+    #workspaceBody .rv-btn-light {
+        background: #FFFFFF !important;
+        color: #0D0D0D !important;
+        border: 1px solid #D4D4D4 !important;
+        border-radius: 0.875rem;
+        padding: 0.8rem 1.25rem;
+        font-weight: 600;
+        transition: all 0.2s ease;
+    }
+
+    #workspaceBody .rv-btn-light:hover {
+        background: #F0F0F0 !important;
+        border-color: #A3A3A3 !important;
+    }
+
+    .talents a {
+        min-height: 50px;
+        text-decoration: none;
+    }
+
+    .talents article > div:last-child {
+        border-top: 1px solid #EAEAEA;
+        padding-top: 1.25rem;
+        margin-top: 1.25rem;
+    }
+
+    /* =========================================
+       RESPONSIVE DESKTOP
+    ========================================= */
+
+    @container (min-width: 950px) {
+        .summary {
+            grid-template-columns: 1fr 1.2fr 1.45fr 1fr;
+        }
+    }
+
+    @container (min-width: 1100px) {
+        .talents {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    /* =========================================
+       RESPONSIVE TABLET
+    ========================================= */
+
+    @container (max-width: 710px) {
+        .talents {
+            grid-template-columns: 1fr;
+        }
+
+        #talentSearchForm {
+            grid-template-columns: 1fr auto;
+        }
+
+        #talentSearchInput {
+            grid-column: 1 / -1;
+        }
+
+        .summary {
+            gap: 0.875rem;
+        }
+
+        .summary > div {
+            min-height: 130px;
+        }
+    }
+
+    /* =========================================
+       RESPONSIVE MOBILE
+    ========================================= */
+
+    @container (max-width: 490px) {
+        #workspaceBody :is(.rv-light-card, .tools) {
+            padding: 1rem;
+            border-radius: 1rem;
+        }
+
+        #workspaceBody .talents article {
+            padding: 1.125rem;
+        }
+
+        #talentSearchForm {
+            grid-template-columns: 1fr;
+        }
+
+        #talentSearchForm :is(input, select, button) {
+            min-height: 48px;
+        }
+
+        .summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .summary > div {
+            min-height: 120px;
+        }
+
+        #workspaceBody .summary > div > p:first-child {
+            font-size: 0.9375rem !important;
+        }
+
+        #workspaceBody .summary > div:nth-child(-n+2) p:nth-child(2) {
+            font-size: 1.75rem;
+        }
+
+        #workspaceBody .summary > div:nth-child(3) p:nth-child(2),
+        #workspaceBody .summary > div:nth-child(4) strong {
+            font-size: 1.125rem;
+        }
+
+        #workspaceBody .summary > div:nth-child(2) p:last-child {
+            font-size: 0.875rem !important;
+        }
+
+        .filters {
+            gap: 0.5rem;
+        }
+
+        .filters button {
+            font-size: 0.9375rem;
+            padding: 0.6rem 0.9rem;
+            min-height: 44px;
+        }
+
+        #workspaceBody .identity h2 {
+            font-size: 1.25rem;
+        }
+
+        #workspaceBody .results h2 {
+            font-size: 1.375rem;
+        }
+
+        .talents dl {
+            padding: 0.875rem;
+            gap: 0.75rem;
+        }
+
+        .talents dl div + div {
+            padding-left: 0.75rem;
+        }
+
+        #workspaceBody .talents dd {
+            font-size: 1.625rem;
+        }
+    }
+
+    @media (max-width: 680px) {
+        #workspaceTopbar {
+            height: auto;
+            min-height: 4rem;
+            flex-wrap: wrap;
+            padding-block: 0.6rem;
+        }
+    }
+
+    /* =========================================
+       REDUCED MOTION
+    ========================================= */
+
+    @media (prefers-reduced-motion: reduce) {
+        .summary > div,
+        .talents article,
+        .filters button,
+        .rv-btn {
+            transition: none !important;
+            transform: none !important;
+        }
+    }
+</style>
 </head>
+
 <body class="bg-[#F7F6F2] text-[#0F172A] min-h-screen">
+
     <div id="firebaseSetupBanner"></div>
 
     <div class="rv-ws-shell">
-        <aside id="workspaceSidebar" class="rv-ws-sidebar noprint"></aside>
+
+        <!-- Sidebar -->
+        <aside
+            id="workspaceSidebar"
+            class="rv-ws-sidebar noprint">
+        </aside>
 
         <div class="flex-1 min-w-0 flex flex-col">
-            <header id="workspaceTopbar" class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint"></header>
-            <main id="workspaceBody" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-                <div class="rv-light-card text-sm text-slate-500">Memuat ruang kerja Perusahaan…</div>
+
+            <!-- Topbar -->
+            <header
+                id="workspaceTopbar"
+                class="sticky top-0 z-30 bg-white border-b border-slate-200 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 noprint">
+            </header>
+
+            <!-- Main Content -->
+            <main
+                id="workspaceBody"
+                class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+                <div class="rv-light-card text-sm text-slate-500">
+                    Memuat ruang kerja Perusahaan…
+                </div>
+
             </main>
         </div>
     </div>
@@ -32,15 +794,58 @@
     <div id="workspaceDrawerHost"></div>
 
     <script type="module">
-        import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
-        import { db, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
-        import { renderWorkspaceChrome, statusChipHtml, consumeFlashToast, setFlashToast } from "./js/ui.js";
+
         import {
-            SKILLS, escapeHtml, formatDate, dashboardHrefForRole,
-            isCompanyRole, isSubscriptionActive, remainingDays, depthScore
+            collection,
+            getDocs,
+            query,
+            where
+        } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+        import {
+            db,
+            watchAuthProfile,
+            isFirebaseConfigured
+        } from "./js/firebase.js";
+
+        import {
+            renderWorkspaceChrome,
+            statusChipHtml,
+            consumeFlashToast,
+            setFlashToast
+        } from "./js/ui.js";
+
+        import {
+            SKILLS,
+            escapeHtml,
+            formatDate,
+            dashboardHrefForRole,
+            isCompanyRole,
+            isSubscriptionActive,
+            remainingDays,
+            depthScore
         } from "./js/domain.js";
 
-        const NAV_ITEMS = [{ id: "talents", label: "Direktori Talenta" }];
+
+        /* =========================================
+           SIDEBAR NAVIGATION
+        ========================================= */
+
+        const NAV_ITEMS = [
+            {
+                id: "talents",
+                label: "Direktori Talenta"
+            },
+            {
+                id: "subscription",
+                label: "Langganan"
+            }
+        ];
+
+
+        /* =========================================
+           STATE
+        ========================================= */
 
         let currentProfile = null;
         let skillFilter = "all";
@@ -50,232 +855,793 @@
 
         consumeFlashToast();
 
+
+        /* =========================================
+           FIREBASE CONFIGURATION
+        ========================================= */
+
         if (!isFirebaseConfigured()) {
             document.getElementById("firebaseSetupBanner").innerHTML = `
                 <div class="bg-[#FFFBEB] border-b border-amber-200 text-[#B45309] px-4 py-2.5 text-xs text-center noprint">
-                    <strong>Firebase belum dikonfigurasi:</strong> Buka <code>js/firebase-config.js</code> dan isi kredensial Web App Firebase Anda.
-                </div>`;
+                    <strong>Firebase belum dikonfigurasi:</strong>
+                    Buka <code>js/firebase-config.js</code>
+                    dan isi kredensial Web App Firebase Anda.
+                </div>
+            `;
         }
 
+
+        /* =========================================
+           LOAD EXPERT DATA
+        ========================================= */
+
         async function loadTalents() {
-            // Query asli (hanya role). Jika rules menolaknya, pakai query publik yang diizinkan rules.
+
             const loadUsers = async () => {
                 try {
-                    return await getDocs(query(collection(db, "users"), where("role", "==", "Expert")));
+                    return await getDocs(
+                        query(
+                            collection(db, "users"),
+                            where("role", "==", "Expert")
+                        )
+                    );
+
                 } catch (err) {
-                    if (err?.code !== "permission-denied") throw err;
-                    return await getDocs(query(
-                        collection(db, "users"),
-                        where("role", "==", "Expert"),
-                        where("account_status", "==", "Active"),
-                        where("portfolio_public", "==", true)
-                    ));
+
+                    if (err?.code !== "permission-denied") {
+                        throw err;
+                    }
+
+                    return await getDocs(
+                        query(
+                            collection(db, "users"),
+                            where("role", "==", "Expert"),
+                            where("account_status", "==", "Active"),
+                            where("portfolio_public", "==", true)
+                        )
+                    );
                 }
             };
+
             const [usersSnap, revSnap] = await Promise.all([
                 loadUsers(),
-                getDocs(query(collection(db, "review_results"), where("review_status", "==", "Validated")))
+
+                getDocs(
+                    query(
+                        collection(db, "review_results"),
+                        where("review_status", "==", "Validated")
+                    )
+                )
             ]);
 
             const agg = {};
+
             revSnap.docs.forEach((d) => {
+
                 const r = d.data();
-                const a = (agg[r.expert_id] ||= { count: 0, sum: 0 });
+
+                const a = (
+                    agg[r.expert_id] ||= {
+                        count: 0,
+                        sum: 0
+                    }
+                );
+
                 a.count += 1;
                 a.sum += depthScore(r);
             });
 
             expertsList = usersSnap.docs
+
                 .filter((d) => {
+
                     const u = d.data();
-                    return u.portfolio_public !== false && !["Inactive", "Deleted"].includes(u.account_status);
+
+                    return (
+                        u.portfolio_public !== false &&
+                        !["Inactive", "Deleted"].includes(
+                            u.account_status
+                        )
+                    );
                 })
+
                 .map((d) => {
-                const a = agg[d.id] || { count: 0, sum: 0 };
-                return {
-                    id: d.id,
-                    ...d.data(),
-                    review_count: a.count,
-                    avg_depth: a.count ? Math.round(a.sum / a.count) : 0
-                };
-            });
+
+                    const a = agg[d.id] || {
+                        count: 0,
+                        sum: 0
+                    };
+
+                    return {
+                        id: d.id,
+                        ...d.data(),
+                        review_count: a.count,
+                        avg_depth: a.count
+                            ? Math.round(a.sum / a.count)
+                            : 0
+                    };
+                });
         }
 
+
+        /* =========================================
+           RENDER SIDEBAR AND TOPBAR
+        ========================================= */
+
         async function renderChrome() {
+
             await renderWorkspaceChrome({
                 userProfile: currentProfile,
                 navItems: NAV_ITEMS,
                 activeSection: "talents",
-                onSelectSection: () => {}
+
+                onSelectSection: (id) => {
+
+                    if (id === "subscription") {
+                        location.assign("subscribe.html");
+                    }
+                }
             });
         }
 
+
+        /* =========================================
+           FILTER AND SEARCH
+        ========================================= */
+
         function filteredList() {
+
             const q = searchQuery.trim().toLowerCase();
+
             let list = [...expertsList];
+
+            // Filter kategori keahlian
             if (skillFilter !== "all") {
-                list = list.filter((e) => Array.isArray(e.skills) && e.skills.includes(skillFilter));
-            }
-            if (q) {
+
                 list = list.filter((e) =>
-                    String(e.name || "").toLowerCase().includes(q) ||
-                    String(e.portfolio_headline || "").toLowerCase().includes(q) ||
-                    String(e.portfolio_bio || "").toLowerCase().includes(q) ||
-                    (Array.isArray(e.skills) && e.skills.some((s) => s.toLowerCase().includes(q)))
+                    Array.isArray(e.skills) &&
+                    e.skills.includes(skillFilter)
                 );
             }
-            const key = { reputation: "reputation_score", audits: "review_count", depth: "avg_depth" }[sortBy];
-            list.sort((a, b) => Number(b[key] || 0) - Number(a[key] || 0));
+
+            // Pencarian Expert
+            if (q) {
+
+                list = list.filter((e) =>
+
+                    String(e.name || "")
+                        .toLowerCase()
+                        .includes(q) ||
+
+                    String(e.portfolio_headline || "")
+                        .toLowerCase()
+                        .includes(q) ||
+
+                    String(e.portfolio_bio || "")
+                        .toLowerCase()
+                        .includes(q) ||
+
+                    (
+                        Array.isArray(e.skills) &&
+                        e.skills.some((s) =>
+                            String(s).toLowerCase().includes(q)
+                        )
+                    )
+                );
+            }
+
+            // Pengurutan Expert
+            const key = {
+                reputation: "reputation_score",
+                audits: "review_count",
+                depth: "avg_depth"
+            }[sortBy];
+
+            list.sort((a, b) =>
+                Number(b[key] || 0) - Number(a[key] || 0)
+            );
+
             return list;
         }
 
+
+        /* =========================================
+           RENDER DASHBOARD PERUSAHAAN
+        ========================================= */
+
         function renderTalents() {
+
             const body = document.getElementById("workspaceBody");
+
             const list = filteredList();
-            const daysLeft = remainingDays(currentProfile.subscription_expiry);
-            const chip = (label, active, attr) =>
-                `<button type="button" ${attr} aria-pressed="${active}" class="px-3.5 py-2 rounded-full text-xs font-bold border transition-colors ${active ? "bg-[#0D0D0E] text-white border-[#0D0D0E]" : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"}">${escapeHtml(label)}</button>`;
 
-            body.innerHTML = `
-                <div class="space-y-6" data-enter>
-                    <div>
-                        <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">Direktori Talenta Terverifikasi</h1>
-                        <p class="mt-1 text-sm text-slate-600">Pilih talenta berdasarkan bukti review nyata, lalu hubungi mereka lewat kontak pribadi.</p>
-                    </div>
+            const daysLeft = remainingDays(
+                currentProfile.subscription_expiry
+            );
 
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Expert terkurasi</p>
-                            <p class="mt-1 font-heading font-extrabold text-xl tabular-nums">${expertsList.length}</p>
-                        </div>
-                        <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Sisa langganan</p>
-                            <p class="mt-1 font-heading font-extrabold text-xl tabular-nums" style="color:${daysLeft <= 7 ? "#B45309" : "#0F172A"};">${daysLeft} hari</p>
-                            <p class="text-xs text-slate-500 mt-0.5">Sampai ${escapeHtml(formatDate(currentProfile.subscription_expiry))}</p>
-                        </div>
-                        <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Organisasi</p>
-                            <p class="mt-1 font-heading font-extrabold text-sm truncate">${escapeHtml(currentProfile.company_name || currentProfile.name)}</p>
-                        </div>
-                        <div class="rv-light-card p-4">
-                            <p class="text-xs text-slate-500">Paket</p>
-                            <a href="subscribe.html" class="mt-1 inline-block font-heading font-extrabold text-sm underline">${daysLeft <= 7 ? "Perpanjang sekarang" : "Kelola langganan"}</a>
-                        </div>
-                    </div>
-
-                    <form id="talentSearchForm" class="flex flex-col sm:flex-row gap-3" role="search">
-                        <label for="talentSearchInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Cari talenta</label>
-                        <input id="talentSearchInput" value="${escapeHtml(searchQuery)}" placeholder="Cari nama, keahlian, atau bio…" class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                        <label for="talentSort" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Urutkan</label>
-                        <select id="talentSort" class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
-                            <option value="reputation" ${sortBy === "reputation" ? "selected" : ""}>Urut: Reputasi</option>
-                            <option value="audits" ${sortBy === "audits" ? "selected" : ""}>Urut: Jumlah audit</option>
-                            <option value="depth" ${sortBy === "depth" ? "selected" : ""}>Urut: Depth Score</option>
-                        </select>
-                        <button type="submit" class="rv-btn rv-btn-obsidian rv-btn-sm">Cari</button>
-                    </form>
-
-                    <div class="flex flex-wrap gap-2">
-                        ${chip("Semua Keahlian", skillFilter === "all", 'data-co-skill="all"')}
-                        ${SKILLS.map((sk) => chip(sk, skillFilter === sk, `data-co-skill="${escapeHtml(sk)}"`)).join("")}
-                    </div>
-
-                    ${list.length ? `
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                        ${list.map((ex) => {
-                            const skills = Array.isArray(ex.skills) ? ex.skills : [];
-                            return `
-                            <article class="rv-light-card flex flex-col justify-between space-y-4">
-                                <div class="space-y-3">
-                                    <div class="flex items-start justify-between gap-2">
-                                        <div>
-                                            <h2 class="font-heading font-extrabold text-base text-[#0F172A]">${escapeHtml(ex.name)}</h2>
-                                            <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(ex.portfolio_headline || "Code Reviewer Terverifikasi")}</p>
-                                        </div>
-                                        ${statusChipHtml(`Reputasi ${Number(ex.reputation_score || 0)}`, "amber")}
-                                    </div>
-                                    <div class="flex flex-wrap gap-1.5">
-                                        ${skills.map((s) => `<span class="text-xs font-semibold bg-[#EFECE6] px-2.5 py-1 rounded-full">${escapeHtml(s)}</span>`).join("")}
-                                    </div>
-                                    <dl class="flex gap-6 text-xs">
-                                        <div><dt class="text-slate-500">Audit tervalidasi</dt><dd class="font-heading font-extrabold text-base tabular-nums">${ex.review_count}</dd></div>
-                                        <div><dt class="text-slate-500">Rata-rata Depth Score</dt><dd class="font-heading font-extrabold text-base tabular-nums">${ex.review_count ? ex.avg_depth : "-"}</dd></div>
-                                    </dl>
-                                    <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">${escapeHtml(ex.portfolio_bio || "Portofolio audit kode tervalidasi tersedia untuk ditinjau.")}</p>
-                                </div>
-                                <div class="pt-3 border-t border-slate-100">
-                                    <a href="talent-detail.html?id=${encodeURIComponent(ex.id)}" class="rv-btn rv-btn-obsidian rv-btn-sm w-full">Lihat Detail</a>
-                                </div>
-                            </article>`;
-                        }).join("")}
-                    </div>` : `
-                    <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
-                        <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">Tidak ada kandidat yang sesuai filter</h2>
-                        <button type="button" id="resetTalentFilterBtn" class="rv-btn rv-btn-light rv-btn-sm">Reset filter</button>
-                    </div>`}
-                </div>
+            // Komponen filter kategori
+            const chip = (label, active, attr) => `
+                <button
+                    type="button"
+                    ${attr}
+                    aria-pressed="${active}">
+                    ${escapeHtml(label)}
+                </button>
             `;
 
-            document.getElementById("talentSearchForm").addEventListener("submit", (e) => {
-                e.preventDefault();
-                searchQuery = document.getElementById("talentSearchInput").value;
-                renderTalents();
-            });
-            document.getElementById("talentSort").addEventListener("change", (e) => {
-                sortBy = e.target.value;
-                searchQuery = document.getElementById("talentSearchInput").value;
-                renderTalents();
-            });
-            document.querySelectorAll("[data-co-skill]").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    skillFilter = btn.getAttribute("data-co-skill");
-                    searchQuery = document.getElementById("talentSearchInput").value;
+            body.innerHTML = `
+
+                <div class="space-y-6" data-enter>
+
+                    <!-- PAGE HEADER -->
+                    <div>
+                        <h1 class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0F172A]">
+                            Direktori Talenta Terverifikasi
+                        </h1>
+
+                        <p class="mt-1 text-sm text-slate-600">
+                            Pilih talenta berdasarkan bukti review nyata,
+                            lalu hubungi mereka lewat kontak pribadi.
+                        </p>
+                    </div>
+
+
+                    <!-- SUMMARY STATISTICS -->
+                    <div class="summary">
+
+                        <!-- Total Expert -->
+                        <div class="rv-light-card p-4">
+
+                            <p class="text-xs text-slate-500">
+                                Expert terkurasi
+                            </p>
+
+                            <p class="mt-1 font-heading font-extrabold text-xl tabular-nums">
+                                ${expertsList.length}
+                            </p>
+
+                        </div>
+
+
+                        <!-- Subscription -->
+                        <div class="rv-light-card p-4">
+
+                            <p class="text-xs text-slate-500">
+                                Sisa langganan
+                            </p>
+
+                            <p
+                                class="mt-1 font-heading font-extrabold text-xl tabular-nums"
+                                style="color:${daysLeft <= 7
+                                    ? "#B45309"
+                                    : "#0F172A"};">
+
+                                ${daysLeft} hari
+
+                            </p>
+
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                Sampai ${escapeHtml(
+                                    formatDate(
+                                        currentProfile.subscription_expiry
+                                    )
+                                )}
+                            </p>
+
+                        </div>
+
+
+                        <!-- Company Name -->
+                        <div class="rv-light-card p-4">
+
+                            <p class="text-xs text-slate-500">
+                                Organisasi
+                            </p>
+
+                            <p class="mt-1 font-heading font-extrabold company-name">
+                                ${escapeHtml(
+                                    currentProfile.company_name ||
+                                    currentProfile.name
+                                )}
+                            </p>
+
+                        </div>
+
+
+                        <!-- Subscription Package -->
+                        <div class="rv-light-card p-4">
+
+                            <p class="text-xs text-slate-500">
+                                Paket
+                            </p>
+
+                            <strong>
+                                Bulanan
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- SEARCH AND FILTER -->
+                    <section
+                        class="tools"
+                        aria-label="Pencarian dan filter">
+
+                        <form
+                            id="talentSearchForm"
+                            class="flex flex-col sm:flex-row gap-3"
+                            role="search">
+
+                            <label
+                                for="talentSearchInput"
+                                class="sr-only"
+                                style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+
+                                Cari talenta
+
+                            </label>
+
+                            <input
+                                id="talentSearchInput"
+                                type="text"
+                                value="${escapeHtml(searchQuery)}"
+                                placeholder="Cari nama, keahlian, atau bio…"
+                                class="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
+
+
+                            <label
+                                for="talentSort"
+                                class="sr-only"
+                                style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+
+                                Urutkan
+
+                            </label>
+
+
+                            <select
+                                id="talentSort"
+                                class="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#0D0D0E] focus:outline-none">
+
+                                <option
+                                    value="reputation"
+                                    ${sortBy === "reputation"
+                                        ? "selected"
+                                        : ""}>
+
+                                    Urut: Reputasi
+
+                                </option>
+
+                                <option
+                                    value="audits"
+                                    ${sortBy === "audits"
+                                        ? "selected"
+                                        : ""}>
+
+                                    Urut: Jumlah audit
+
+                                </option>
+
+                                <option
+                                    value="depth"
+                                    ${sortBy === "depth"
+                                        ? "selected"
+                                        : ""}>
+
+                                    Urut: Depth Score
+
+                                </option>
+
+                            </select>
+
+
+                            <button
+                                type="submit"
+                                class="rv-btn rv-btn-obsidian rv-btn-sm">
+
+                                Cari
+
+                            </button>
+
+                        </form>
+
+
+                        <!-- CATEGORY FILTER -->
+                        <div
+                            class="filters"
+                            role="group"
+                            aria-label="Keahlian">
+
+                            ${chip(
+                                "Semua Keahlian",
+                                skillFilter === "all",
+                                'data-co-skill="all"'
+                            )}
+
+                            ${SKILLS.map((sk) =>
+                                chip(
+                                    sk,
+                                    skillFilter === sk,
+                                    `data-co-skill="${escapeHtml(sk)}"`
+                                )
+                            ).join("")}
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- RESULT HEADER -->
+                    <div class="results">
+
+                        <h2>
+                            Daftar Expert
+                        </h2>
+
+                        <span role="status">
+                            ${list.length} dari ${expertsList.length} Expert
+                        </span>
+
+                    </div>
+
+
+                    <!-- EXPERT CARDS -->
+                    ${list.length ? `
+
+                        <div class="talents">
+
+                            ${list.map((ex) => {
+
+                                const skills = Array.isArray(ex.skills)
+                                    ? ex.skills
+                                    : [];
+
+                                return `
+
+                                    <article class="rv-light-card flex flex-col justify-between space-y-4">
+
+                                        <div class="space-y-3">
+
+                                            <!-- Expert Identity -->
+                                            <div class="identity">
+
+                                                <div>
+
+                                                    <h2 class="font-heading font-extrabold text-base text-[#0F172A]">
+
+                                                        ${escapeHtml(ex.name)}
+
+                                                    </h2>
+
+                                                    <p class="text-xs text-slate-600 mt-0.5">
+
+                                                        ${escapeHtml(
+                                                            ex.portfolio_headline ||
+                                                            "Code Reviewer Terverifikasi"
+                                                        )}
+
+                                                    </p>
+
+                                                </div>
+
+                                                ${statusChipHtml(
+                                                    `Reputasi ${Number(
+                                                        ex.reputation_score || 0
+                                                    )}`,
+                                                    "amber"
+                                                )}
+
+                                            </div>
+
+
+                                            <!-- Expert Skills -->
+                                            <div class="skills">
+
+                                                ${skills.map((s) => `
+
+                                                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full">
+
+                                                        ${escapeHtml(s)}
+
+                                                    </span>
+
+                                                `).join("")}
+
+                                            </div>
+
+
+                                            <!-- Expert Statistics -->
+                                            <dl class="flex gap-6 text-xs">
+
+                                                <div>
+
+                                                    <dt class="text-slate-500">
+                                                        Audit tervalidasi
+                                                    </dt>
+
+                                                    <dd class="font-heading font-extrabold text-base tabular-nums">
+
+                                                        ${ex.review_count}
+
+                                                    </dd>
+
+                                                </div>
+
+
+                                                <div>
+
+                                                    <dt class="text-slate-500">
+                                                        Rata-rata Depth Score
+                                                    </dt>
+
+                                                    <dd class="font-heading font-extrabold text-base tabular-nums">
+
+                                                        ${ex.review_count
+                                                            ? ex.avg_depth
+                                                            : "-"}
+
+                                                    </dd>
+
+                                                </div>
+
+                                            </dl>
+
+
+                                            <!-- Expert Biography -->
+                                            <p class="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+
+                                                ${escapeHtml(
+                                                    ex.portfolio_bio ||
+                                                    "Portofolio audit kode tervalidasi tersedia untuk ditinjau."
+                                                )}
+
+                                            </p>
+
+                                        </div>
+
+
+                                        <!-- Expert Detail Button -->
+                                        <div class="pt-3 border-t border-slate-100">
+
+                                            <a
+                                                href="talent-detail.html?id=${encodeURIComponent(ex.id)}"
+                                                class="rv-btn rv-btn-obsidian rv-btn-sm w-full">
+
+                                                Lihat Detail
+
+                                            </a>
+
+                                        </div>
+
+                                    </article>
+
+                                `;
+
+                            }).join("")}
+
+                        </div>
+
+                    ` : `
+
+                        <!-- EMPTY STATE -->
+                        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+
+                            <h2 class="font-heading font-extrabold text-lg text-[#0F172A]">
+
+                                Tidak ada kandidat yang sesuai filter
+
+                            </h2>
+
+                            <button
+                                type="button"
+                                id="resetTalentFilterBtn"
+                                class="rv-btn rv-btn-light rv-btn-sm">
+
+                                Reset filter
+
+                            </button>
+
+                        </div>
+
+                    `}
+
+                </div>
+
+            `;
+
+
+            /* =========================================
+               SEARCH EVENT
+            ========================================= */
+
+            document
+                .getElementById("talentSearchForm")
+                .addEventListener("submit", (e) => {
+
+                    e.preventDefault();
+
+                    searchQuery = document
+                        .getElementById("talentSearchInput")
+                        .value;
+
                     renderTalents();
                 });
-            });
-            document.getElementById("resetTalentFilterBtn")?.addEventListener("click", () => {
-                skillFilter = "all";
-                searchQuery = "";
-                renderTalents();
-            });
+
+
+            /* =========================================
+               SORT EVENT
+            ========================================= */
+
+            document
+                .getElementById("talentSort")
+                .addEventListener("change", (e) => {
+
+                    sortBy = e.target.value;
+
+                    searchQuery = document
+                        .getElementById("talentSearchInput")
+                        .value;
+
+                    renderTalents();
+                });
+
+
+            /* =========================================
+               CATEGORY FILTER EVENT
+            ========================================= */
+
+            document
+                .querySelectorAll("[data-co-skill]")
+                .forEach((btn) => {
+
+                    btn.addEventListener("click", () => {
+
+                        skillFilter = btn.getAttribute(
+                            "data-co-skill"
+                        );
+
+                        searchQuery = document
+                            .getElementById("talentSearchInput")
+                            .value;
+
+                        renderTalents();
+
+                        document
+                            .querySelector(
+                                '[data-co-skill][aria-pressed="true"]'
+                            )
+                            ?.focus({
+                                preventScroll: true
+                            });
+                    });
+                });
+
+
+            /* =========================================
+               RESET FILTER EVENT
+            ========================================= */
+
+            document
+                .getElementById("resetTalentFilterBtn")
+                ?.addEventListener("click", () => {
+
+                    skillFilter = "all";
+                    searchQuery = "";
+
+                    renderTalents();
+                });
         }
 
+
+        /* =========================================
+           AUTHENTICATION AND AUTHORIZATION
+        ========================================= */
+
         watchAuthProfile(async (_fbUser, profile) => {
+
+            // Firebase belum dikonfigurasi
             if (!isFirebaseConfigured()) {
-                document.getElementById("workspaceBody").innerHTML = `<div class="rv-light-card text-sm text-slate-600">Konfigurasikan <code>js/firebase-config.js</code> terlebih dahulu.</div>`;
+
+                document.getElementById("workspaceBody").innerHTML = `
+
+                    <div class="rv-light-card text-sm text-slate-600">
+
+                        Konfigurasikan
+                        <code>js/firebase-config.js</code>
+                        terlebih dahulu.
+
+                    </div>
+
+                `;
+
                 return;
             }
+
+
+            // Pengguna belum login
             if (!profile) {
-                setFlashToast("Silakan masuk terlebih dahulu sebagai Perusahaan.", "err");
-                window.location.href = "login.html";
-                return;
-            }
-            if (!isCompanyRole(profile.role)) {
-                window.location.href = dashboardHrefForRole(profile.role);
-                return;
-            }
-            // Gerbang langganan: tanpa langganan aktif, tidak ada akses ke workspace
-            if (!isSubscriptionActive(profile)) {
+
                 setFlashToast(
-                    profile.subscription_expiry
-                        ? "Langganan Anda sudah berakhir. Perpanjang untuk mengakses talenta."
-                        : "Berlangganan terlebih dahulu untuk mengakses direktori talenta.",
+                    "Silakan masuk terlebih dahulu sebagai Perusahaan.",
                     "err"
                 );
-                window.location.href = "subscribe.html";
+
+                window.location.href = "login.html";
+
                 return;
             }
+
+
+            // Validasi role Perusahaan
+            if (!isCompanyRole(profile.role)) {
+
+                window.location.href = dashboardHrefForRole(
+                    profile.role
+                );
+
+                return;
+            }
+
+
+            // Validasi status langganan
+            if (!isSubscriptionActive(profile)) {
+
+                setFlashToast(
+
+                    profile.subscription_expiry
+
+                        ? "Langganan Anda sudah berakhir. Perpanjang untuk mengakses talenta."
+
+                        : "Berlangganan terlebih dahulu untuk mengakses direktori talenta.",
+
+                    "err"
+                );
+
+                window.location.href = "subscribe.html";
+
+                return;
+            }
+
+
             currentProfile = profile;
+
+
+            /* =========================================
+               INITIALIZE WORKSPACE
+            ========================================= */
+
             try {
+
                 await loadTalents();
+
                 await renderChrome();
+
                 renderTalents();
+
             } catch (err) {
+
                 console.error(err);
-                document.getElementById("workspaceBody").innerHTML =
-                    `<div class="rv-form-card rv-body-text" style="color:#BE123C;">Gagal memuat data: ${escapeHtml(err.message)}</div>`;
+
+                document.getElementById("workspaceBody").innerHTML = `
+
+                    <div
+                        class="rv-form-card rv-body-text"
+                        style="color:#BE123C;">
+
+                        Gagal memuat data:
+                        ${escapeHtml(err.message)}
+
+                    </div>
+
+                `;
             }
         });
+
     </script>
+
 </body>
+
 </html>

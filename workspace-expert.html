@@ -16,8 +16,8 @@
         .rv-page-title { font-family: "Raleway", sans-serif; font-weight: 800; font-size: clamp(1.7rem, 2.5vw, 2.15rem); line-height: 1.2; color: #0F172A; }
         .rv-page-subtitle { font-size: 1rem; line-height: 1.6; color: #334155; }
         .rv-card-title { font-family: "Raleway", sans-serif; font-weight: 800; font-size: 1.18rem; line-height: 1.35; color: #0F172A; }
-        .rv-body-text { font-size: 0.975rem; line-height: 1.65; color: #334155; }
-        .rv-label { display: block; font-size: 0.95rem; font-weight: 700; color: #0F172A; margin-bottom: 0.45rem; }
+        .rv-body-text { font-size:1rem; line-height: 1.65; color: #334155; }
+        .rv-label { display: block; font-size:1rem; font-weight: 700; color: #0F172A; margin-bottom: 0.45rem; }
         .rv-input, .rv-select, .rv-textarea {
             width: 100%; min-height: 46px; padding: 0.7rem 0.95rem; font-size: 1rem; line-height: 1.5;
             color: #0F172A; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 10px;
@@ -31,9 +31,9 @@
             background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 1.35rem 1.45rem;
             display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem;
         }
-        .rv-kpi-label { font-size: 0.925rem; font-weight: 600; color: #475569; }
+        .rv-kpi-label { font-size:1rem; font-weight: 600; color: #475569; }
         .rv-kpi-value { font-family: "Raleway", sans-serif; font-weight: 800; font-size: 1.7rem; line-height: 1.2; color: #0F172A; font-variant-numeric: tabular-nums; }
-        .rv-kpi-foot { font-size: 0.875rem; font-weight: 600; color: #059669; }
+        .rv-kpi-foot { font-size:1rem; font-weight: 600; color: #059669; }
         .rv-form-center-wrap { width: 100%; max-width: 760px; margin-inline: auto; }
         .rv-form-center-header { text-align: center; max-width: 640px; margin-inline: auto; margin-bottom: 1.75rem; }
         .rv-form-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 1.85rem 2rem; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); }
@@ -62,6 +62,46 @@
         @media (max-width: 1120px) { .rv-dash-grid { grid-template-columns: 1fr; } }
         @media (max-width: 720px) { .rv-kpi-trio { grid-template-columns: 1fr; } .rv-form-card { padding: 1.35rem; } }
     </style>
+    <style>
+body {font-size:1rem;line-height:1.55}
+body :is(.text-xs, .rv-chip, .rv-badge, small, th) {font-size:.9375rem!important;line-height:1.45!important}
+body :is(.text-sm,.rv-label,.rv-body-text,.rv-btn,.rv-input,.rv-textarea,select,td,[data-ws-nav]) {font-size:1rem!important;line-height:1.5!important}
+body .rv-card-title {font-size:1.25rem;line-height:1.35}
+.rv-ws-shell main {min-width:0}
+.rv-ws-shell :is(p,h1,h2,h3,td) {overflow-wrap:anywhere}
+@media(max-width:680px){
+  .rv-ws-shell .rv-light-card,.rv-ws-shell .rv-form-card {min-width:0;overflow-x:auto}
+  .rv-ws-shell button {white-space:normal;min-height:44px}
+  #workspaceTopbar {height:auto;min-height:4rem;flex-wrap:wrap;padding-block:.6rem}
+}
+</style>
+<style>
+[data-project-card][hidden]{display:none!important}
+[data-project-card],.project-tools{container-type:inline-size;min-width:0}
+.project-tools{background:white;border:1px solid #dedede;border-radius:18px;padding:18px;display:grid;gap:14px;color:#171717}
+.project-search,.project-actions{display:grid;gap:10px}
+.project-search{grid-template-columns:minmax(150px,1fr) minmax(130px,auto) minmax(150px,auto) auto;align-items:center}
+.project-search select{width:100%;max-width:100%;cursor:pointer}
+.project-search select[data-category-select].is-active{background:#111;color:#fff;border-color:#111}
+.project-search select option{background:#fff;color:#171717}
+.project-tools :is(input,select,button){font:inherit;font-size:16px;border:1px solid #ccc;border-radius:11px;background:white;color:#171717;padding:10px 13px;min-width:0;min-height:44px}
+.project-tools button{font-weight:600;cursor:pointer}
+.project-pills{display:flex;flex-wrap:wrap;gap:8px}
+.project-pills button{border-radius:24px;font-size:15px}
+.project-tools button:hover{background:#eee}
+.project-tools button[aria-pressed=true],.project-search button{background:#111;color:white;border-color:#111}
+.project-tools :focus-visible{outline:2px solid #111;outline-offset:2px}
+.project-tools [role=status]{font-size:15px;color:#525252}
+.project-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:16px;border-top:1px solid #ddd}
+.project-actions>.rv-btn{width:100%;min-width:0;min-height:48px;white-space:normal;justify-content:center;text-align:center;height:auto;padding:10px;line-height:1.35!important}
+.project-actions>.rv-btn:last-child:nth-child(odd){grid-column:1/-1}
+.project-actions [data-cancel-project]{background:white!important;color:#191919!important;border:1px solid #757575}
+.project-actions [data-cancel-project]:hover{background:#eee!important}
+@container(max-width:790px){.project-search{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.project-search input{grid-column:1/-1}}
+@container(max-width:490px){.project-search{grid-template-columns:minmax(0,1fr) auto}.project-search select[aria-label="Urutan proyek"]{grid-column:1/-1}}
+@container(max-width:440px){.project-actions{grid-template-columns:1fr}}
+@container(max-width:350px){.project-search{grid-template-columns:minmax(0,1fr)}.project-search :is(input,select,button){width:100%}}
+</style>
 </head>
 <body class="bg-[#F7F6F2] text-[#0F172A] min-h-screen">
     <div id="firebaseSetupBanner"></div>
@@ -126,6 +166,7 @@
     </div>
 
     <script type="module">
+        import { autoReleaseExpiredValidations } from "./js/services.js";
         import {
             collection,
             doc,
@@ -136,7 +177,7 @@
             deleteDoc,
             query,
             where,
-            increment,
+            increment, runTransaction, Timestamp,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
         import {
@@ -147,7 +188,7 @@
         } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-storage.js";
         import { db, storage, watchAuthProfile, isFirebaseConfigured } from "./js/firebase.js";
         import {
-            renderWorkspaceChrome,
+            projectThumbnailHtml, renderWorkspaceChrome,
             createNotification,
             statusChipHtml,
             pipelineHtml,
@@ -186,7 +227,7 @@
         let activeSection = ["tasks", "showcase", "portfolio", "wallet"].includes(urlParams.get("section"))
             ? urlParams.get("section")
             : "tasks";
-        let skillFilter = "all";
+        
         let openProjects = [];
         let assignedProjects = [];
         let myClaims = [];
@@ -220,13 +261,14 @@
 
         async function loadExpertData() {
             await autoDisqualifyExpiredAudits().catch(() => {});
+            await autoReleaseExpiredValidations("Expert").catch(err => console.warn("SLA",err.message));
 
-            const [openSnap, assignedSnap1, assignedSnap2, reviewClaimsSnap, claimsSnap, reviewsSnap, txSnap] = await Promise.all([
+            const [openSnap, assignedSnap1, assignedSnap2, reviewClaimsSnap, reviewsSnap, txSnap] = await Promise.all([
                 getDocs(query(collection(db, "projects"), where("project_status", "==", "Open"))),
                 getDocs(query(collection(db, "projects"), where("approved_expert_id", "==", currentProfile.id))),
                 getDocs(query(collection(db, "projects"), where("expert_id", "==", currentProfile.id))),
                 getDocs(query(collection(db, "review_claims"), where("expert_id", "==", currentProfile.id))).catch(() => ({ docs: [] })),
-                getDocs(query(collection(db, "claims"), where("expert_id", "==", currentProfile.id))).catch(() => ({ docs: [] })),
+
                 getDocs(query(collection(db, "review_results"), where("expert_id", "==", currentProfile.id))),
                 getDocs(query(collection(db, "transactions"), where("user_id", "==", currentProfile.id)))
             ]);
@@ -245,12 +287,12 @@
 
             const assignedMap = new Map();
             [...assignedSnap1.docs, ...assignedSnap2.docs].forEach((d) => assignedMap.set(d.id, { id: d.id, ...d.data() }));
-            assignedProjects = Array.from(assignedMap.values()).sort(
+            assignedProjects = Array.from(assignedMap.values()).filter(p=>!p.deleted_at).sort(
                 (a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0)
             );
 
             const claimsMap = new Map();
-            [...claimsSnap.docs, ...reviewClaimsSnap.docs].forEach((d) => claimsMap.set(d.id, { id: d.id, ...d.data() }));
+            [...reviewClaimsSnap.docs].forEach((d) => claimsMap.set(d.id, { id: d.id, ...d.data() }));
             myClaims = Array.from(claimsMap.values()).sort(
                 (a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0)
             );
@@ -322,6 +364,84 @@
             }
         });
 
+        const filtersByView = new Map();
+        function mountProjectFilters(view, projects) {
+            const panel = document.getElementById("projectFilters");
+            const cards = [...document.querySelectorAll("[data-project-card]")];
+            if (!panel || !cards.length) return;
+            const state = filtersByView.get(view) || {text:"", category:"", status:"", order:view==="open"?"priority":"recent"};
+            filtersByView.set(view,state);
+            const categories = [...new Set([...SKILLS,...projects.map(p=>p.skill_category || "Software")])];
+            const choices = view === "open" ? [] : [
+                ["","Semua status"], ...(view==="dev"?[["Open","Terbuka"]]:[]),
+                ["In Review","Sedang dikerjakan"],["Pending Validation","Menunggu validasi"],
+                ["Completed","Selesai"],["Disputed","Sengketa"],["Refunded","Dikembalikan"]
+            ];
+            panel.className = "project-tools";
+            panel.innerHTML = `
+                <div class="project-search">
+                    <input type="search" aria-label="Cari proyek" placeholder="Cari proyek, nama, atau keahlian">
+                    <select aria-label="Urutan proyek">
+                        ${view==="open"?'<option value="priority">Prioritas premium</option>':""}<option value="recent">Terbaru</option><option value="old">Terlama</option>
+                        <option value="high">Bounty tertinggi</option><option value="low">Bounty terendah</option>
+                    </select>
+                    <select data-category-select aria-label="Kategori proyek">
+                        ${["",...categories].map(val=>`<option value="${escapeHtml(val)}">${escapeHtml(val||"Semua kategori")}</option>`).join("")}
+                    </select>
+                    <button type="button" data-reset title="Reset seluruh filter">Reset</button>
+                </div>
+                ${choices.length ? '<div class="project-pills" role="group" aria-label="Status proyek">'+choices.map(([val,name])=>`<button type="button" data-status="${val}">${name}</button>`).join("")+'</div>':""}
+                <div role="status"></div>`;
+            const input = panel.querySelector("input"), order = panel.querySelector('select[aria-label="Urutan proyek"]');
+            const category = panel.querySelector("[data-category-select]");
+            input.value = state.text;
+            order.value = state.order;
+            category.value = categories.includes(state.category) ? state.category : "";
+            const items = projects.map((p,i)=>({p,card:cards[i],index:i,
+                text:[p.title,p.description,p.skill_category,p.developer_name,p.expert_name,p.approved_expert_name].join(" ").toLowerCase()}));
+            const slot = document.createComment("project-list");
+            cards[0].before(slot);
+            function apply() {
+                state.text = input.value;
+                state.order = order.value;
+                state.category = category.value;
+                category.classList.toggle("is-active", Boolean(state.category));
+                const term = state.text.trim().toLowerCase();
+                let count = 0;
+                let cursor = slot;
+                const stamp = p=>p.created_at?.toMillis?.() || 0;
+                items.sort((a,b)=>{
+                    if(state.order==="priority") return a.index-b.index;
+                    const diff = b.p.bounty_amount-a.p.bounty_amount;
+                    const time = stamp(b.p)-stamp(a.p);
+                    return (state.order==="high"?diff:state.order==="low"?-diff:state.order==="old"?-time:time) || a.index-b.index;
+                });
+                for (const {p,card,text} of items) {
+                    const match = (!state.status || p.project_status===state.status) &&
+                        (!state.category || (p.skill_category||"Software")===state.category) && text.includes(term);
+                    card.hidden = !match;
+                    if(match) count++;
+                    if(cursor.nextElementSibling!==card) cursor.after(card);
+                    cursor=card;
+                }
+                panel.querySelectorAll("[data-status]").forEach(btn=>{
+                    btn.setAttribute("aria-pressed",String(btn.dataset.status===state.status));
+                });
+                panel.querySelector('[role="status"]').textContent=count ? `${count} dari ${items.length} proyek` : "Tidak ada proyek yang cocok. Coba reset filter.";
+            }
+            input.oninput = order.onchange = category.onchange = apply;
+            panel.onclick=e=>{
+                const b=e.target.closest("button");
+                if(!b) return;
+                if("reset" in b.dataset) {
+                    state.status = state.category = category.value = input.value = "";
+                    order.value=view==="open"?"priority":"recent";
+                } else if("status" in b.dataset) state.status=b.dataset.status;
+                else return;
+                apply();
+            };
+            apply();
+        }
         function renderCurrentSection() {
             const body = document.getElementById("workspaceBody");
             const availableBalance = Number(currentProfile.balance || 0);
@@ -336,11 +456,7 @@
                     myClaims.filter((c) => c.claim_status === "Disqualified").map((c) => c.project_id)
                 );
                 const baseList = openProjects.filter((p) => !blockedIds.has(p.id));
-                const filtered =
-                    skillFilter === "all"
-                        ? baseList
-                        : baseList.filter((p) => p.skill_category === skillFilter);
-
+                const filtered = baseList;
                 body.innerHTML = `
                     <div class="space-y-6" data-enter>
                         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -351,12 +467,7 @@
                             <button type="button" id="showcaseBackTasksBtn" class="rv-btn rv-btn-light">Tugas Saya (${assignedProjects.length})</button>
                         </div>
 
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" data-exp-skill="all" class="rv-btn ${skillFilter === "all" ? "rv-btn-obsidian" : "rv-btn-light"}">Semua Keahlian</button>
-                            ${SKILLS.map(
-                                (sk) => `<button type="button" data-exp-skill="${escapeHtml(sk)}" class="rv-btn ${skillFilter === sk ? "rv-btn-obsidian" : "rv-btn-light"}">${escapeHtml(sk)}</button>`
-                            ).join("")}
-                        </div>
+                        <div id="projectFilters"></div>
 
                         ${
                             filtered.length
@@ -366,24 +477,24 @@
                                             const existingClaim = myClaims.find((c) => c.project_id === p.id);
                                             const netPayout = netBountyAmount(p.bounty_amount);
                                             return `
-                                                <article class="rv-form-card flex flex-col justify-between space-y-4">
+                                                <article data-project-card class="rv-form-card flex flex-col justify-between space-y-4">
                                                     <div class="space-y-3">
                                                         <div class="flex flex-wrap items-center gap-2">
                                                             ${statusChipHtml(p.skill_category || "Software", "info")}
                                                             ${statusChipHtml("Escrow Locked", "emerald")}
                                                             ${isPremiumActive(p) ? statusChipHtml("Prioritas", "amber") : ""}
                                                         </div>
-                                                        <h2 class="rv-card-title">${escapeHtml(p.title)}</h2>
+                                                        ${projectThumbnailHtml(p)}<h2 class="rv-card-title">${escapeHtml(p.title)}</h2>
                                                         <p class="rv-body-text">Oleh <strong>${escapeHtml(p.developer_name || "Developer")}</strong> &middot; ${escapeHtml(formatDate(p.created_at))}</p>
                                                         <p class="rv-body-text line-clamp-3">${escapeHtml(p.description || "Audit arsitektur dan rekomendasi refactoring.")}</p>
                                                     </div>
 
                                                     <div class="pt-4 border-t border-slate-200 space-y-3">
                                                         <div style="display:flex;justify-content:space-between;align-items:baseline;">
-                                                            <span style="font-size:0.925rem;color:#475569;">Net Anda Terima (97,5%)</span>
+                                                            <span style="font-size:1rem;color:#475569;">Net Anda Terima (97,5%)</span>
                                                             <strong style="font-family:'Raleway',sans-serif;font-weight:800;font-size:1.3rem;color:#059669;">${formatRupiah(netPayout)}</strong>
                                                         </div>
-                                                        <div class="flex gap-2.5">
+                                                        <div class="project-actions">
                                                             ${
                                                                 existingClaim
                                                                     ? `<span class="rv-btn rv-btn-light flex-1" style="cursor:default;">Klaim Terkirim (${escapeHtml(existingClaim.claim_status)})</span>`
@@ -398,24 +509,15 @@
                                         .join("")}
                                   </div>`
                                 : `<div class="rv-form-card text-center space-y-3">
-                                    <h2 class="rv-card-title">Tidak ada proyek terbuka pada kategori ini</h2>
-                                    <button type="button" id="resetExpSkillBtn" class="rv-btn rv-btn-light">Tampilkan Semua Kategori</button>
+                                    <h2 class="rv-card-title">Belum ada proyek terbuka</h2>
+                                    
                                   </div>`
                         }
                     </div>
                 `;
 
                 document.getElementById("showcaseBackTasksBtn").addEventListener("click", () => reloadAll("tasks"));
-                document.querySelectorAll("[data-exp-skill]").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        skillFilter = btn.getAttribute("data-exp-skill");
-                        renderCurrentSection();
-                    });
-                });
-                document.getElementById("resetExpSkillBtn")?.addEventListener("click", () => {
-                    skillFilter = "all";
-                    renderCurrentSection();
-                });
+                mountProjectFilters("open",filtered);
                 document.querySelectorAll("[data-claim-project]").forEach((btn) => {
                     btn.addEventListener("click", () => openClaimModal(btn.getAttribute("data-claim-project")));
                 });
@@ -449,7 +551,7 @@
 
                             <label for="pdfPortfolioInput" class="rv-pdf-dropzone block">
                                 <strong style="display: block; font-size: 1.05rem; color: #0F172A;">Klik untuk memilih berkas PDF Portofolio / CV</strong>
-                                <span style="display: block; font-size: 0.925rem; color: #475569; margin-top: 0.35rem;">Format PDF maksimal 5 MB</span>
+                                <span style="display: block; font-size:1rem; color: #475569; margin-top: 0.35rem;">Format PDF maksimal 5 MB</span>
                                 <input id="pdfPortfolioInput" type="file" accept="application/pdf" class="hidden">
                             </label>
 
@@ -490,7 +592,7 @@
                                                     <div style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
                                                         <div>
                                                             <strong style="font-size: 1rem; color: #0F172A;">Audit Proyek #${escapeHtml(rev.project_id.slice(0, 6))}</strong>
-                                                            <span style="display: block; font-size: 0.9rem; color: #475569;">Depth Score ${depthScore(rev)}/100 &middot; ${escapeHtml(formatDate(rev.validated_at || rev.created_at))}</span>
+                                                            <span style="display: block; font-size:1rem; color: #475569;">Depth Score ${depthScore(rev)}/100 &middot; ${escapeHtml(formatDate(rev.validated_at || rev.created_at))}</span>
                                                         </div>
                                                         <button type="button" data-toggle-review-vis="${rev.id}" class="rv-btn rv-btn-light">
                                                             ${isHidden ? "Tampilkan di Profil" : "Sembunyikan"}
@@ -603,7 +705,7 @@
                             <div>
                                 <p style="font-size: 1rem; font-weight: 700; color: #475569;">Saldo Siap Ditarik</p>
                                 <p class="rv-hero-balance-amount">${formatRupiah(availableBalance)}</p>
-                                <p style="font-size: 0.95rem; color: #475569; margin-top: 0.45rem;">
+                                <p style="font-size:1rem; color: #475569; margin-top: 0.45rem;">
                                     Berasal dari pencairan bounty escrow yang telah divalidasi oleh Developer.
                                 </p>
                             </div>
@@ -628,7 +730,7 @@
                             ${
                                 myTransactions.length
                                     ? `<div style="overflow-x: auto;">
-                                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.975rem;">
+                                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size:1rem;">
                                             <thead>
                                                 <tr style="border-bottom: 1.5px solid #E2E8F0; color: #475569;">
                                                     <th style="padding: 0.85rem 0.75rem;">Tanggal</th>
@@ -711,7 +813,7 @@
 
                         <!-- Tugas Audit Aktif -->
                         <div class="space-y-4">
-                            <h2 class="rv-card-title" style="font-size: 1.3rem;">Proyek Audit yang Disetujui (${assignedProjects.length})</h2>
+                            <h2 class="rv-card-title" style="font-size: 1.3rem;">Proyek Audit yang Disetujui (${assignedProjects.length})</h2><div id="projectFilters"></div>
                             ${
                                 assignedProjects.length
                                     ? assignedProjects
@@ -721,7 +823,7 @@
                                               const inReview = p.project_status === "In Review";
                                               const deadlineText = inReview && p.review_deadline ? formatDeadlineCountdown(p.review_deadline) : "";
                                               return `
-                                                <article class="rv-form-card space-y-4">
+                                                <article data-project-card class="rv-form-card space-y-4">
                                                     <div class="flex flex-wrap items-start justify-between gap-3">
                                                         <div class="space-y-1">
                                                             <div class="flex flex-wrap items-center gap-2">
@@ -733,7 +835,7 @@
                                                             <p class="rv-body-text">Developer: <strong>${escapeHtml(p.developer_name || "Developer")}</strong></p>
                                                         </div>
                                                         <div style="text-align: right;">
-                                                            <span style="display: block; font-size: 0.875rem; color: #475569;">Net Anda (97,5%)</span>
+                                                            <span style="display: block; font-size:1rem; color: #475569;">Net Anda (97,5%)</span>
                                                             <strong style="font-family: 'Raleway', sans-serif; font-weight: 800; font-size: 1.35rem; color: #059669;">${formatRupiah(netBountyAmount(p.bounty_amount))}</strong>
                                                         </div>
                                                     </div>
@@ -747,7 +849,7 @@
                                                                     : u === "warn"
                                                                     ? ["#FFFBEB", "#FDE68A", "#B45309"]
                                                                     : ["#F8FAFC", "#E2E8F0", "#334155"];
-                                                                return `<div style="background:${c[0]};border:1px solid ${c[1]};color:${c[2]};border-radius:10px;padding:0.75rem 1rem;font-size:0.9rem;line-height:1.5;">
+                                                                return `<div style="background:${c[0]};border:1px solid ${c[1]};color:${c[2]};border-radius:10px;padding:0.75rem 1rem;font-size:1rem;line-height:1.5;">
                                                                     <strong>Sisa waktu audit: ${escapeHtml(deadlineText)}</strong> (batas ${escapeHtml(formatDate(p.review_deadline))}).
                                                                     Jika laporan tidak terkirim sebelum batas, Anda otomatis didiskualifikasi dan proyek dibuka kembali untuk Expert lain.
                                                                 </div>`;
@@ -757,7 +859,7 @@
 
                                                     ${
                                                         needsRev && existingRev.revision_note
-                                                            ? `<div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 0.9rem 1rem; font-size: 0.95rem; color: #92400E;">
+                                                            ? `<div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; padding: 0.9rem 1rem; font-size:1rem; color: #92400E;">
                                                                 <strong>Catatan Revisi Developer:</strong> ${escapeHtml(existingRev.revision_note)}
                                                                </div>`
                                                             : ""
@@ -765,7 +867,7 @@
 
                                                     ${pipelineHtml(p)}
 
-                                                    <div class="pt-3 border-t border-slate-200 flex flex-wrap gap-3">
+                                                    <div class="project-actions">
                                                         ${
                                                             p.project_status === "In Review" || needsRev
                                                                 ? `<button type="button" data-write-review="${p.id}" class="rv-btn rv-btn-obsidian">
@@ -803,7 +905,7 @@
                                             <div style="border: 1px solid #E2E8F0; border-radius: 10px; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
                                                 <div>
                                                     <strong style="font-size: 1rem; color: #0F172A;">${escapeHtml(cl.project_title || "Proyek Code Review")}</strong>
-                                                    <span style="display: block; font-size: 0.875rem; color: #475569;">Diajukan ${escapeHtml(formatDate(cl.created_at))}</span>
+                                                    <span style="display: block; font-size:1rem; color: #475569;">Diajukan ${escapeHtml(formatDate(cl.created_at))}</span>
                                                 </div>
                                                 <button type="button" data-cancel-claim="${cl.id}" data-proj-id="${cl.project_id}" class="rv-btn rv-btn-light">Batalkan Klaim</button>
                                             </div>
@@ -825,7 +927,7 @@
                                     <circle cx="50" cy="50" r="40" fill="none" stroke="#E2E8F0" stroke-width="12"/>
                                     <circle cx="50" cy="50" r="40" fill="none" stroke="#059669" stroke-width="12" stroke-dasharray="251.2" stroke-dashoffset="${dashOffset}" stroke-linecap="round"/>
                                 </svg>
-                                <div class="space-y-1.5" style="font-size: 0.925rem;">
+                                <div class="space-y-1.5" style="font-size:1rem;">
                                     <strong style="font-family: 'Raleway', sans-serif; font-weight: 800; font-size: 1.45rem; color: #0F172A; display: block;">${validPct}% Valid</strong>
                                     <span style="color: #475569; display: block;">${validatedReviews.length} dari ${assignedProjects.length} proyek selesai</span>
                                 </div>
@@ -847,6 +949,7 @@
                 </div>
             `;
 
+            mountProjectFilters("tasks",assignedProjects);
             document.getElementById("dashExploreShowcaseBtn").addEventListener("click", () => reloadAll("showcase"));
             document.getElementById("emptyTasksShowcaseBtn")?.addEventListener("click", () => reloadAll("showcase"));
             document.getElementById("rightPanelPortfolioBtn").addEventListener("click", () => reloadAll("portfolio"));
@@ -859,7 +962,7 @@
                 btn.addEventListener("click", async () => {
                     const cid = btn.getAttribute("data-cancel-claim");
                     const pid = btn.getAttribute("data-proj-id");
-                    await deleteDoc(doc(db, "claims", cid));
+                    await deleteDoc(doc(db, "review_claims", cid));
                     if (pid) {
                         try {
                             await updateDoc(doc(db, "projects", pid), { pending_claims_count: increment(-1) });
@@ -878,7 +981,7 @@
             document.getElementById("claimModalTitle").textContent = `Klaim Proyek: ${p.title}`;
             document.getElementById("claimModalBody").innerHTML = `
                 <form id="submitClaimForm" class="space-y-4">
-                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.2rem; font-size: 0.95rem;">
+                    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 1rem 1.2rem; font-size:1rem;">
                         Estimasi hak bersih Anda setelah validasi (97,5%): <strong style="font-family: 'JetBrains Mono', monospace; color: #059669;">${formatRupiah(netBountyAmount(p.bounty_amount))}</strong>
                     </div>
                     <div>
@@ -901,7 +1004,7 @@
                 try {
                     const pitchNote = document.getElementById("claimPitchInput").value.trim();
 
-                    await addDoc(collection(db, "claims"), {
+                    await addDoc(collection(db, "review_claims"), {
                         project_id: p.id,
                         project_title: p.title,
                         developer_id: p.developer_id,
@@ -965,7 +1068,7 @@
             host.innerHTML = `
                 <div class="space-y-4">
                     <div style="background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 12px; padding: 1rem 1.25rem;" class="space-y-2">
-                        <p style="font-size: 0.925rem; font-weight: 700; color: #0F172A; margin: 0;">Akses Sumber Proyek Terproteksi:</p>
+                        <p style="font-size:1rem; font-weight: 700; color: #0F172A; margin: 0;">Akses Sumber Proyek Terproteksi:</p>
                         <div class="flex flex-wrap gap-3">
                             ${
                                 secrets.repository_link
@@ -983,7 +1086,7 @@
                     <form id="reviewEditorForm" class="space-y-4">
                         <div>
                             <label for="rvAnnotation" class="rv-label">Anotasi Baris Kode (File &amp; Nomor Baris)</label>
-                            <textarea id="rvAnnotation" rows="3" ${readOnly ? "disabled" : ""} placeholder="Contoh: app/Http/Controllers/OrderController.php:84 — Query N+1 saat memuat relasi item pesanan" class="rv-textarea" style="font-family:'JetBrains Mono',monospace;font-size:0.925rem;">${escapeHtml(existingRev?.annotation || "")}</textarea>
+                            <textarea id="rvAnnotation" rows="3" ${readOnly ? "disabled" : ""} placeholder="Contoh: app/Http/Controllers/OrderController.php:84 — Query N+1 saat memuat relasi item pesanan" class="rv-textarea" style="font-family:'JetBrains Mono',monospace;font-size:1rem;">${escapeHtml(existingRev?.annotation || "")}</textarea>
                         </div>
 
                         <div>
@@ -1034,24 +1137,25 @@
                     comment: document.getElementById("rvComment").value.trim(),
                     problem_identification: document.getElementById("rvProblem").value.trim(),
                     improvement_suggestion: document.getElementById("rvSuggestion").value.trim(),
-                    review_status: asFinal ? "Submitted" : "Draft",
+                    review_status: asFinal ? "Submitted" : (existingRev?.review_status === "Needs Revision" ? "Needs Revision" : "Draft"),
+                    ...(asFinal ? { submit_date: serverTimestamp() } : {}),
                     updated_at: serverTimestamp()
                 };
 
-                if (existingRev) {
-                    await updateDoc(doc(db, "review_results", existingRev.id), payload);
-                } else {
-                    await addDoc(collection(db, "review_results"), {
-                        ...payload,
-                        created_at: serverTimestamp()
+                const projectRef = doc(db, "projects", p.id);
+                const resultRef = existingRev ? doc(db, "review_results", existingRev.id) : doc(collection(db, "review_results"));
+                await runTransaction(db, async tx => {
+                    const fresh = (await tx.get(projectRef)).data();
+                    if (!fresh || fresh.project_status !== "In Review" || fresh.bounty_status !== "Locked" ||
+                        (fresh.expert_id || fresh.approved_expert_id) !== currentProfile.id || isAuditDeadlineExpired(fresh))
+                        throw new Error("Penugasan sudah berubah atau tenggat berakhir. Muat ulang halaman.");
+                    tx.set(resultRef, existingRev ? payload : {...payload, created_at: serverTimestamp()}, {merge:true});
+                    if (asFinal) tx.update(projectRef, {
+                        project_status: "Pending Validation", submitted_review_id: resultRef.id,
+                        review_submitted_at: serverTimestamp(), validation_deadline: Timestamp.fromMillis(Date.now() + 7 * 86400000)
                     });
-                }
-
+                });
                 if (asFinal) {
-                    await updateDoc(doc(db, "projects", p.id), {
-                        project_status: "Pending Validation"
-                    });
-
                     // Kirim notifikasi ke Developer bahwa laporan audit telah dikirim
                     await createNotification({
                         recipientId: p.developer_id,
